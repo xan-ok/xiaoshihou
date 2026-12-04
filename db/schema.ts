@@ -92,7 +92,8 @@ export const items = pgTable(
     yearEnd: integer("year_end").notNull(),
     summary: varchar("summary", { length: 280 }),
     content: text("content").notNull().default(""),
-    coverImageUrl: text("cover_image_url"),
+    // 列名保留历史命名，实际存 OSS object key
+    coverImageKey: text("cover_image_url"),
     status: itemStatus("status").notNull().default("draft"),
     createdBy: uuid("created_by")
       .notNull()
@@ -145,7 +146,8 @@ export const itemImages = pgTable(
     itemId: uuid("item_id")
       .notNull()
       .references(() => items.id, { onDelete: "cascade" }),
-    url: text("url").notNull(),
+    // 列名保留历史命名，实际存 OSS object key
+    key: text("url").notNull(),
     width: integer("width"),
     height: integer("height"),
     sortOrder: integer("sort_order").notNull().default(0),

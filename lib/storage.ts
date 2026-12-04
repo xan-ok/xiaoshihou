@@ -1,5 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
+import OSS from "ali-oss";
 import { randomUUID } from "node:crypto";
 
 const IMAGE_TYPES: Record<string, string> = {
@@ -8,24 +7,42 @@ const IMAGE_TYPES: Record<string, string> = {
   "image/webp": "webp",
 };
 
-const CONTENT_TYPES: Record<string, string> = {
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  png: "image/png",
-  webp: "image/webp",
-};
-
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
-export function storageRoot() {
-  return path.resolve(
-    process.cwd(),
-    process.env.UPLOAD_DIR ?? "storage/uploads",
-  );
+let client: InstanceType<typeof OSS> | null = null;
+
+function required(name: string) {
+  const value = process.env[name]?.trim();
+  if (!value) throw new Error(`缺少 ${name} 配置`);
+  return value;
 }
 
-export function contentTypeForExtension(extension: string) {
-  return CONTENT_TYPES[extension.toLowerCase()] ?? "application/octet-stream";
+export function getOssClient() {
+  if (client) return client;
+
+  client = new OSS({
+    region: process.env.OSS_REGION?.trim() || "oss-cn-beijing",
+    endpoint: process.env.OSS_ENDPOINT?.trim() || undefined,
+    bucket: required("OSS_BUCKET"),
+    accessKeyId: required("OSS_ACCESS_KEY_ID"),
+    accessKeySecret: required("OSS_ACCESS_KEY_SECRET"),
+    secure: true,
+  });
+
+  return client;
+}
+
+export function publicImageUrl(key: string) {
+  if (/^https?:\/\//i.test(key)) return key;
+
+  const configured = process.env.OSS_PUBLIC_BASE_URL?.trim();
+  const base = configured
+    ? configured.replace(/\/+$/, "")
+    : `https://${required("OSS_BUCKET")}.${
+        process.env.OSS_REGION?.trim() || "oss-cn-beijing"
+      }.aliyuncs.com`;
+
+  return `${base}/${key}`;
 }
 
 export async function saveImage(file: File, folder: string) {
@@ -47,43 +64,10 @@ export async function saveImage(file: File, folder: string) {
     throw new Error("存储目录不合法");
   }
 
-  const directory = path.join(storageRoot(), folder);
-  await mkdir(directory, { recursive: true });
-
-  const filename = `${randomUUID()}.${extension}`;
+  const key = `${folder}/${randomUUID()}.${extension}`;
   const buffer = Buffer.from(await file.arrayBuffer());
-  await writeFile(path.join(directory, filename), buffer);
 
-  return {
-    url: `/api/v1/uploads/${folder}/${filename}`,
-    bytes: file.size,
-  };
-}
+  await getOssClient().put(key, buffer, { mime: file.type });
 
-export async function readStoredFile(segments: string[]) {
-  if (
-    segments.length === 0 ||
-    segments.some(
-      (segment) =>
-        !segment ||
-        segment === "." ||
-        segment === ".." ||
-        !/^[a-zA-Z0-9._-]+$/.test(segment),
-    )
-  ) {
-    return null;
-  }
-
-  const root = storageRoot();
-  const filePath = path.resolve(root, ...segments);
-
-  if (!filePath.startsWith(`${root}${path.sep}`)) return null;
-
-  try {
-    const buffer = await readFile(filePath);
-    const extension = path.extname(filePath).slice(1);
-    return { buffer, contentType: contentTypeForExtension(extension) };
-  } catch {
-    return null;
-  }
+  return { key, url: publicImageUrl(key) };
 }

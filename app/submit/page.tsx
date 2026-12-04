@@ -173,7 +173,7 @@ export default async function SubmitPage({ searchParams }: SubmitPageProps) {
                 className="block min-h-11 w-full rounded-lg border border-line bg-paper px-3 py-2.5 text-sm text-ink file:mr-3 file:rounded-md file:border-0 file:bg-brick file:px-3 file:py-2 file:text-sm file:text-white"
               />
               <span className="mt-1 block text-xs text-ink-muted">
-                当前使用本地存储，后续可替换为 OSS。
+                图片直传阿里云 OSS，服务器不保留本地副本。
               </span>
             </label>
 

@@ -184,13 +184,13 @@ export async function POST(request: Request) {
     );
   }
 
-  let coverImageUrl: string | null = null;
+  let coverImageKey: string | null = null;
   const cover = formData.get("cover");
 
   if (cover instanceof File && cover.size > 0) {
     try {
       const saved = await saveImage(cover, "items");
-      coverImageUrl = saved.url;
+      coverImageKey = saved.key;
     } catch (error) {
       return formError(
         request,
@@ -210,7 +210,7 @@ export async function POST(request: Request) {
         yearEnd,
         summary: summary || null,
         content,
-        coverImageUrl,
+        coverImageKey,
         status: "published",
         createdBy: user.id,
       })
@@ -223,10 +223,10 @@ export async function POST(request: Request) {
         .onConflictDoNothing();
     }
 
-    if (coverImageUrl) {
+    if (coverImageKey) {
       await db.insert(itemImages).values({
         itemId: created.id,
-        url: coverImageUrl,
+        key: coverImageKey,
         sortOrder: 0,
       });
     }

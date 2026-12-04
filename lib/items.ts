@@ -24,6 +24,7 @@ import {
   users,
 } from "@/db/schema";
 import type { CategoryKey } from "./categories";
+import { publicImageUrl } from "./storage";
 
 export type ListItemsParams = {
   keyword?: string;
@@ -130,7 +131,7 @@ export async function listItems(params: ListItemsParams) {
       yearStart: items.yearStart,
       yearEnd: items.yearEnd,
       summary: items.summary,
-      coverImageUrl: items.coverImageUrl,
+      coverImageKey: items.coverImageKey,
     })
     .from(items)
     .where(where)
@@ -159,9 +160,10 @@ export async function listItems(params: ListItemsParams) {
     tagsByItem.set(row.itemId, list);
   }
 
-  const result: ItemListItem[] = rows.map((row) => ({
+  const result: ItemListItem[] = rows.map(({ coverImageKey, ...row }) => ({
     ...row,
     category: row.category as CategoryKey,
+    coverImageUrl: coverImageKey ? publicImageUrl(coverImageKey) : null,
     tags: tagsByItem.get(row.id) ?? [],
   }));
 
@@ -216,7 +218,9 @@ export async function getItemDetail(id: string): Promise<ItemDetail | null> {
     yearEnd: item.yearEnd,
     summary: item.summary,
     content: item.content,
-    coverImageUrl: item.coverImageUrl,
+    coverImageUrl: item.coverImageKey
+      ? publicImageUrl(item.coverImageKey)
+      : null,
     status: item.status,
     mergedIntoId: item.mergedIntoId,
     aliases: aliasRows.map((row) => row.alias),
