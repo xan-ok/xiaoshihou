@@ -46,15 +46,12 @@
 ## 5. 媒体资源
 
 - 视频前期只用外链嵌入（如 B 站），不自建视频托管。**已确认**
-- 图片存储走阿里云 OSS + CDN，用户已有 key 和 bucket。**已确认**
+- 图片最终走阿里云 OSS + CDN，用户已有 key 和 bucket；当前 OSS/CDN 暂缓，先恢复本地存储。**已确认**
 - 种子物品配图优先使用可授权图片；找不到合适的，使用 AI 生成图片。**已确认**
 - 图片上传后压缩并生成缩略图，详情页与列表页使用不同尺寸。**代理自主**
-- 图片由服务端上传阿里云 OSS，对象统一放在 `items/` 前缀，服务器不保留本地副本。**已确认**
-- 图片使用固定地址，不使用签名 URL：页面与接口返回 `https://xiaoshihoux.oss-rg-china-mainland.aliyuncs.com/items/...`。**已确认**
-- 桶策略仅允许匿名 `GetObject` `items/*`；不设置整桶 public-read，不开放全桶。**已确认**
-- AccessKeySecret 只留在服务器 `.env`，不下发浏览器。**已确认**
-- `OSS_PUBLIC_BASE_URL` 用于固定地址前缀，后续可替换为 CDN 域名。**已确认**
-- 当前 BlockPublicAccess 拦截公共桶策略；是否关闭以启用 `items/*` 策略或改用 CDN，待用户决定。**待确认**
+- 当前图片存项目本地 `storage/uploads`，目录加入 `.gitignore`；通过应用内 `/api/v1/uploads/**` 提供固定地址，页面与接口正常显示。**已确认**
+- 保留 `StorageDriver` 存储适配层，后续接 OSS/CDN 只替换驱动实现，不改页面与接口。**已确认**
+- 本轮不调用 OSS 上传，不修改 bucket ACL 或 BlockPublicAccess。**已确认**
 - 当前仅校验 jpg/png/webp 与 5MB 上限，压缩与缩略图待后续补齐。**代理自主**
 
 ## 6. 用户体系

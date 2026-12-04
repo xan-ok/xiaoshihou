@@ -4,7 +4,7 @@
 
 ## 当前阶段
 
-M3（账号与投稿补充）已验收；图片改为固定 OSS 地址 + `items/*` 桶策略，策略被 BlockPublicAccess 拦截，匿名访问待解；M3.5 及之后未授权。**已确认**
+M3（账号与投稿补充）已验收；图片恢复为项目本地存储 + 应用内读取路由，OSS/CDN 暂缓；M3.5 及之后未授权。**已确认**
 
 ## 全局交付约束
 
@@ -17,12 +17,12 @@ M3（账号与投稿补充）已验收；图片改为固定 OSS 地址 + `items/
 - 已获得 M1、M2、M3 开发授权，授权范围仅限已完成的里程碑。**已确认**
 - M1 已完成：工程初始化、设计 token、占位首页、数据模型、迁移、种子、健康检查、README。**已确认**
 - M2 已完成：分类浏览、年代筛选、关键词搜索、条目详情、列表与搜索接口。**已确认**
-- M3 已完成：纯用户名注册登录、服务端会话、投稿、文字补充、图片直传 OSS（服务器不保留副本）。**已确认**
-- 图片采用固定 OSS 地址：上传对象统一放 `items/` 前缀，页面与接口返回 `https://xiaoshihoux.oss-rg-china-mainland.aliyuncs.com/items/...`，不使用签名 URL。**已确认**
-- 目标桶策略仅允许匿名 `GetObject` `items/*`；当前 BlockPublicAccess 拦截公共桶策略，待用户决定后配置。**待确认**
-- bucket 保持 private + BlockPublicAccess，未设置 public-read，未整桶开放。**已确认**
+- M3 已完成：纯用户名注册登录、服务端会话、投稿、文字补充、图片本地上传。**已确认**
+- 图片采用本地存储适配层：文件写入 `storage/uploads` 并加入 `.gitignore`，通过 `/api/v1/uploads/**` 提供固定地址；页面与接口正常显示。**已确认**
+- OSS/CDN 暂缓，本轮未调用 OSS、未修改 bucket ACL 或 BlockPublicAccess。**已确认**
+- 存储适配层保留 `StorageDriver` 接口，后续接 OSS/CDN 只替换实现，不改调用方。**已确认**
 - M3.5 及之后未获授权：评论、评论图片、后台、正式内容与上线不得开展。**已确认**
-- Git 已推送 M3 基线提交；OSS 固定地址改造本轮提交并推送。**已确认**
+- Git 已推送 M3 基线提交；本地存储适配层改造本轮提交并推送。**已确认**
 
 ## 进度
 
@@ -42,7 +42,7 @@ M3（账号与投稿补充）已验收；图片改为固定 OSS 地址 + `items/
 | M2 提交并推送 origin/main | 已完成 |
 | M3 开发授权 | 已授权 |
 | M3 账号与投稿补充 | 已完成，验收通过 |
-| 图片固定地址 + items/* 桶策略 | 部分完成；策略被 BlockPublicAccess 拦截 |
+| 图片本地存储适配层 | 已完成，验收通过 |
 | M3 用户验收 | 已通过 |
 
 ## M1 交付与验收结果
@@ -87,18 +87,18 @@ M3（账号与投稿补充）已验收；图片改为固定 OSS 地址 + `items/
 | 8 | 重复控制 | 通过 | 名称或别名与已有条目完全相同时拒绝发布并提示已有条目 |
 | 9 | 补充 | 通过 | 登录用户在详情页提交文字补充，303 回到 `#supplements` 并展示 |
 | 10 | 未登录保护 | 通过 | `/submit` 跳转 `/login?next=/submit`；未登录 POST 投稿同样跳转登录 |
-| 11 | 图片 | 部分通过 | 上传 PUT 200；固定 URL 已生成；匿名 GET 403，`PutBucketPolicy` 被 BlockPublicAccess 拒绝 |
-| 12 | 四端适配 | 通过 | 登录、注册、投稿、详情 4 页 × 4 宽度共 16 组，无横向溢出，登录态与未登录态均覆盖 |
+| 11 | 图片 | 通过 | 上传文件写入 `storage/uploads/items`，固定地址 `/api/v1/uploads/items/...` 返回 200 + image/png；文件已被 `.gitignore` 忽略 |
+| 12 | 四端适配 | 通过 | 首页、分类、搜索、详情、登录、注册、投稿 7 页 × 4 宽度共 28 组，无横向溢出 |
 | 13 | 构建质量 | 通过 | `pnpm build`、`pnpm typecheck`、`pnpm lint` 全部成功 |
 | 14 | 邮箱保留 | 通过 | 注册不采集邮箱，登录不查询邮箱，`email` 仅作为后续版本字段保留 |
-| 15 | OSS 固定地址 | 部分通过 | 对象写入 `items/`；固定 URL 返回 `https://.../items/...`；匿名访问 403，待桶策略生效 |
+| 15 | 存储适配层 | 通过 | `StorageDriver` 接口 + local 驱动；后续接 OSS/CDN 只替换实现，不改页面与接口 |
 
 ## 下一步
 
-1. 用户决定是否关闭 BlockPublicAccess 以启用仅 `items/*` 的匿名 GetObject 策略，或改用 CDN。
-2. 配置后复验固定地址匿名 GET 返回 200。
-3. 获 M3.5 授权后实现评论与评论图片；后台与正式内容仍属 M4 / M5。
-4. 上线前提供服务器、站点域名；如使用 CDN，再提供 CDN 域名。
+1. 用户验收本地图片上传与页面展示。
+2. 获 M3.5 授权后实现评论与评论图片；后台与正式内容仍属 M4 / M5。
+3. OSS/CDN 恢复时只替换存储驱动，不改页面与接口。
+4. 上线前提供服务器与站点域名；如使用 CDN，再提供 CDN 域名。
 
 ## 待确认事项与阻塞
 
@@ -106,31 +106,27 @@ M3（账号与投稿补充）已验收；图片改为固定 OSS 地址 + `items/
 | --- | --- | --- | --- |
 | 1 | 服务器、站点域名、CDN 域名 | M5 上线部署；CDN 可选 | 待确认，上线前由用户提供 |
 | 2 | 图片体积、压缩与缩略图策略 | 上线体验与存储成本 | 待确认；当前仅校验 5MB，未压缩 |
-| 3 | BlockPublicAccess 与 items/* 公共策略 | 固定图片地址能否匿名访问 | 被拒绝：`Put public bucket policy is not allowed`；未自行关闭 |
 
 ## 已知限制
 
 - 鉴权为自研服务端会话；未提供邮箱、找回密码、邮箱验证、登录设备管理。
 - CSRF 采用 Origin/Host 校验 + SameSite=Lax Cookie，未额外实现双提交 Token。
 - 限流为单进程内存实现，重启清零，多实例部署需换成 Redis 等共享存储。
-- 图片采用固定 OSS 地址 + `items/*` 桶策略；服务器不保留副本；未做压缩、缩略图和图片内容深度校验。
-- OSS bucket 实际区域为 `oss-rg-china-mainland`，与用户提供的 `oss-cn-beijing` 不一致；已按实际区域写入本地 `.env`。
-- 实测 `template.jpg` 匿名 GET 403；对象 ACL 为 `default`，桶 ACL 为 `private`，BlockPublicAccess 开启，且无桶策略；不存在单对象公开例外。
-- 尝试写入仅 `items/*` 的匿名 GetObject 策略时返回 403 `AccessDenied`：`Put public bucket policy is not allowed`；未关闭 BlockPublicAccess，未整桶开放。
-- 当前固定图片地址将返回 403，直到关闭 BlockPublicAccess 或改走 CDN。
-- `next/image` 通过 Next 服务端拉取固定 URL 做优化；若改走 CDN，需要配置远程域名或关闭优化。
-- OSS 凭证只存在于本地 `.env`，已确认被 Git 忽略，未写入代码与文档。
-- 数据库列名保留历史命名 `cover_image_url` / `item_images.url`，实际存储 OSS object key。
+- 图片存本地 `storage/uploads`，由应用内 `/api/v1/uploads/**` 提供访问；未做压缩、缩略图和图片内容深度校验。
+- 本地存储依赖单机磁盘，多实例部署需共享存储或切回 OSS；备份与迁移需单独处理。
+- 存储层保留 `StorageDriver` 接口，当前只有 local 驱动；后续 OSS/CDN 只替换驱动实现。
+- OSS/CDN 暂缓，本轮未调用 OSS 上传，也未修改 bucket ACL 或 BlockPublicAccess。
+- 数据库列名保留历史命名 `cover_image_url` / `item_images.url`，实际存储本地相对 key。
 - 重复条目只做名称/别名的完全匹配，未做模糊相似度提示。
 - 投稿发布后直接可见，不做人工审核（与已确认决策一致）。
 - 合并条目使用 `permanentRedirect`（308），与产品文档的 301 语义一致但状态码不同。
 - 已关闭 Next.js Cache Components，改为请求时动态渲染，以保证 404 状态码正确。
 - 字体使用系统字体栈，Noto 字体子集尚未接入。
 - Docker 未实机验证，本地验证使用 Homebrew PostgreSQL 18。
-- OSS 固定地址改造已提交并推送。
+- 本地存储适配层改造已提交并推送。
 
 已确认并移出待确认：种子物品配图优先使用可授权图片，找不到合适的再用 AI 生成；后台首版只设一个管理员账号。
 
-本轮新增已确认：登录只做纯用户名，email 为后续版本保留字段；Better Auth 不采用；图片取消签名方案，改为固定地址 + 仅 `items/*` 匿名 GetObject 桶策略；服务器不保留副本；bucket 不得整桶开放；BlockPublicAccess 拦截策略时先停下汇报；找回密码、邮箱验证与 Redis 暂不做。**已确认**
+本轮新增已确认：登录只做纯用户名，email 为后续版本保留字段；Better Auth 不采用；OSS/CDN 暂缓，图片恢复项目本地存储并通过应用内路由提供固定地址；保留存储适配层，后续只替换实现；本轮不调用 OSS、不修改桶权限；找回密码、邮箱验证与 Redis 暂不做。**已确认**
 
-当前状态：M1、M2、M3 已验收；OSS 固定地址代码已完成，但桶策略被 BlockPublicAccess 拦截，图片匿名访问待用户决定；CDN 域名与部署信息待上线前提供。
+当前状态：M1、M2、M3 已验收；图片本地存储与固定地址已验收；OSS/CDN 待后续恢复；CDN 域名与部署信息待上线前提供。

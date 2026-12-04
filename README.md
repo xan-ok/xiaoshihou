@@ -11,7 +11,7 @@
 - PostgreSQL + Drizzle ORM / drizzle-kit
 - postgres.js 连接池
 - 自研服务端会话（scrypt + HttpOnly Cookie）
-- 阿里云 OSS 固定地址（`ali-oss`），对象在 `items/` 前缀，服务器不保留本地副本
+- 项目本地图片存储（`StorageDriver` 适配层，后续可替换为 OSS/CDN）
 - Zod 环境变量与接口校验
 - pnpm
 
@@ -36,7 +36,7 @@
    cp .env.example .env
    ```
 
-   按实际情况修改 `DATABASE_URL` 与 `OSS_*`。`OSS_PUBLIC_BASE_URL` 是图片固定地址前缀，当前为 bucket 地址，后续可替换为 CDN。
+   按实际情况修改 `DATABASE_URL`。图片默认写入 `storage/uploads`，可用 `UPLOAD_DIR` 覆盖；该目录已加入 `.gitignore`。
 
 3. 启动数据库（二选一）：
 
@@ -94,6 +94,7 @@
 | `POST /api/v1/auth/register` | 纯用户名注册，成功后建立会话 |
 | `POST /api/v1/auth/login` | 纯用户名登录 |
 | `POST /api/v1/auth/logout` | 退出登录 |
+| `GET /api/v1/uploads/[...path]` | 读取本地上传图片 |
 
 成功响应：
 
@@ -135,6 +136,7 @@
 app/                 Next.js 页面与 Route Handler
   api/v1/auth/       注册、登录、退出
   api/v1/items/      列表、详情、投稿、补充
+  api/v1/uploads/    本地图片读取
   category/[category]/ 分类页
   item/[id]/         详情页
   login/ register/   账号页
@@ -152,38 +154,20 @@ lib/
   categories.ts      分类与年代常量
   items.ts           条目查询层
   rate-limit.ts      基础内存限流
-  storage.ts         OSS 上传与固定地址
+  storage.ts         本地存储适配层与固定地址
   env.ts             环境变量校验
   api/response.ts    统一响应结构
+storage/uploads/     本地图片（已忽略，不提交）
 ```
 
-OSS 配置项：
+存储配置：
 
 | 变量 | 说明 |
 | --- | --- |
-| `OSS_REGION` | bucket 实际区域，例如 `oss-rg-china-mainland` |
-| `OSS_ENDPOINT` | 可选，显式指定 OSS Endpoint |
-| `OSS_BUCKET` | bucket 名称 |
-| `OSS_ACCESS_KEY_ID` / `OSS_ACCESS_KEY_SECRET` | 只写入本地 `.env`，不要提交 |
-| `OSS_PUBLIC_BASE_URL` | 图片固定地址前缀，当前为 bucket 地址，可替换为 CDN |
+| `STORAGE_DRIVER` | 当前仅支持 `local` |
+| `UPLOAD_DIR` | 本地图片目录，默认 `storage/uploads`，已忽略不提交 |
 
-目标桶策略仅允许匿名读取 `items/*`：
-
-```json
-{
-  "Version": "1",
-  "Statement": [
-    {
-      "Effect": "Allow",
-      "Principal": ["*"],
-      "Action": ["oss:GetObject"],
-      "Resource": ["acs:oss:*:*:xiaoshihoux/items/*"]
-    }
-  ]
-}
-```
-
-当前 bucket 开启 BlockPublicAccess，写入该策略会返回 `AccessDenied: Put public bucket policy is not allowed`。需先关闭 BlockPublicAccess（仅配合该范围策略）或改走 CDN，不能整桶设为 public-read。
+图片通过 `/api/v1/uploads/**` 读取，页面与接口返回 `/api/v1/uploads/...` 固定地址。OSS/CDN 恢复时只替换 `StorageDriver` 实现，不改调用方。
 
 ## 数据模型
 
@@ -202,7 +186,7 @@ OSS 配置项：
 - 会话令牌随机生成，数据库只存 SHA-256；Cookie 为 HttpOnly + SameSite=Lax，生产环境 Secure，30 天过期。
 - 写操作校验 Origin/Host，配合 SameSite=Lax 防御 CSRF。
 - 登录、注册按 IP 限流 10 次/10 分钟；投稿 10 次/小时、补充 20 次/小时。
-- 图片仅接受 jpg/png/webp，单张 ≤5MB；服务端上传 OSS，页面与接口返回固定地址，本地不落盘。
+- 图片仅接受 jpg/png/webp，单张 ≤5MB；写入本地 `storage/uploads`，通过应用内路由读取。
 - `.env` 已被忽略，仓库只提交 `.env.example` 占位值。
 
 ## 已知限制
@@ -210,13 +194,12 @@ OSS 配置项：
 - 未提供邮箱、找回密码、邮箱验证、登录设备管理；`email` 仅保留字段。
 - 限流为单进程内存实现，重启清零，多实例需换共享存储。
 - CSRF 使用 Origin/Host + SameSite，未额外实现双提交 Token。
-- 图片为 OSS 固定地址 + `items/*` 桶策略，未压缩、未生成缩略图、未做图片内容深度校验。
-- 当前 BlockPublicAccess 拦截公共桶策略，匿名 GET 返回 403；固定地址需关闭 BlockPublicAccess 或改走 CDN 后才能访问。
-- `template.jpg` 匿名 GET 为 403，对象 ACL 为 `default`，桶 ACL 为 `private`，无桶策略，不存在单对象公开例外。
-- bucket 实际区域为 `oss-rg-china-mainland`，`.env` 已按实际区域配置。
+- 图片为本地存储，未压缩、未生成缩略图、未做图片内容深度校验。
+- 本地存储依赖单机磁盘，多实例部署需共享存储或替换为 OSS；备份与迁移需单独处理。
+- OSS/CDN 暂缓，当前代码不调用 OSS，也不修改 bucket 权限。
 - 重复条目只做名称/别名的完全匹配，未做模糊相似度提示。
 - 投稿发布后直接可见，不做人工审核。
 - 合并条目使用 `permanentRedirect`（308），语义等同 301 但状态码不同。
 - 已关闭 Next.js Cache Components，改为请求时动态渲染，以保证 404 状态码正确。
 - 字体使用系统字体栈；Docker 未实机验证，本地使用 Homebrew PostgreSQL 18。
-- M3 基线已提交；OSS 固定地址改造已提交。
+- M3 基线已提交；本地存储适配层改造已提交。
