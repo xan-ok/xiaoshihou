@@ -2,7 +2,7 @@
 
 怀旧主题网站「小时候」：记录并展示有年代感的老物件、旧游戏、零食与声音，让这些老东西不被遗忘。
 
-当前处于 **M3（账号与投稿补充）**，已开放分类浏览、年代筛选、关键词搜索、条目详情、纯用户名注册登录、投稿与文字补充。评论、后台与正式内容尚未开放。
+当前处于 **M3.5（评论与讨论）**，已开放分类浏览、年代筛选、关键词搜索、条目详情、纯用户名注册登录、投稿、文字补充与一级评论。后台与正式内容尚未开放。
 
 ## 技术栈
 
@@ -90,6 +90,9 @@
 | `GET /api/v1/items` | 条目列表与搜索，支持 `keyword` / `category` / `decade` / `page` / `pageSize` |
 | `POST /api/v1/items` | 登录后投稿，`multipart/form-data` |
 | `GET /api/v1/items/[id]` | 条目详情，含别名、标签与补充 |
+| `POST /api/v1/items/[id]/comments` | 登录后发表评论，`multipart/form-data`，最多 9 张图 |
+| `PATCH /api/v1/admin/comments/[id]` | 管理员隐藏/恢复评论，`{"status":"hidden"|"visible"}` |
+| `DELETE /api/v1/admin/comments/[id]` | 管理员软删除评论 |
 | `POST /api/v1/items/[id]/supplements` | 登录后提交文字补充 |
 | `POST /api/v1/auth/register` | 纯用户名注册，成功后建立会话 |
 | `POST /api/v1/auth/login` | 纯用户名登录 |
@@ -135,7 +138,8 @@
 ```text
 app/                 Next.js 页面与 Route Handler
   api/v1/auth/       注册、登录、退出
-  api/v1/items/      列表、详情、投稿、补充
+  api/v1/items/      列表、详情、投稿、补充、评论
+  api/v1/admin/      管理员评论隐藏/删除接口
   api/v1/uploads/    本地图片读取
   category/[category]/ 分类页
   item/[id]/         详情页
@@ -153,6 +157,7 @@ lib/
   auth/              密码、会话、CSRF 与表单响应
   categories.ts      分类与年代常量
   items.ts           条目查询层
+  comments.ts        评论列表、分页与计数
   rate-limit.ts      基础内存限流
   storage.ts         本地存储适配层与固定地址
   env.ts             环境变量校验
@@ -177,7 +182,7 @@ storage/uploads/     本地图片（已忽略，不提交）
 - 物品状态：`draft` / `published` / `offline`
 - 内容状态：`visible` / `hidden` / `deleted`（评论与补充共用，软删除）
 - 物品支持 `merged_into_id` 合并跳转、`comment_count` 冗余计数
-- 评论表已预留，首版不做楼中楼，因此没有 `parent_id`
+- 评论表支持一级评论，首版不做楼中楼，因此没有 `parent_id`；评论图片最多 9 张，存本地 `comments/{yyyy}/{mm}/`。
 - `users.email` 为后续版本保留字段，当前可为空，不参与注册与登录
 
 ## 认证与安全
@@ -187,6 +192,7 @@ storage/uploads/     本地图片（已忽略，不提交）
 - 写操作校验 Origin/Host，配合 SameSite=Lax 防御 CSRF。
 - 登录、注册按 IP 限流 10 次/10 分钟；投稿 10 次/小时、补充 20 次/小时。
 - 图片仅接受 jpg/png/webp，单张 ≤5MB；写入本地 `storage/uploads`，通过应用内路由读取。
+- 评论正文最多 2000 字，React 默认转义；发布按用户限流，管理员接口校验角色与请求来源。
 - `.env` 已被忽略，仓库只提交 `.env.example` 占位值。
 
 ## 已知限制
@@ -202,4 +208,7 @@ storage/uploads/     本地图片（已忽略，不提交）
 - 合并条目使用 `permanentRedirect`（308），语义等同 301 但状态码不同。
 - 已关闭 Next.js Cache Components，改为请求时动态渲染，以保证 404 状态码正确。
 - 字体使用系统字体栈；Docker 未实机验证，本地使用 Homebrew PostgreSQL 18。
-- M3 基线已提交；本地存储适配层改造已提交。
+- 评论图片保留原图，未压缩、未生成缩略图、未剥离 EXIF。
+- 评论软删除保留楼层与图片引用，图片文件不物理清理；管理员后台页面留到 M4。
+- 评论每页 10 条，不支持编辑、楼中楼、点赞、@、举报与内容审核。
+- M3 基线已提交；本地存储适配层与 M3.5 评论已提交。

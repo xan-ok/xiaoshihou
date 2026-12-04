@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getSessionUser } from "@/lib/auth/session";
 import { CATEGORY_MAP } from "@/lib/categories";
+import { listComments } from "@/lib/comments";
 import { getItemDetail } from "@/lib/items";
 
 const UUID_PATTERN =
@@ -51,15 +52,28 @@ export default async function ItemPage({
   if (!UUID_PATTERN.test(id)) notFound();
 
   await connection();
-  const [item, user, search] = await Promise.all([
+  const search = await searchParams;
+  const pageParam = Array.isArray(search.commentPage)
+    ? search.commentPage[0]
+    : search.commentPage;
+  const requestPage = Number(pageParam);
+  const commentPage =
+    Number.isFinite(requestPage) && requestPage > 0
+      ? Math.floor(requestPage)
+      : 1;
+
+  const [item, user, commentData] = await Promise.all([
     getItemDetail(id),
     getSessionUser(),
-    searchParams,
+    listComments(id, commentPage),
   ]);
   if (!item) notFound();
   if (item.mergedIntoId) permanentRedirect(`/item/${item.mergedIntoId}`);
 
   const error = Array.isArray(search.error) ? search.error[0] : search.error;
+  const commentError = Array.isArray(search.commentError)
+    ? search.commentError[0]
+    : search.commentError;
 
   const category = CATEGORY_MAP[item.category];
   const yearLabel =
@@ -264,8 +278,189 @@ export default async function ItemPage({
               )}
             </section>
 
+            <section
+              id="comments"
+              aria-labelledby="comments-title"
+              className="mt-10 scroll-mt-6"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2
+                  id="comments-title"
+                  className="font-serif text-2xl text-ink sm:text-3xl"
+                >
+                  讨论区
+                </h2>
+                <span className="text-xs text-ink-muted">
+                  共 {commentData.total} 条评论
+                </span>
+              </div>
+              <p className="mt-2 text-xs text-ink-muted">
+                一级评论，按时间倒序展示；不做楼中楼、点赞、@ 或举报。
+              </p>
+
+              {commentError ? (
+                <p
+                  role="alert"
+                  className="mt-4 rounded-lg border border-brick/30 bg-brick/5 px-3 py-2 text-sm text-brick"
+                >
+                  {commentError}
+                </p>
+              ) : null}
+
+              {user ? (
+                <form
+                  action={`/api/v1/items/${item.id}/comments`}
+                  method="post"
+                  encType="multipart/form-data"
+                  className="mt-4 rounded-xl border border-line bg-card p-4"
+                >
+                  <label className="block text-sm text-ink">
+                    <span className="mb-1.5 block text-ink-muted">
+                      说点什么
+                    </span>
+                    <textarea
+                      name="content"
+                      rows={3}
+                      maxLength={2000}
+                      placeholder="可以写文字，也可以只发图片……"
+                      className="w-full rounded-lg border border-line bg-paper px-3 py-2.5 leading-7 text-ink placeholder:text-ink-muted/70 focus:border-brick"
+                    />
+                  </label>
+                  <label className="mt-3 block text-sm text-ink">
+                    <span className="mb-1.5 block text-ink-muted">
+                      图片（可选，最多 9 张，jpg/png/webp，单张 ≤5MB）
+                    </span>
+                    <input
+                      name="images"
+                      type="file"
+                      multiple
+                      accept="image/jpeg,image/png,image/webp"
+                      className="block min-h-11 w-full rounded-lg border border-line bg-paper px-3 py-2.5 text-sm text-ink file:mr-3 file:rounded-md file:border-0 file:bg-brick file:px-3 file:py-2 file:text-sm file:text-white"
+                    />
+                  </label>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                    <span className="text-xs text-ink-muted">
+                      以 {user.username} 的身份发布。
+                    </span>
+                    <button
+                      type="submit"
+                      className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brick px-5 text-sm font-medium text-white transition-colors hover:bg-brick-deep"
+                    >
+                      发表评论
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <p className="mt-4 rounded-xl border border-line bg-card p-4 text-sm text-ink-muted">
+                  <Link
+                    href={`/login?next=/item/${item.id}`}
+                    className="text-brick hover:underline"
+                  >
+                    登录
+                  </Link>
+                  {" "}后可以发表评论。
+                </p>
+              )}
+
+              {commentData.comments.length > 0 ? (
+                <ol className="mt-5 space-y-4">
+                  {commentData.comments.map((comment) => (
+                    <li
+                      key={comment.id}
+                      className="rounded-xl border border-line bg-card p-4"
+                    >
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-ink-muted">
+                        <span className="font-medium text-ink">
+                          {comment.username}
+                        </span>
+                        <time dateTime={comment.createdAt.toISOString()}>
+                          {formatDate(comment.createdAt)}
+                        </time>
+                      </div>
+                      {comment.content ? (
+                        <p className="mt-2 whitespace-pre-line text-sm leading-6 text-ink">
+                          {comment.content}
+                        </p>
+                      ) : null}
+                      {comment.images.length > 0 ? (
+                        <ul
+                          className={`mt-3 grid gap-2 ${
+                            comment.images.length === 1
+                              ? "max-w-xs grid-cols-1"
+                              : "grid-cols-3"
+                          }`}
+                        >
+                          {comment.images.map((image, index) => (
+                            <li
+                              key={image.id}
+                              className="relative aspect-square overflow-hidden rounded-lg border border-line"
+                            >
+                              <a
+                                href={image.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                aria-label={`查看评论图片 ${index + 1}`}
+                                className="block h-full w-full"
+                              >
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={image.url}
+                                  alt={`评论图片 ${index + 1}`}
+                                  loading="lazy"
+                                  className="h-full w-full object-cover"
+                                />
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="mt-4 rounded-xl border border-dashed border-line bg-card/60 p-5 text-sm text-ink-muted">
+                  还没有评论，来留下第一条记忆吧。
+                </p>
+              )}
+
+              {commentData.totalPages > 1 ? (
+                <nav
+                  aria-label="评论分页"
+                  className="mt-4 flex items-center justify-between text-sm"
+                >
+                  {commentData.page > 1 ? (
+                    <Link
+                      href={`/item/${item.id}?commentPage=${
+                        commentData.page - 1
+                      }#comments`}
+                      className="inline-flex min-h-11 items-center text-brick hover:underline"
+                    >
+                      上一页
+                    </Link>
+                  ) : (
+                    <span />
+                  )}
+                  <span className="text-ink-muted">
+                    第 {commentData.page} / {commentData.totalPages} 页
+                  </span>
+                  {commentData.page < commentData.totalPages ? (
+                    <Link
+                      href={`/item/${item.id}?commentPage=${
+                        commentData.page + 1
+                      }#comments`}
+                      className="inline-flex min-h-11 items-center text-brick hover:underline"
+                    >
+                      下一页
+                    </Link>
+                  ) : (
+                    <span />
+                  )}
+                </nav>
+              ) : null}
+            </section>
+
             <p className="mt-10 rounded-xl border border-line bg-card/60 p-4 text-sm leading-6 text-ink-muted">
-              评论、补充配图与后台管理将在后续里程碑开放；当前已支持浏览、搜索、账号、投稿与文字补充。
+              点赞、回复、@、举报与内容审核暂不提供；评论删除与隐藏由管理员接口处理，后台页面留到 M4。
             </p>
           </article>
         </div>

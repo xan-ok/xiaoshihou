@@ -239,7 +239,8 @@ export const commentImages = pgTable(
     commentId: uuid("comment_id")
       .notNull()
       .references(() => comments.id, { onDelete: "cascade" }),
-    url: text("url").notNull(),
+    // 列名保留历史命名，实际存本地相对 key
+    key: text("url").notNull(),
     width: integer("width"),
     height: integer("height"),
     sortOrder: integer("sort_order").notNull().default(0),

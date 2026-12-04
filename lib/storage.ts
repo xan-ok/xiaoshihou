@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 
@@ -48,7 +48,9 @@ const localDriver: StorageDriver = {
     if (!extension) throw new Error("仅支持 jpg、png、webp 图片");
     if (file.size <= 0) throw new Error("图片文件为空");
     if (file.size > MAX_IMAGE_BYTES) throw new Error("图片不能超过 5MB");
-    if (!/^[a-z0-9-]+$/.test(folder)) throw new Error("存储目录不合法");
+    if (!/^[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(folder)) {
+      throw new Error("存储目录不合法");
+    }
 
     const directory = path.join(uploadsRoot(), folder);
     await mkdir(directory, { recursive: true });
@@ -71,6 +73,17 @@ export function getStorageDriver(): StorageDriver {
 
 export async function saveImage(file: File, folder: string) {
   return getStorageDriver().save(file, folder);
+}
+
+export async function deleteStoredImage(key: string) {
+  if (/^https?:\/\//i.test(key)) return;
+
+  const root = uploadsRoot();
+  const filePath = path.resolve(root, key);
+
+  if (!filePath.startsWith(`${root}${path.sep}`)) return;
+
+  await unlink(filePath).catch(() => undefined);
 }
 
 export async function readStoredFile(segments: string[]) {
