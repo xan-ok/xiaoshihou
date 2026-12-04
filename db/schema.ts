@@ -1,0 +1,254 @@
+import { sql } from "drizzle-orm";
+import {
+  check,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
+
+export const userRole = pgEnum("user_role", ["user", "admin"]);
+
+export const itemCategory = pgEnum("item_category", [
+  "used",
+  "play",
+  "eat",
+  "watch",
+]);
+
+export const itemStatus = pgEnum("item_status", [
+  "draft",
+  "published",
+  "offline",
+]);
+
+export const contentStatus = pgEnum("content_status", [
+  "visible",
+  "hidden",
+  "deleted",
+]);
+
+const timestamps = {
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+};
+
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    username: varchar("username", { length: 32 }).notNull(),
+    passwordHash: text("password_hash").notNull(),
+    role: userRole("role").notNull().default("user"),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("users_username_lower_idx").on(sql`lower(${t.username})`),
+  ],
+);
+
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    ipAddress: varchar("ip_address", { length: 64 }),
+    userAgent: text("user_agent"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("sessions_token_hash_idx").on(t.tokenHash),
+    index("sessions_user_id_idx").on(t.userId),
+    index("sessions_expires_at_idx").on(t.expiresAt),
+  ],
+);
+
+export const items = pgTable(
+  "items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    title: varchar("title", { length: 120 }).notNull(),
+    category: itemCategory("category").notNull(),
+    yearStart: integer("year_start").notNull(),
+    yearEnd: integer("year_end").notNull(),
+    summary: varchar("summary", { length: 280 }),
+    content: text("content").notNull().default(""),
+    coverImageUrl: text("cover_image_url"),
+    status: itemStatus("status").notNull().default("draft"),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    mergedIntoId: uuid("merged_into_id").references(
+      (): AnyPgColumn => items.id,
+      { onDelete: "set null" },
+    ),
+    commentCount: integer("comment_count").notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [
+    index("items_status_category_year_idx").on(
+      t.status,
+      t.category,
+      t.yearStart,
+    ),
+    index("items_merged_into_idx").on(t.mergedIntoId),
+    check("items_year_range_check", sql`${t.yearStart} <= ${t.yearEnd}`),
+    check(
+      "items_year_bounds_check",
+      sql`${t.yearStart} >= 1800 and ${t.yearEnd} <= 2100`,
+    ),
+    check("items_comment_count_check", sql`${t.commentCount} >= 0`),
+  ],
+);
+
+export const itemAliases = pgTable(
+  "item_aliases",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => items.id, { onDelete: "cascade" }),
+    alias: varchar("alias", { length: 120 }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("item_aliases_item_alias_idx").on(t.itemId, t.alias),
+    index("item_aliases_alias_idx").on(t.alias),
+  ],
+);
+
+export const itemImages = pgTable(
+  "item_images",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => items.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    width: integer("width"),
+    height: integer("height"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("item_images_item_sort_idx").on(t.itemId, t.sortOrder)],
+);
+
+export const tags = pgTable(
+  "tags",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: varchar("name", { length: 40 }).notNull(),
+    slug: varchar("slug", { length: 60 }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("tags_name_idx").on(t.name),
+    uniqueIndex("tags_slug_idx").on(t.slug),
+  ],
+);
+
+export const itemTags = pgTable(
+  "item_tags",
+  {
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => items.id, { onDelete: "cascade" }),
+    tagId: uuid("tag_id")
+      .notNull()
+      .references(() => tags.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.itemId, t.tagId] }),
+    index("item_tags_tag_id_idx").on(t.tagId),
+  ],
+);
+
+export const supplements = pgTable(
+  "supplements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => items.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    content: text("content").notNull(),
+    status: contentStatus("status").notNull().default("visible"),
+    ...timestamps,
+  },
+  (t) => [
+    index("supplements_item_created_idx").on(t.itemId, t.createdAt.desc()),
+  ],
+);
+
+export const comments = pgTable(
+  "comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => items.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    content: text("content").notNull(),
+    status: contentStatus("status").notNull().default("visible"),
+    ...timestamps,
+  },
+  (t) => [
+    index("comments_item_created_idx").on(t.itemId, t.createdAt.desc()),
+    index("comments_status_idx").on(t.status),
+  ],
+);
+
+export const commentImages = pgTable(
+  "comment_images",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    commentId: uuid("comment_id")
+      .notNull()
+      .references(() => comments.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    width: integer("width"),
+    height: integer("height"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("comment_images_comment_sort_idx").on(t.commentId, t.sortOrder),
+  ],
+);
+
+export type User = typeof users.$inferSelect;
+export type Item = typeof items.$inferSelect;
+export type Comment = typeof comments.$inferSelect;
+export type CommentImage = typeof commentImages.$inferSelect;
