@@ -49,12 +49,14 @@ export const users = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     username: varchar("username", { length: 32 }).notNull(),
+    email: varchar("email", { length: 254 }),
     passwordHash: text("password_hash").notNull(),
     role: userRole("role").notNull().default("user"),
     ...timestamps,
   },
   (t) => [
     uniqueIndex("users_username_lower_idx").on(sql`lower(${t.username})`),
+    uniqueIndex("users_email_lower_idx").on(sql`lower(${t.email})`),
   ],
 );
 

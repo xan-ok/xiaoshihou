@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { CATEGORY_MAP } from "@/lib/categories";
 import type { ItemListItem } from "@/lib/items";
@@ -14,13 +15,23 @@ export function ItemCard({ item }: { item: ItemListItem }) {
       href={`/item/${item.id}`}
       className="group block overflow-hidden rounded-2xl border border-line bg-card transition-transform duration-300 hover:-translate-y-1 hover:shadow-md"
     >
-      <div className="relative flex aspect-[4/3] items-center justify-center bg-[linear-gradient(135deg,#f7ebdd,#efe3d6)]">
-        <span
-          aria-hidden="true"
-          className="font-serif text-5xl text-brick/70 transition-transform duration-300 group-hover:scale-105"
-        >
-          {category.char}
-        </span>
+      <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-[linear-gradient(135deg,#f7ebdd,#efe3d6)]">
+        {item.coverImageUrl ? (
+          <Image
+            src={item.coverImageUrl}
+            alt={item.title}
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="font-serif text-5xl text-brick/70 transition-transform duration-300 group-hover:scale-105"
+          >
+            {category.char}
+          </span>
+        )}
         <span className="absolute left-3 top-3 rounded-full bg-paper/90 px-2.5 py-1 text-xs text-ink-muted">
           {category.label}
         </span>

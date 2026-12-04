@@ -2,7 +2,7 @@
 
 怀旧主题网站「小时候」：记录并展示有年代感的老物件、旧游戏、零食与声音，让这些老东西不被遗忘。
 
-当前处于 **M2（浏览与搜索）**，已开放分类浏览、年代筛选、关键词搜索与条目详情。登录、投稿、补充、评论、上传和后台尚未开放。
+当前处于 **M3（账号与投稿补充）**，已开放分类浏览、年代筛选、关键词搜索、条目详情、纯用户名注册登录、投稿与文字补充。评论、后台与正式内容尚未开放。
 
 ## 技术栈
 
@@ -10,6 +10,8 @@
 - Tailwind CSS 4（`@tailwindcss/turbopack`）
 - PostgreSQL + Drizzle ORM / drizzle-kit
 - postgres.js 连接池
+- 自研服务端会话（scrypt + HttpOnly Cookie）
+- 本地图片存储（可替换为 OSS）
 - Zod 环境变量与接口校验
 - pnpm
 
@@ -34,7 +36,7 @@
    cp .env.example .env
    ```
 
-   按实际情况修改 `DATABASE_URL`。
+   按实际情况修改 `DATABASE_URL`。图片默认写入 `storage/uploads`，可用 `UPLOAD_DIR` 覆盖。
 
 3. 启动数据库（二选一）：
 
@@ -71,9 +73,12 @@
 | `/` | 首页，分类入口与最近收录 |
 | `/category/[category]` | 分类列表，支持年代筛选与分页 |
 | `/search` | 关键词、分类、年代搜索 |
-| `/item/[id]` | 条目详情、主介绍、补充时间线 |
+| `/item/[id]` | 条目详情、主介绍、补充时间线、补充表单 |
+| `/register` | 纯用户名注册 |
+| `/login` | 纯用户名登录 |
+| `/submit` | 登录后投稿 |
 
-四个页面均在 375 / 768 / 1024 / 1440 宽度验收，无横向滚动。
+所有页面均在 375 / 768 / 1024 / 1440 宽度验收，无横向滚动。
 
 ## 接口
 
@@ -83,7 +88,13 @@
 | --- | --- |
 | `GET /api/v1/health` | 数据库连通性检查 |
 | `GET /api/v1/items` | 条目列表与搜索，支持 `keyword` / `category` / `decade` / `page` / `pageSize` |
+| `POST /api/v1/items` | 登录后投稿，`multipart/form-data` |
 | `GET /api/v1/items/[id]` | 条目详情，含别名、标签与补充 |
+| `POST /api/v1/items/[id]/supplements` | 登录后提交文字补充 |
+| `POST /api/v1/auth/register` | 纯用户名注册，成功后建立会话 |
+| `POST /api/v1/auth/login` | 纯用户名登录 |
+| `POST /api/v1/auth/logout` | 退出登录 |
+| `GET /api/v1/uploads/[...path]` | 读取本地存储的图片 |
 
 成功响应：
 
@@ -103,7 +114,7 @@
 }
 ```
 
-健康检查正常返回 200，数据库不可用返回 503；条目不存在返回 404，参数不合法返回 400。
+表单写操作成功时返回 303 跳转；健康检查正常 200、数据库不可用 503；条目不存在 404；参数不合法 400；触发限流 429。
 
 ## 脚本
 
@@ -123,10 +134,13 @@
 
 ```text
 app/                 Next.js 页面与 Route Handler
-  api/v1/health/     健康检查
-  api/v1/items/      条目列表与详情接口
+  api/v1/auth/       注册、登录、退出
+  api/v1/items/      列表、详情、投稿、补充
+  api/v1/uploads/    本地图片读取
   category/[category]/ 分类页
   item/[id]/         详情页
+  login/ register/   账号页
+  submit/            投稿页
   search/            搜索页
 components/          共享 UI 组件
 db/
@@ -136,13 +150,17 @@ db/
   seed-demo.ts       M2 演示条目种子
 drizzle/             迁移文件
 lib/
+  auth/              密码、会话、CSRF 与表单响应
   categories.ts      分类与年代常量
   items.ts           条目查询层
+  rate-limit.ts      基础内存限流
+  storage.ts         本地图片存储
   env.ts             环境变量校验
   api/response.ts    统一响应结构
+storage/uploads/     本地图片（已忽略，不提交）
 ```
 
-## 数据模型（M1）
+## 数据模型
 
 用户、会话、物品、物品别名、物品图片、标签、物品标签、补充、评论、评论图片，共 10 张表。
 
@@ -151,19 +169,26 @@ lib/
 - 内容状态：`visible` / `hidden` / `deleted`（评论与补充共用，软删除）
 - 物品支持 `merged_into_id` 合并跳转、`comment_count` 冗余计数
 - 评论表已预留，首版不做楼中楼，因此没有 `parent_id`
+- `users.email` 为后续版本保留字段，当前可为空，不参与注册与登录
+
+## 认证与安全
+
+- 纯用户名 + 密码；密码使用 scrypt（N=16384, r=8, p=1）加随机盐哈希。
+- 会话令牌随机生成，数据库只存 SHA-256；Cookie 为 HttpOnly + SameSite=Lax，生产环境 Secure，30 天过期。
+- 写操作校验 Origin/Host，配合 SameSite=Lax 防御 CSRF。
+- 登录、注册按 IP 限流 10 次/10 分钟；投稿 10 次/小时、补充 20 次/小时。
+- 图片仅接受 jpg/png/webp，单张 ≤5MB，文件名随机生成，读取时校验路径。
+- `.env` 已被忽略，仓库只提交 `.env.example` 占位值。
 
 ## 已知限制
 
-- 鉴权库尚未接入，登录流程属于 M3；M2 仍只读浏览。
-- 演示条目由 `demo_curator` 账号持有，仅用于 M2 联调，M5 会替换为正式种子内容。
-- 合并条目的永久跳转使用 Next.js `permanentRedirect`（308），与产品文档中的 301 语义一致但状态码不同。
+- 未提供邮箱、找回密码、邮箱验证、登录设备管理；`email` 仅保留字段。
+- 限流为单进程内存实现，重启清零，多实例需换共享存储。
+- CSRF 使用 Origin/Host + SameSite，未额外实现双提交 Token。
+- 图片为本地存储，未压缩、未生成缩略图、未做图片内容深度校验；M5 切 OSS。
+- 重复条目只做名称/别名的完全匹配，未做模糊相似度提示。
+- 投稿发布后直接可见，不做人工审核。
+- 合并条目使用 `permanentRedirect`（308），语义等同 301 但状态码不同。
 - 已关闭 Next.js Cache Components，改为请求时动态渲染，以保证 404 状态码正确。
-- 字体使用系统字体栈（宋体标题 + 系统黑体正文），尚未接入 Noto 字体子集。
-- 本地验证使用 Homebrew PostgreSQL，Docker 守护进程未启动；`docker-compose.yml` 已提供但未实机验证。
-- 条目封面目前为分类占位图，M5 接入 OSS 图片后替换。
-
-## 安全
-
-- `.env` 已被忽略，仓库只提交 `.env.example` 占位值。
-- 密码字段只存哈希（`password_hash`），M3 接入时使用 scrypt 或 argon2id。
-- 上传、登录、限流等安全能力在对应里程碑实现。
+- 字体使用系统字体栈；Docker 未实机验证，本地使用 Homebrew PostgreSQL 18。
+- M3 变更尚未提交或推送。
