@@ -1,0 +1,226 @@
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  exists,
+  gte,
+  ilike,
+  inArray,
+  isNull,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
+import { db } from "@/db";
+import {
+  itemAliases,
+  itemTags,
+  items,
+  supplements,
+  tags,
+  users,
+} from "@/db/schema";
+import type { CategoryKey } from "./categories";
+
+export type ListItemsParams = {
+  keyword?: string;
+  category?: CategoryKey;
+  decade?: number;
+  page?: number;
+  pageSize?: number;
+  sort?: "archive" | "latest";
+};
+
+export type ItemListItem = {
+  id: string;
+  title: string;
+  category: CategoryKey;
+  yearStart: number;
+  yearEnd: number;
+  summary: string | null;
+  coverImageUrl: string | null;
+  tags: string[];
+};
+
+export type ItemDetail = {
+  id: string;
+  title: string;
+  category: CategoryKey;
+  yearStart: number;
+  yearEnd: number;
+  summary: string | null;
+  content: string;
+  coverImageUrl: string | null;
+  status: string;
+  mergedIntoId: string | null;
+  aliases: string[];
+  tags: string[];
+  supplements: {
+    id: string;
+    content: string;
+    createdAt: Date;
+    username: string;
+  }[];
+};
+
+function escapeLike(value: string) {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
+export async function listItems(params: ListItemsParams) {
+  const page = Math.max(1, params.page ?? 1);
+  const pageSize = Math.min(50, Math.max(1, params.pageSize ?? 12));
+  const keyword = params.keyword?.trim();
+
+  const conditions: SQL[] = [
+    eq(items.status, "published"),
+    isNull(items.mergedIntoId),
+  ];
+
+  if (params.category) {
+    conditions.push(eq(items.category, params.category));
+  }
+
+  if (params.decade) {
+    conditions.push(
+      lte(items.yearStart, params.decade + 9),
+      gte(items.yearEnd, params.decade),
+    );
+  }
+
+  if (keyword) {
+    const pattern = `%${escapeLike(keyword)}%`;
+    const keywordCondition = or(
+      ilike(items.title, pattern),
+      exists(
+        db
+          .select({ one: sql`1` })
+          .from(itemAliases)
+          .where(
+            and(
+              eq(itemAliases.itemId, items.id),
+              ilike(itemAliases.alias, pattern),
+            ),
+          ),
+      ),
+    );
+    if (keywordCondition) conditions.push(keywordCondition);
+  }
+
+  const where = and(...conditions);
+
+  const [{ total }] = await db
+    .select({ total: count() })
+    .from(items)
+    .where(where);
+
+  const orderBy =
+    params.sort === "latest"
+      ? [desc(items.createdAt), desc(items.yearStart)]
+      : [asc(items.yearStart), asc(items.title)];
+
+  const rows = await db
+    .select({
+      id: items.id,
+      title: items.title,
+      category: items.category,
+      yearStart: items.yearStart,
+      yearEnd: items.yearEnd,
+      summary: items.summary,
+      coverImageUrl: items.coverImageUrl,
+    })
+    .from(items)
+    .where(where)
+    .orderBy(...orderBy)
+    .limit(pageSize)
+    .offset((page - 1) * pageSize);
+
+  const tagRows =
+    rows.length > 0
+      ? await db
+          .select({ itemId: itemTags.itemId, name: tags.name })
+          .from(itemTags)
+          .innerJoin(tags, eq(itemTags.tagId, tags.id))
+          .where(
+            inArray(
+              itemTags.itemId,
+              rows.map((row) => row.id),
+            ),
+          )
+      : [];
+
+  const tagsByItem = new Map<string, string[]>();
+  for (const row of tagRows) {
+    const list = tagsByItem.get(row.itemId) ?? [];
+    list.push(row.name);
+    tagsByItem.set(row.itemId, list);
+  }
+
+  const result: ItemListItem[] = rows.map((row) => ({
+    ...row,
+    category: row.category as CategoryKey,
+    tags: tagsByItem.get(row.id) ?? [],
+  }));
+
+  return {
+    items: result,
+    pagination: {
+      page,
+      pageSize,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    },
+  };
+}
+
+export async function getItemDetail(id: string): Promise<ItemDetail | null> {
+  const [item] = await db.select().from(items).where(eq(items.id, id)).limit(1);
+
+  if (!item) return null;
+
+  const [aliasRows, tagRows, supplementRows] = await Promise.all([
+    db
+      .select({ alias: itemAliases.alias })
+      .from(itemAliases)
+      .where(eq(itemAliases.itemId, id))
+      .orderBy(asc(itemAliases.alias)),
+    db
+      .select({ name: tags.name })
+      .from(itemTags)
+      .innerJoin(tags, eq(itemTags.tagId, tags.id))
+      .where(eq(itemTags.itemId, id))
+      .orderBy(asc(tags.name)),
+    db
+      .select({
+        id: supplements.id,
+        content: supplements.content,
+        createdAt: supplements.createdAt,
+        username: users.username,
+      })
+      .from(supplements)
+      .innerJoin(users, eq(supplements.userId, users.id))
+      .where(
+        and(eq(supplements.itemId, id), eq(supplements.status, "visible")),
+      )
+      .orderBy(asc(supplements.createdAt)),
+  ]);
+
+  return {
+    id: item.id,
+    title: item.title,
+    category: item.category as CategoryKey,
+    yearStart: item.yearStart,
+    yearEnd: item.yearEnd,
+    summary: item.summary,
+    content: item.content,
+    coverImageUrl: item.coverImageUrl,
+    status: item.status,
+    mergedIntoId: item.mergedIntoId,
+    aliases: aliasRows.map((row) => row.alias),
+    tags: tagRows.map((row) => row.name),
+    supplements: supplementRows,
+  };
+}
