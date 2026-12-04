@@ -1,0 +1,247 @@
+"use server";
+
+import { and, count, eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { db } from "@/db";
+import { comments, itemAliases, items, supplements } from "@/db/schema";
+import { getSessionUser } from "@/lib/auth/session";
+import { isCategoryKey } from "@/lib/categories";
+import { softDeleteComment, updateCommentStatus } from "@/lib/comments";
+import { saveImage } from "@/lib/storage";
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function requireAdmin() {
+  const user = await getSessionUser();
+  if (!user || user.role !== "admin") {
+    throw new Error("需要管理员权限");
+  }
+  return user;
+}
+
+function backWithError(path: string, message: string): never {
+  redirect(`${path}?error=${encodeURIComponent(message)}`);
+}
+
+function parseAliases(value: FormDataEntryValue | null) {
+  const aliases = String(value ?? "")
+    .split(/[\n,，]+/)
+    .map((alias) => alias.trim())
+    .filter(Boolean);
+
+  return [...new Set(aliases)].slice(0, 10);
+}
+
+export async function updateItemAction(itemId: string, formData: FormData) {
+  await requireAdmin();
+
+  const path = `/admin/items/${itemId}`;
+  const title = String(formData.get("title") ?? "").trim();
+  const category = String(formData.get("category") ?? "");
+  const status = String(formData.get("status") ?? "");
+  const yearStart = Number(formData.get("yearStart"));
+  const yearEnd = Number(formData.get("yearEnd"));
+  const summary = String(formData.get("summary") ?? "").trim();
+  const content = String(formData.get("content") ?? "").trim();
+  const aliases = parseAliases(formData.get("aliases"));
+  const cover = formData.get("cover");
+
+  if (!title || title.length > 120) {
+    backWithError(path, "标题需为 1–120 字");
+  }
+  if (!isCategoryKey(category)) {
+    backWithError(path, "分类不合法");
+  }
+  if (
+    !Number.isInteger(yearStart) ||
+    !Number.isInteger(yearEnd) ||
+    yearStart < 1800 ||
+    yearEnd > 2100 ||
+    yearStart > yearEnd
+  ) {
+    backWithError(path, "年代范围不合法");
+  }
+  if (summary.length > 280) {
+    backWithError(path, "摘要不能超过 280 字");
+  }
+  if (!content) {
+    backWithError(path, "主介绍不能为空");
+  }
+  if (status !== "published" && status !== "offline") {
+    backWithError(path, "状态仅支持上架或下线");
+  }
+  if (aliases.some((alias) => alias.length > 120)) {
+    backWithError(path, "单个别名不能超过 120 字");
+  }
+
+  let coverImageKey: string | undefined;
+  if (cover instanceof File && cover.size > 0) {
+    try {
+      coverImageKey = (await saveImage(cover, "items")).key;
+    } catch (error) {
+      backWithError(
+        path,
+        error instanceof Error ? error.message : "封面更新失败",
+      );
+    }
+  }
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(items)
+      .set({
+        title,
+        category,
+        status,
+        yearStart,
+        yearEnd,
+        summary: summary || null,
+        content,
+        ...(coverImageKey ? { coverImageKey } : {}),
+      })
+      .where(eq(items.id, itemId));
+
+    await tx.delete(itemAliases).where(eq(itemAliases.itemId, itemId));
+    if (aliases.length > 0) {
+      await tx
+        .insert(itemAliases)
+        .values(aliases.map((alias) => ({ itemId, alias })));
+    }
+  });
+
+  revalidatePath("/");
+  revalidatePath(`/item/${itemId}`);
+  revalidatePath("/admin/items");
+  redirect(`${path}?saved=1`);
+}
+
+export async function setItemStatusAction(itemId: string, formData: FormData) {
+  await requireAdmin();
+
+  const status = String(formData.get("status") ?? "");
+  if (status !== "published" && status !== "offline") {
+    backWithError("/admin/items", "状态不合法");
+  }
+
+  await db.update(items).set({ status }).where(eq(items.id, itemId));
+
+  revalidatePath("/");
+  revalidatePath(`/item/${itemId}`);
+  revalidatePath("/admin/items");
+  redirect(`/admin/items?updated=${status === "published" ? "online" : "offline"}`);
+}
+
+export async function mergeItemAction(itemId: string, formData: FormData) {
+  await requireAdmin();
+
+  const path = `/admin/items/${itemId}`;
+  const targetId = String(formData.get("targetId") ?? "").trim();
+
+  if (!UUID_PATTERN.test(targetId) || targetId === itemId) {
+    backWithError(path, "请选择另一个有效条目");
+  }
+
+  try {
+    await db.transaction(async (tx) => {
+      const [source] = await tx
+        .select()
+        .from(items)
+        .where(eq(items.id, itemId))
+        .limit(1);
+      const [target] = await tx
+        .select()
+        .from(items)
+        .where(eq(items.id, targetId))
+        .limit(1);
+
+      if (!source || !target) throw new Error("条目不存在");
+      if (source.mergedIntoId) throw new Error("该条目已经合并");
+      if (target.mergedIntoId) throw new Error("目标条目已经被合并");
+      if (target.status !== "published") {
+        throw new Error("目标条目必须处于上架状态");
+      }
+
+      const sourceAliases = await tx
+        .select({ alias: itemAliases.alias })
+        .from(itemAliases)
+        .where(eq(itemAliases.itemId, itemId));
+
+      const aliasSet = new Set(
+        [source.title, ...sourceAliases.map((row) => row.alias)]
+          .map((alias) => alias.trim())
+          .filter(Boolean),
+      );
+
+      if (aliasSet.size > 0) {
+        await tx
+          .insert(itemAliases)
+          .values(
+            [...aliasSet].map((alias) => ({ itemId: targetId, alias })),
+          )
+          .onConflictDoNothing();
+      }
+
+      await tx
+        .update(comments)
+        .set({ itemId: targetId })
+        .where(eq(comments.itemId, itemId));
+      await tx
+        .update(supplements)
+        .set({ itemId: targetId })
+        .where(eq(supplements.itemId, itemId));
+
+      const [visible] = await tx
+        .select({ total: count() })
+        .from(comments)
+        .where(
+          and(eq(comments.itemId, targetId), eq(comments.status, "visible")),
+        );
+
+      await tx
+        .update(items)
+        .set({
+          commentCount: Number(visible?.total ?? 0),
+          ...(target.coverImageKey
+            ? {}
+            : { coverImageKey: source.coverImageKey }),
+        })
+        .where(eq(items.id, targetId));
+
+      await tx
+        .update(items)
+        .set({ mergedIntoId: targetId, status: "offline", commentCount: 0 })
+        .where(eq(items.id, itemId));
+    });
+  } catch (error) {
+    backWithError(
+      path,
+      error instanceof Error ? error.message : "合并失败",
+    );
+  }
+
+  revalidatePath("/");
+  revalidatePath(`/item/${itemId}`);
+  revalidatePath(`/item/${targetId}`);
+  revalidatePath("/admin/items");
+  redirect(`/admin/items/${targetId}?merged=1`);
+}
+
+export async function commentAction(commentId: string, formData: FormData) {
+  await requireAdmin();
+
+  const action = String(formData.get("action") ?? "");
+
+  if (action === "delete") {
+    await softDeleteComment(commentId);
+  } else if (action === "hidden" || action === "visible") {
+    await updateCommentStatus(commentId, action);
+  } else {
+    redirect("/admin/comments?error=action");
+  }
+
+  revalidatePath("/");
+  revalidatePath("/admin/comments");
+  redirect("/admin/comments?updated=1");
+}

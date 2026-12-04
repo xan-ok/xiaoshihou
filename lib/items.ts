@@ -178,6 +178,13 @@ export async function listItems(params: ListItemsParams) {
   };
 }
 
+export async function incrementItemView(id: string) {
+  await db
+    .update(items)
+    .set({ viewCount: sql`${items.viewCount} + 1` })
+    .where(eq(items.id, id));
+}
+
 export async function getItemDetail(id: string): Promise<ItemDetail | null> {
   const [item] = await db.select().from(items).where(eq(items.id, id)).limit(1);
 

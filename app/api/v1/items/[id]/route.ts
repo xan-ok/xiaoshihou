@@ -1,4 +1,5 @@
 import { fail, ok } from "@/lib/api/response";
+import { getSessionUser } from "@/lib/auth/session";
 import { getItemDetail } from "@/lib/items";
 
 const UUID_PATTERN =
@@ -19,6 +20,13 @@ export async function GET(
 
     if (!item) {
       return fail(404, "NOT_FOUND", "条目不存在");
+    }
+
+    if (item.status !== "published") {
+      const user = await getSessionUser();
+      if (user?.role !== "admin") {
+        return fail(404, "NOT_FOUND", "条目不存在");
+      }
     }
 
     return ok(item);

@@ -1,10 +1,7 @@
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { comments } from "@/db/schema";
 import { fail, ok } from "@/lib/api/response";
 import { isSameOrigin, readPayload } from "@/lib/auth/http";
 import { getSessionUser } from "@/lib/auth/session";
-import { adjustCommentCount } from "@/lib/comments";
+import { softDeleteComment, updateCommentStatus } from "@/lib/comments";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -38,32 +35,12 @@ export async function PATCH(
     return fail(400, "BAD_REQUEST", "status 仅支持 hidden 或 visible");
   }
 
-  const [comment] = await db
-    .select({
-      id: comments.id,
-      itemId: comments.itemId,
-      status: comments.status,
-    })
-    .from(comments)
-    .where(eq(comments.id, id))
-    .limit(1);
-
-  if (!comment) {
+  const result = await updateCommentStatus(id, status);
+  if (result === "not_found") {
     return fail(404, "NOT_FOUND", "评论不存在");
   }
-
-  if (comment.status === "deleted") {
+  if (result === "deleted") {
     return fail(409, "CONFLICT", "已删除的评论不能恢复");
-  }
-
-  if (comment.status !== status) {
-    await db.update(comments).set({ status }).where(eq(comments.id, id));
-
-    if (comment.status === "visible" && status === "hidden") {
-      await adjustCommentCount(comment.itemId, -1);
-    } else if (comment.status === "hidden" && status === "visible") {
-      await adjustCommentCount(comment.itemId, 1);
-    }
   }
 
   return ok({ id, status });
@@ -82,28 +59,9 @@ export async function DELETE(
     return fail(403, "FORBIDDEN", "需要管理员权限");
   }
 
-  const [comment] = await db
-    .select({
-      id: comments.id,
-      itemId: comments.itemId,
-      status: comments.status,
-    })
-    .from(comments)
-    .where(eq(comments.id, id))
-    .limit(1);
-
-  if (!comment) {
+  const result = await softDeleteComment(id);
+  if (result === "not_found") {
     return fail(404, "NOT_FOUND", "评论不存在");
-  }
-
-  if (comment.status === "deleted") {
-    return ok({ id, status: "deleted" });
-  }
-
-  await db.update(comments).set({ status: "deleted" }).where(eq(comments.id, id));
-
-  if (comment.status === "visible") {
-    await adjustCommentCount(comment.itemId, -1);
   }
 
   return ok({ id, status: "deleted" });

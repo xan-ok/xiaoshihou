@@ -1,7 +1,7 @@
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { commentImages, comments, items, users } from "@/db/schema";
-import { publicImageUrl } from "@/lib/storage";
+import { publicImageUrl, deleteStoredImage } from "@/lib/storage";
 
 export const COMMENT_PAGE_SIZE = 10;
 
@@ -96,4 +96,66 @@ export async function adjustCommentCount(itemId: string, delta: 1 | -1) {
       commentCount: sql`greatest(${items.commentCount} + ${delta}, 0)`,
     })
     .where(eq(items.id, itemId));
+}
+
+export async function updateCommentStatus(
+  id: string,
+  status: "hidden" | "visible",
+): Promise<"ok" | "not_found" | "deleted"> {
+  const [comment] = await db
+    .select({
+      id: comments.id,
+      itemId: comments.itemId,
+      status: comments.status,
+    })
+    .from(comments)
+    .where(eq(comments.id, id))
+    .limit(1);
+
+  if (!comment) return "not_found";
+  if (comment.status === "deleted") return "deleted";
+  if (comment.status === status) return "ok";
+
+  await db.update(comments).set({ status }).where(eq(comments.id, id));
+
+  if (comment.status === "visible" && status === "hidden") {
+    await adjustCommentCount(comment.itemId, -1);
+  } else if (comment.status === "hidden" && status === "visible") {
+    await adjustCommentCount(comment.itemId, 1);
+  }
+
+  return "ok";
+}
+
+export async function softDeleteComment(
+  id: string,
+): Promise<"ok" | "not_found"> {
+  const [comment] = await db
+    .select({
+      id: comments.id,
+      itemId: comments.itemId,
+      status: comments.status,
+    })
+    .from(comments)
+    .where(eq(comments.id, id))
+    .limit(1);
+
+  if (!comment) return "not_found";
+  if (comment.status === "deleted") return "ok";
+
+  const images = await db
+    .select({ key: commentImages.key })
+    .from(commentImages)
+    .where(eq(commentImages.commentId, id));
+
+  await db.update(comments).set({ status: "deleted" }).where(eq(comments.id, id));
+
+  if (comment.status === "visible") {
+    await adjustCommentCount(comment.itemId, -1);
+  }
+
+  await db.delete(commentImages).where(eq(commentImages.commentId, id));
+  await Promise.all(images.map((image) => deleteStoredImage(image.key)));
+
+  return "ok";
 }

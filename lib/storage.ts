@@ -1,6 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
+import { sanitizeImage } from "@/lib/image";
 
 const IMAGE_TYPES: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -57,7 +58,13 @@ const localDriver: StorageDriver = {
 
     const key = `${folder}/${randomUUID()}.${extension}`;
     const buffer = Buffer.from(await file.arrayBuffer());
-    await writeFile(path.join(uploadsRoot(), key), buffer);
+    const sanitized = await sanitizeImage(buffer, file.type);
+
+    if (sanitized.length > MAX_IMAGE_BYTES) {
+      throw new Error("图片处理后超过 5MB");
+    }
+
+    await writeFile(path.join(uploadsRoot(), key), sanitized);
 
     return { key, url: publicImageUrl(key) };
   },

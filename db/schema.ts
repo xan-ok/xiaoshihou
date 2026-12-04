@@ -103,6 +103,7 @@ export const items = pgTable(
       { onDelete: "set null" },
     ),
     commentCount: integer("comment_count").notNull().default(0),
+    viewCount: integer("view_count").notNull().default(0),
     ...timestamps,
   },
   (t) => [

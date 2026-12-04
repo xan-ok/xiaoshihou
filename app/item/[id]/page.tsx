@@ -8,7 +8,7 @@ import { SiteHeader } from "@/components/site-header";
 import { getSessionUser } from "@/lib/auth/session";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { listComments } from "@/lib/comments";
-import { getItemDetail } from "@/lib/items";
+import { getItemDetail, incrementItemView } from "@/lib/items";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -69,6 +69,11 @@ export default async function ItemPage({
   ]);
   if (!item) notFound();
   if (item.mergedIntoId) permanentRedirect(`/item/${item.mergedIntoId}`);
+  if (item.status !== "published" && user?.role !== "admin") notFound();
+
+  if (item.status === "published" && user?.role !== "admin") {
+    await incrementItemView(item.id);
+  }
 
   const error = Array.isArray(search.error) ? search.error[0] : search.error;
   const commentError = Array.isArray(search.commentError)

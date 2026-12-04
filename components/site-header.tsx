@@ -38,6 +38,14 @@ export async function SiteHeader() {
 
           {user ? (
             <>
+              {user.role === "admin" ? (
+                <Link
+                  href="/admin"
+                  className="inline-flex min-h-11 items-center rounded-md px-3 text-brick transition-colors hover:text-brick-deep"
+                >
+                  后台
+                </Link>
+              ) : null}
               <Link
                 href="/submit"
                 className="inline-flex min-h-11 items-center rounded-md px-3 text-ink-muted transition-colors hover:text-brick"
