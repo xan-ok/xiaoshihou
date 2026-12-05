@@ -10,6 +10,12 @@ type Option = {
 
 const ALL_LABEL = { "zh-cn": "全部", "zh-tw": "全部", en: "All" } as const;
 
+function compactDarkClass(dark: boolean) {
+  return dark
+    ? "flex h-full min-h-11 w-full items-center justify-between gap-1 border-0 bg-transparent px-2.5 text-left text-xs font-bold text-paper transition-colors hover:bg-paper/10 focus-visible:bg-paper/10"
+    : "flex h-full min-h-11 w-full items-center justify-between gap-1 border-0 bg-transparent px-2.5 text-left text-xs font-bold text-ink transition-colors hover:bg-mustard/30 focus-visible:bg-mustard/30";
+}
+
 export function FilterSelect({
   name,
   label,
@@ -17,6 +23,8 @@ export function FilterSelect({
   defaultValue = "",
   placeholder,
   dark = false,
+  compact = false,
+  align = "left",
   className = "",
 }: {
   name: string;
@@ -25,6 +33,8 @@ export function FilterSelect({
   defaultValue?: string;
   placeholder?: string;
   dark?: boolean;
+  compact?: boolean;
+  align?: "left" | "right";
   className?: string;
 }) {
   const locale = useLocale();
@@ -106,9 +116,11 @@ export function FilterSelect({
     }
   }
 
-  const buttonClass = dark
-    ? "flex min-h-11 w-full items-center justify-between gap-2 border-2 border-paper/45 bg-ink px-3 text-left text-sm font-semibold text-paper transition-colors hover:border-mustard focus:border-mustard"
-    : "flex min-h-11 w-full items-center justify-between gap-2 border-2 border-ink bg-card px-3 text-left text-sm font-semibold text-ink transition-colors hover:bg-mustard/25";
+  const buttonClass = compact
+    ? compactDarkClass(dark)
+    : dark
+      ? "flex min-h-11 w-full items-center justify-between gap-2 border-2 border-paper/45 bg-ink px-3 text-left text-sm font-semibold text-paper transition-colors hover:border-mustard focus:border-mustard"
+      : "flex min-h-11 w-full items-center justify-between gap-2 border-2 border-ink bg-card px-3 text-left text-sm font-semibold text-ink transition-colors hover:bg-mustard/25";
 
   return (
     <div ref={rootRef} className={`relative ${className}`}>
@@ -123,7 +135,10 @@ export function FilterSelect({
         onKeyDown={onKeyDown}
         className={buttonClass}
       >
-        <span className="truncate">{current.label}</span>
+        <span className="min-w-0 truncate">
+          <span className="sr-only">{label}：</span>
+          {current.label}
+        </span>
         <span
           aria-hidden="true"
           className={`shrink-0 text-[10px] transition-transform ${open ? "rotate-180" : ""}`}
@@ -137,7 +152,11 @@ export function FilterSelect({
           id={listId}
           role="listbox"
           aria-label={label}
-          className="absolute left-0 right-0 z-50 mt-2 max-h-64 overflow-y-auto border-2 border-ink bg-card text-ink shadow-hard"
+          className={`absolute z-50 mt-2 max-h-64 overflow-y-auto border-2 border-ink bg-card text-ink shadow-hard ${
+            compact
+              ? `w-40 ${align === "right" ? "right-0" : "left-0"}`
+              : "left-0 right-0"
+          }`}
         >
           {allOptions.map((option, index) => {
             const selected = option.value === value;

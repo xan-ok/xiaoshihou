@@ -325,6 +325,16 @@ body {
     overflow: hidden;
   }
 
+  .marquee-scroll {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .marquee-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
   .marquee-track {
     display: flex;
     width: max-content;

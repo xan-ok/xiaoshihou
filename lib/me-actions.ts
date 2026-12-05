@@ -46,26 +46,26 @@ const UUID_PATTERN =
 export async function markMessageReadAction(messageId: string) {
   const [user, locale] = await Promise.all([getSessionUser(), getLocale()]);
   if (!user) {
-    redirect(`/${locale}/login?next=/${locale}/me`);
+    redirect(`/${locale}/login?next=/${locale}/me/inbox`);
   }
 
   if (UUID_PATTERN.test(messageId)) {
     await markMessageRead(user.id, messageId);
   }
 
-  revalidatePath(`/${locale}/me`);
-  redirect(`/${locale}/me?inbox=read#inbox`);
+  revalidatePath(`/${locale}/me/inbox`);
+  redirect(`/${locale}/me/inbox?inbox=read#inbox`);
 }
 
 export async function markAllMessagesReadAction() {
   const [user, locale] = await Promise.all([getSessionUser(), getLocale()]);
   if (!user) {
-    redirect(`/${locale}/login?next=/${locale}/me`);
+    redirect(`/${locale}/login?next=/${locale}/me/inbox`);
   }
 
   await markAllMessagesRead(user.id);
-  revalidatePath(`/${locale}/me`);
-  redirect(`/${locale}/me?inbox=allread#inbox`);
+  revalidatePath(`/${locale}/me/inbox`);
+  redirect(`/${locale}/me/inbox?inbox=allread#inbox`);
 }
 
 export async function deleteAccountAction(formData: FormData) {

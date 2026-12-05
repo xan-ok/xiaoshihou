@@ -90,12 +90,12 @@ export async function SearchForm({
         method="get"
         role="search"
         aria-label={copy.searchLabel}
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-2"
       >
         <div className="flex items-center justify-between gap-3">
           <label
             htmlFor="hero-search-q"
-            className="eyebrow text-mustard"
+            className="eyebrow text-[9px] tracking-[0.16em] text-mustard sm:text-[0.7rem] sm:tracking-[0.28em]"
           >
             {copy.eyebrow}
           </label>
@@ -105,73 +105,73 @@ export async function SearchForm({
         </div>
 
         <div className="flex flex-col gap-2.5 sm:flex-row">
-          <div className="relative min-w-0 flex-1">
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-serif text-2xl font-black text-brick"
-            >
-              ⌕
-            </span>
-            <input
-              id="hero-search-q"
-              type="search"
-              name="q"
-              defaultValue={keyword}
-              placeholder={copy.placeholder}
-              className="h-14 w-full border-[3px] border-ink bg-card pl-12 pr-4 font-serif text-base font-bold text-ink placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:text-ink-muted/85 focus:outline-none focus:ring-4 focus:ring-mustard/70 sm:text-lg"
-            />
+          <div className="flex min-w-0 flex-1 flex-col border-[3px] border-ink bg-card focus-within:ring-4 focus-within:ring-mustard/60 sm:flex-row sm:items-stretch">
+            <div className="relative flex min-w-0 flex-1 items-center">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-serif text-2xl font-black text-brick"
+              >
+                ⌕
+              </span>
+              <input
+                id="hero-search-q"
+                type="search"
+                name="q"
+                defaultValue={keyword}
+                placeholder={copy.placeholder}
+                className="h-14 w-full border-0 bg-transparent pl-12 pr-3 font-serif text-base font-bold text-ink placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:text-ink-muted/85 focus:outline-none focus-visible:outline-none sm:text-lg"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-stretch border-t-2 border-ink sm:flex-nowrap sm:border-l-2 sm:border-t-0">
+              <FilterSelect
+                name="category"
+                label={copy.category}
+                placeholder={copy.allCategories}
+                defaultValue={category ?? ""}
+                options={CATEGORY_LIST.map((item) => ({
+                  value: item.key,
+                  label: categoryLabel(item.key, locale),
+                }))}
+                compact
+                className="min-w-[30%] flex-1 border-l-2 border-ink/20 first:border-l-0 sm:w-[104px] sm:min-w-0 sm:flex-none sm:border-l-2 sm:border-ink/30"
+              />
+
+              <FilterSelect
+                name="region"
+                label={copy.region}
+                placeholder={copy.allRegions}
+                defaultValue={region ?? ""}
+                options={REGION_LIST.map((item) => ({
+                  value: item.key,
+                  label: regionLabel(item.key, locale),
+                }))}
+                compact
+                className="min-w-[30%] flex-1 border-l-2 border-ink/20 sm:w-[108px] sm:min-w-0 sm:flex-none"
+              />
+
+              <FilterSelect
+                name="decade"
+                label={copy.decade}
+                placeholder={copy.allDecades}
+                defaultValue={decade ? String(decade) : ""}
+                options={DECADES.map((value) => ({
+                  value: String(value),
+                  label: `${value}s`,
+                }))}
+                compact
+                align="right"
+                className="min-w-[30%] flex-1 border-l-2 border-ink/20 sm:w-[86px] sm:min-w-0 sm:flex-none"
+              />
+            </div>
           </div>
+
           <button
             type="submit"
-            className="btn btn-primary h-14 shrink-0 px-8 text-base tracking-[0.15em]"
+            className="btn btn-primary h-14 w-full shrink-0 px-8 text-base tracking-[0.15em] sm:w-auto"
           >
             {copy.submit}
           </button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <FilterSelect
-            name="category"
-            label={copy.category}
-            placeholder={copy.allCategories}
-            defaultValue={category ?? ""}
-            options={CATEGORY_LIST.map((item) => ({
-              value: item.key,
-              label: categoryLabel(item.key, locale),
-            }))}
-            dark
-            className="w-32"
-          />
-
-          <FilterSelect
-            name="region"
-            label={copy.region}
-            placeholder={copy.allRegions}
-            defaultValue={region ?? ""}
-            options={REGION_LIST.map((item) => ({
-              value: item.key,
-              label: regionLabel(item.key, locale),
-            }))}
-            dark
-            className="w-32"
-          />
-
-          <FilterSelect
-            name="decade"
-            label={copy.decade}
-            placeholder={copy.allDecades}
-            defaultValue={decade ? String(decade) : ""}
-            options={DECADES.map((value) => ({
-              value: String(value),
-              label: `${value}s`,
-            }))}
-            dark
-            className="w-32"
-          />
-
-          <span className="font-mono text-[10px] tracking-[0.14em] text-paper/70">
-            {copy.extra}
-          </span>
         </div>
       </form>
     );

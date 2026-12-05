@@ -1,8 +1,10 @@
-import { Avatar } from "@/components/avatar";
+import { AccountMenu } from "@/components/account-menu";
 import { LocaleLink } from "@/components/locale-link";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { getSessionUser } from "@/lib/auth/session";
 import { getLocale } from "@/lib/i18n/server";
+import { countUnreadMessages } from "@/lib/messages";
+import { publicImageUrl } from "@/lib/storage";
 
 const COPY = {
   "zh-cn": {
@@ -15,8 +17,6 @@ const COPY = {
     feedback: "反馈",
     admin: "后台",
     submit: "投稿",
-    profile: "个人中心",
-    logout: "退出",
     login: "登录",
     register: "注册",
   },
@@ -30,8 +30,6 @@ const COPY = {
     feedback: "回饋",
     admin: "後台",
     submit: "投稿",
-    profile: "個人中心",
-    logout: "登出",
     login: "登入",
     register: "註冊",
   },
@@ -45,8 +43,6 @@ const COPY = {
     feedback: "Feedback",
     admin: "Admin",
     submit: "Submit",
-    profile: "Profile",
-    logout: "Log out",
     login: "Log in",
     register: "Sign up",
   },
@@ -55,6 +51,7 @@ const COPY = {
 export async function SiteHeader() {
   const [user, locale] = await Promise.all([getSessionUser(), getLocale()]);
   const copy = COPY[locale];
+  const unreadCount = user ? await countUnreadMessages(user.id) : 0;
 
   return (
     <header className="sticky top-0 z-40 border-b-[3px] border-ink bg-paper/95 backdrop-blur">
@@ -102,25 +99,14 @@ export async function SiteHeader() {
               <LocaleLink href="/submit" className="nav-link">
                 {copy.submit}
               </LocaleLink>
-              <LocaleLink
-                href="/me"
-                aria-label={copy.profile}
-                className="group inline-flex min-h-11 min-w-11 items-center justify-center gap-2 px-1.5 text-ink-muted transition-colors hover:text-brick sm:px-2"
-              >
-                <Avatar
-                  username={user.username}
-                  avatarKey={user.avatarKey}
-                  size={30}
-                />
-                <span className="hidden max-w-24 truncate text-sm font-semibold sm:inline">
-                  {user.username}
-                </span>
-              </LocaleLink>
-              <form action="/api/v1/auth/logout" method="post">
-                <button type="submit" className="nav-link">
-                  {copy.logout}
-                </button>
-              </form>
+              <AccountMenu
+                username={user.username}
+                avatarUrl={
+                  user.avatarKey ? publicImageUrl(user.avatarKey) : null
+                }
+                role={user.role}
+                unreadCount={unreadCount}
+              />
             </>
           ) : (
             <>

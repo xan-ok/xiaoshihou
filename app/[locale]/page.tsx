@@ -1,6 +1,7 @@
 import { LocaleLink } from "@/components/locale-link";
 import { EmptyState } from "@/components/empty-state";
 import { ItemCard } from "@/components/item-card";
+import { NostalgiaMarquee } from "@/components/nostalgia-marquee";
 import { SearchForm } from "@/components/search-form";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -11,21 +12,7 @@ import {
   categoryLabel,
 } from "@/lib/categories";
 import { getLocale } from "@/lib/i18n/server";
-import { listItems } from "@/lib/items";
-
-const eras = [
-  "1900s",
-  "1910s",
-  "1920s",
-  "1930s",
-  "1940s",
-  "1950s",
-  "1960s",
-  "1970s",
-  "1980s",
-  "1990s",
-  "2000s",
-];
+import { listItems, listTopRatedItems } from "@/lib/items";
 
 const COPY = {
   "zh-cn": {
@@ -38,8 +25,9 @@ const COPY = {
       "记录有年代感的老物件、玩过的游戏、吃过的零食和听过的声音。浏览免登录，投稿与补充一起把这份档案续下去。",
     openDrawers: "打开四个抽屉",
     latest: "看看最近入库",
-    eraLabel: "年代刻度 / PICK A DECADE",
-    eraNote: "主叙事为 80、90 后童年，向上覆盖到 1900 年。",
+    marqueeEyebrow: "MOST REMEMBERED / 怀旧指数",
+    marqueeTitle: "大家记得最牢的",
+    eraShort: "主叙事 80、90 后童年 · 向上覆盖到 1900 年",
     drawerEyebrow: "FOUR DRAWERS",
     drawerTitle: "四个抽屉，随便拉开一个",
     drawerNote: "固定分类，不嵌套；标签负责把不同抽屉里的记忆串起来。",
@@ -74,8 +62,9 @@ const COPY = {
       "記錄有年代感的老物件、玩過的遊戲、吃過的零食和聽過的聲音。瀏覽免登入，投稿與補充一起把這份檔案續下去。",
     openDrawers: "打開四個抽屜",
     latest: "看看最近入庫",
-    eraLabel: "年代刻度 / PICK A DECADE",
-    eraNote: "主敘事為 80、90 後童年，向上覆蓋到 1900 年。",
+    marqueeEyebrow: "MOST REMEMBERED / 懷舊指數",
+    marqueeTitle: "大家記得最牢的",
+    eraShort: "主敘事為 80、90 後童年 · 向上覆蓋到 1900 年",
     drawerEyebrow: "FOUR DRAWERS",
     drawerTitle: "四個抽屜，隨便拉開一個",
     drawerNote: "固定分類，不嵌套；標籤負責把不同抽屜裡的記憶串起來。",
@@ -110,9 +99,10 @@ const COPY = {
       "Vintage objects, games we played, snacks we ate, and sounds we heard. Browse without an account; submissions and supplements keep this archive going.",
     openDrawers: "Open the four drawers",
     latest: "See what just arrived",
-    eraLabel: "ERA SCALE / PICK A DECADE",
-    eraNote:
-      "The core story is 1980s–1990s childhood, reaching back to 1900.",
+    marqueeEyebrow: "MOST REMEMBERED / NOSTALGIA INDEX",
+    marqueeTitle: "The ones everyone remembers",
+    eraShort:
+      "Core story: 1980s–1990s childhood, reaching back to 1900.",
     drawerEyebrow: "FOUR DRAWERS",
     drawerTitle: "Four drawers. Pull one open.",
     drawerNote:
@@ -150,7 +140,10 @@ function format(template: string, values: Record<string, string | number>) {
 export default async function Home() {
   const locale = await getLocale();
   const copy = COPY[locale];
-  const latest = await listItems({ page: 1, pageSize: 8, sort: "latest", locale });
+  const [latest, topRated] = await Promise.all([
+    listItems({ page: 1, pageSize: 8, sort: "latest", locale }),
+    listTopRatedItems({ limit: 12, locale }),
+  ]);
 
   return (
     <>
@@ -161,7 +154,7 @@ export default async function Home() {
           aria-label={copy.searchAria}
           className="on-dark border-b-[3px] border-ink bg-ink text-paper ink-texture"
         >
-          <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6">
+          <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6 sm:py-4">
             <SearchForm variant="hero" />
           </div>
         </section>
@@ -174,58 +167,69 @@ export default async function Home() {
             1980
           </span>
 
-          <div className="relative mx-auto max-w-6xl px-4 pb-12 pt-10 sm:px-6 sm:pb-16 sm:pt-14">
+          <div className="relative mx-auto max-w-6xl px-4 pb-7 pt-5 sm:px-6 sm:pb-9 sm:pt-7">
             <div className="flex flex-wrap items-center gap-3">
               <span className="stamp text-brick">1900—2005</span>
               <span className="font-mono text-[10px] font-bold tracking-[0.24em] text-ink-muted">
                 {copy.archive}
               </span>
               <span className="hidden h-px flex-1 bg-ink/25 sm:block" />
-              <span className="border-2 border-ink bg-card px-2 py-1 font-mono text-[10px] font-bold">
+              <span className="hidden border-2 border-ink bg-card px-2 py-1 font-mono text-[10px] font-bold sm:inline-block">
                 {format(copy.total, { count: latest.pagination.total })}
               </span>
             </div>
 
-            <h1 className="mt-6 max-w-3xl font-serif text-[2.75rem] font-black leading-[1.03] tracking-tight text-ink sm:text-6xl lg:text-7xl">
-              {copy.hero1}
-              <br />
-              <span className="relative inline-block">
-                <span className="relative z-10">{copy.hero2}</span>
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-0 bottom-1 z-0 h-4 -rotate-1 bg-mustard/80 sm:bottom-2 sm:h-6"
-                />
-              </span>
-            </h1>
-
-            <p className="mt-6 max-w-2xl text-pretty text-base leading-7 text-ink-muted sm:text-lg">
-              {copy.intro}
-            </p>
-
-            <div className="mt-7 flex flex-wrap gap-2.5">
-              <LocaleLink href="#categories" className="btn btn-primary">
-                {copy.openDrawers}
-              </LocaleLink>
-              <LocaleLink href="#latest" className="btn btn-ghost">
-                {copy.latest}
-              </LocaleLink>
-            </div>
-
-            <div className="mt-10 border-t-2 border-dashed border-ink/35 pt-4">
-              <p className="font-mono text-[10px] font-bold tracking-[0.2em] text-ink-muted">
-                {copy.eraLabel}
-              </p>
-              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
-                {eras.map((era) => (
-                  <span
-                    key={era}
-                    className="font-mono text-xs font-bold tracking-tight text-ink-muted"
-                  >
-                    {era}
+            <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-center lg:gap-8">
+              <div>
+                <h1 className="max-w-2xl font-serif text-[2rem] font-black leading-[1.05] tracking-tight text-ink sm:text-4xl lg:text-[3.25rem]">
+                  {copy.hero1}
+                  <br />
+                  <span className="relative inline-block">
+                    <span className="relative z-10">{copy.hero2}</span>
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-1 z-0 h-4 -rotate-1 bg-mustard/80 sm:bottom-1.5 sm:h-5"
+                    />
                   </span>
-                ))}
+                </h1>
+
+                <p className="mt-3 hidden max-w-xl text-pretty text-sm leading-6 text-ink-muted sm:block sm:text-base sm:leading-7">
+                  {copy.intro}
+                </p>
+
+                <div className="mt-4 flex flex-wrap gap-2.5">
+                  <LocaleLink href="#categories" className="btn btn-primary">
+                    {copy.openDrawers}
+                  </LocaleLink>
+                  <LocaleLink
+                    href="#latest"
+                    className="btn btn-ghost hidden sm:inline-flex"
+                  >
+                    {copy.latest}
+                  </LocaleLink>
+                </div>
+
+                <p className="mt-3 hidden font-mono text-[10px] font-bold tracking-[0.14em] text-ink-muted sm:block">
+                  {copy.eraShort}
+                </p>
               </div>
-              <p className="mt-3 text-sm text-ink-muted">{copy.eraNote}</p>
+
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <p className="eyebrow text-brick">{copy.marqueeEyebrow}</p>
+                    <h2 className="mt-1 font-serif text-xl font-black text-ink sm:text-2xl">
+                      {copy.marqueeTitle}
+                    </h2>
+                  </div>
+                  <span className="hidden font-mono text-[9px] font-bold tracking-[0.16em] text-ink-muted sm:inline">
+                    {format(copy.total, { count: latest.pagination.total })}
+                  </span>
+                </div>
+                <div className="mt-3">
+                  <NostalgiaMarquee items={topRated} />
+                </div>
+              </div>
             </div>
           </div>
         </section>

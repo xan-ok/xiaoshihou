@@ -1,6 +1,7 @@
 import {
   and,
   asc,
+  avg,
   count,
   desc,
   eq,
@@ -20,6 +21,7 @@ import { db } from "@/db";
 import {
   itemAliases,
   itemImages,
+  itemRatings,
   itemTags,
   items,
   supplementImages,
@@ -54,6 +56,11 @@ export type ItemListItem = {
   summary: string | null;
   coverImageUrl: string | null;
   tags: string[];
+};
+
+export type RatedItemListItem = ItemListItem & {
+  ratingAverage: number;
+  ratingCount: number;
 };
 
 export type ItemDetail = {
@@ -259,6 +266,94 @@ export async function listItems(params: ListItemsParams) {
       totalPages: Math.max(1, Math.ceil(total / pageSize)),
     },
   };
+}
+
+/**
+ * 首页怀旧指数横条：按平均评分降序，未评分的条目按评分人数与入库时间补足。
+ * 只取封面与卡片所需字段，避免为横向滚动条加载标签等额外查询。
+ */
+export async function listTopRatedItems({
+  limit = 12,
+  locale = "zh-cn",
+}: {
+  limit?: number;
+  locale?: Locale;
+} = {}): Promise<RatedItemListItem[]> {
+  const pageSize = Math.min(24, Math.max(1, limit));
+
+  const rows = await db
+    .select({
+      id: items.id,
+      title: items.title,
+      titleEn: items.titleEn,
+      titleZhTw: items.titleZhTw,
+      category: items.category,
+      region: items.region,
+      yearStart: items.yearStart,
+      yearEnd: items.yearEnd,
+      summary: items.summary,
+      summaryEn: items.summaryEn,
+      summaryZhTw: items.summaryZhTw,
+      coverImageKey: items.coverImageKey,
+      ratingAverage: avg(itemRatings.score),
+      ratingCount: count(itemRatings.id),
+    })
+    .from(items)
+    .leftJoin(itemRatings, eq(itemRatings.itemId, items.id))
+    .where(
+      and(
+        eq(items.status, "published"),
+        isNull(items.mergedIntoId),
+        notExists(
+          db
+            .select({ one: sql`1` })
+            .from(users)
+            .where(
+              and(eq(users.id, items.createdBy), isNotNull(users.bannedAt)),
+            ),
+        ),
+      ),
+    )
+    .groupBy(items.id)
+    .orderBy(
+      sql`avg(${itemRatings.score}) desc nulls last`,
+      sql`count(${itemRatings.id}) desc`,
+      desc(items.createdAt),
+    )
+    .limit(pageSize);
+
+  return rows.map(
+    ({
+      coverImageKey,
+      titleEn,
+      titleZhTw,
+      summaryEn,
+      summaryZhTw,
+      ratingAverage,
+      ratingCount,
+      ...row
+    }) => ({
+      ...row,
+      title:
+        locale === "zh-tw"
+          ? (titleZhTw ?? row.title)
+          : locale === "en"
+            ? (titleEn ?? row.title)
+            : row.title,
+      summary:
+        locale === "zh-tw"
+          ? (summaryZhTw ?? row.summary)
+          : locale === "en"
+            ? (summaryEn ?? row.summary)
+            : row.summary,
+      category: row.category as CategoryKey,
+      region: row.region as RegionKey,
+      coverImageUrl: coverImageKey ? publicImageUrl(coverImageKey) : null,
+      tags: [],
+      ratingAverage: ratingAverage ? Number(ratingAverage) : 0,
+      ratingCount: Number(ratingCount ?? 0),
+    }),
+  );
 }
 
 export async function incrementItemView(id: string) {

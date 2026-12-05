@@ -312,7 +312,7 @@ export async function POST(request: Request) {
         .onConflictDoNothing();
     }
 
-    return redirectTo(request, "/me?submitted=pending#my-items");
+    return redirectTo(request, "/me/submissions?submitted=pending#my-items");
   } catch (error) {
     console.error("[api/items] 投稿失败", error);
     await Promise.all(savedKeys.map((key) => deleteStoredImage(key)));
