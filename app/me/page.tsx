@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { and, desc, eq, ne } from "drizzle-orm";
-import { Avatar } from "@/components/avatar";
+import { ProfileEditor } from "@/components/profile-editor";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { db } from "@/db";
 import { comments, items, supplements } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth/session";
 import { publicImageUrl } from "@/lib/storage";
-import { updateProfileAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -51,12 +50,7 @@ function categoryLabel(category: string) {
   );
 }
 
-export default async function ProfilePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ ok?: string; error?: string }>;
-}) {
-  const search = await searchParams;
+export default async function ProfilePage() {
   const user = await getSessionUser();
 
   if (!user) {
@@ -126,90 +120,14 @@ export default async function ProfilePage({
       <SiteHeader />
       <main id="main" className="flex-1">
         <div className="mx-auto max-w-5xl space-y-8 px-4 py-10 sm:px-6 sm:py-14">
-          <section className="rounded-2xl border border-line bg-card p-5 sm:p-7">
-            <div className="flex flex-wrap items-center gap-4">
-              <Avatar
-                username={user.username}
-                avatarKey={user.avatarKey}
-                size={72}
-              />
-              <div>
-                <h1 className="font-serif text-2xl text-ink sm:text-3xl">
-                  {user.username}
-                </h1>
-                <p className="mt-1 text-sm text-ink-muted">
-                  {user.role === "admin" ? "管理员" : "普通用户"} · 注册于
-                  小时候
-                </p>
-              </div>
-            </div>
-
-            {user.bio ? (
-              <p className="mt-4 whitespace-pre-line rounded-xl border border-line bg-paper p-4 text-sm leading-7 text-ink">
-                {user.bio}
-              </p>
-            ) : (
-              <p className="mt-4 text-sm text-ink-muted">
-                还没有个人介绍，可以在下面补充。
-              </p>
-            )}
-
-            {search.ok ? (
-              <p
-                role="status"
-                className="mt-4 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800"
-              >
-                个人资料已更新。
-              </p>
-            ) : null}
-
-            {search.error ? (
-              <p
-                role="alert"
-                className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-              >
-                {search.error}
-              </p>
-            ) : null}
-
-            <form
-              action={updateProfileAction}
-              className="mt-5 space-y-4 border-t border-line pt-5"
-            >
-              <label className="block text-sm text-ink">
-                <span className="mb-1.5 block text-ink-muted">
-                  个人介绍（最多 500 字）
-                </span>
-                <textarea
-                  name="bio"
-                  rows={3}
-                  maxLength={500}
-                  defaultValue={user.bio ?? ""}
-                  placeholder="介绍一下你和这些老物件的故事……"
-                  className="w-full rounded-lg border border-line bg-paper px-3 py-2.5 leading-7 text-ink placeholder:text-ink-muted/70 focus:border-brick"
-                />
-              </label>
-
-              <label className="block text-sm text-ink">
-                <span className="mb-1.5 block text-ink-muted">
-                  头像（可选，jpg/png/webp，≤5MB）
-                </span>
-                <input
-                  name="avatar"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="block min-h-11 w-full rounded-lg border border-line bg-paper px-3 py-2.5 text-sm text-ink file:mr-3 file:rounded-md file:border-0 file:bg-brick file:px-3 file:py-2 file:text-sm file:text-white"
-                />
-              </label>
-
-              <button
-                type="submit"
-                className="inline-flex min-h-11 items-center rounded-lg bg-brick px-5 text-sm text-white transition-colors hover:bg-brick-deep"
-              >
-                保存资料
-              </button>
-            </form>
-          </section>
+          <ProfileEditor
+            username={user.username}
+            role={user.role}
+            initialBio={user.bio ?? ""}
+            initialAvatarUrl={
+              user.avatarKey ? publicImageUrl(user.avatarKey) : null
+            }
+          />
 
           <section aria-labelledby="my-items">
             <div className="flex items-baseline justify-between gap-2">
