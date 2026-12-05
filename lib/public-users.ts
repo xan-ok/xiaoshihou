@@ -12,6 +12,7 @@ import { db } from "@/db";
 import { items, supplements, users } from "@/db/schema";
 import { publicImageUrl } from "./storage";
 import { getDecadeTag } from "./user-badges";
+import type { Locale } from "./i18n/config";
 
 export async function getApprovedCounts(userIds: string[]) {
   const ids = [...new Set(userIds.filter(Boolean))];
@@ -59,6 +60,7 @@ export type PublicProfile = {
 
 export async function getPublicProfile(
   username: string,
+  locale: Locale = "zh-cn",
 ): Promise<PublicProfile | null> {
   const [user] = await db
     .select({
@@ -99,6 +101,8 @@ export async function getPublicProfile(
         createdAt: supplements.createdAt,
         itemId: items.id,
         itemTitle: items.title,
+        itemTitleEn: items.titleEn,
+        itemTitleZhTw: items.titleZhTw,
       })
       .from(supplements)
       .innerJoin(items, eq(supplements.itemId, items.id))
@@ -120,9 +124,19 @@ export async function getPublicProfile(
     bio: user.bio,
     avatarUrl: user.avatarKey ? publicImageUrl(user.avatarKey) : null,
     joinedAt: user.createdAt,
-    decadeTag: getDecadeTag(user.birthday),
+    decadeTag: getDecadeTag(user.birthday, locale),
     approvedCount,
     supplementCount,
-    supplements: supplementRows,
+    supplements: supplementRows.map(
+      ({ itemTitleEn, itemTitleZhTw, ...row }) => ({
+        ...row,
+        itemTitle:
+          locale === "zh-tw"
+            ? (itemTitleZhTw ?? row.itemTitle)
+            : locale === "en"
+              ? (itemTitleEn ?? row.itemTitle)
+              : row.itemTitle,
+      }),
+    ),
   };
 }

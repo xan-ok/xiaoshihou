@@ -78,6 +78,13 @@
       "when": 1796476279807,
       "tag": "0010_long_johnny_blaze",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796479879883,
+      "tag": "0011_left_bloodstorm",
+      "breakpoints": true
     }
   ]
 }

@@ -8,6 +8,7 @@ import {
   supplements,
   users,
 } from "@/db/schema";
+import type { Locale, LocalizedCopy } from "./i18n/config";
 
 export type ReportTargetType =
   | "post"
@@ -26,41 +27,96 @@ export const REPORT_TARGET_TYPES: ReportTargetType[] = [
   "user",
 ];
 
-export const REPORT_TARGET_LABELS: Record<ReportTargetType, string> = {
-  post: "帖子",
-  item: "条目",
-  item_comment: "评论",
-  post_comment: "帖子评论",
-  supplement: "补充",
-  user: "用户",
+export const REPORT_TARGET_LABELS: Record<
+  ReportTargetType,
+  LocalizedCopy<string>
+> = {
+  post: { "zh-cn": "帖子", "zh-tw": "貼文", en: "Post" },
+  item: { "zh-cn": "条目", "zh-tw": "條目", en: "Entry" },
+  item_comment: { "zh-cn": "评论", "zh-tw": "評論", en: "Comment" },
+  post_comment: {
+    "zh-cn": "帖子评论",
+    "zh-tw": "貼文評論",
+    en: "Post comment",
+  },
+  supplement: { "zh-cn": "补充", "zh-tw": "補充", en: "Supplement" },
+  user: { "zh-cn": "用户", "zh-tw": "使用者", en: "User" },
 };
 
 export const REPORT_REASONS = [
-  { value: "spam", label: "垃圾广告或引流" },
-  { value: "abuse", label: "辱骂、攻击或骚扰" },
-  { value: "porn", label: "色情或低俗内容" },
-  { value: "illegal", label: "违法或危险信息" },
-  { value: "minor", label: "涉及未成年人安全" },
-  { value: "privacy", label: "泄露个人隐私" },
-  { value: "other", label: "其他" },
+  {
+    value: "spam",
+    label: {
+      "zh-cn": "垃圾广告或引流",
+      "zh-tw": "垃圾廣告或引流",
+      en: "Spam or promotion",
+    },
+  },
+  {
+    value: "abuse",
+    label: {
+      "zh-cn": "辱骂、攻击或骚扰",
+      "zh-tw": "辱罵、攻擊或騷擾",
+      en: "Abuse, attacks, or harassment",
+    },
+  },
+  {
+    value: "porn",
+    label: {
+      "zh-cn": "色情或低俗内容",
+      "zh-tw": "色情或低俗內容",
+      en: "Pornographic or vulgar content",
+    },
+  },
+  {
+    value: "illegal",
+    label: {
+      "zh-cn": "违法或危险信息",
+      "zh-tw": "違法或危險資訊",
+      en: "Illegal or dangerous information",
+    },
+  },
+  {
+    value: "minor",
+    label: {
+      "zh-cn": "涉及未成年人安全",
+      "zh-tw": "涉及未成年人安全",
+      en: "Risk to minors",
+    },
+  },
+  {
+    value: "privacy",
+    label: {
+      "zh-cn": "泄露个人隐私",
+      "zh-tw": "洩露個人隱私",
+      en: "Privacy leak",
+    },
+  },
+  { value: "other", label: { "zh-cn": "其他", "zh-tw": "其他", en: "Other" } },
 ] as const;
 
 export type ReportReason = (typeof REPORT_REASONS)[number]["value"];
-
-const REASON_LABELS = new Map<string, string>(
-  REPORT_REASONS.map((reason) => [reason.value, reason.label]),
-);
 
 export function isReportTargetType(value: string): value is ReportTargetType {
   return (REPORT_TARGET_TYPES as string[]).includes(value);
 }
 
 export function isReportReason(value: string): value is ReportReason {
-  return REASON_LABELS.has(value);
+  return REPORT_REASONS.some((reason) => reason.value === value);
 }
 
-export function reportReasonLabel(value: string) {
-  return REASON_LABELS.get(value) ?? value;
+export function reportReasonLabel(value: string, locale: Locale = "zh-cn") {
+  const found = REPORT_REASONS.find((reason) => reason.value === value);
+  return found?.label[locale] ?? value;
+}
+
+export function reportTargetTypeLabel(
+  value: string,
+  locale: Locale = "zh-cn",
+) {
+  return isReportTargetType(value)
+    ? REPORT_TARGET_LABELS[value][locale]
+    : value;
 }
 
 export type ReportTarget = {
@@ -82,12 +138,25 @@ export function reportTargetKey(type: string, id: string) {
   return `${type}:${id}`;
 }
 
-function excerpt(value: string) {
-  return value.replace(/\s+/g, " ").trim().slice(0, 120) || "（无文字内容）";
+const EMPTY_TEXT = {
+  "zh-cn": "（无文字内容）",
+  "zh-tw": "（無文字內容）",
+  en: "(No text content)",
+} as const;
+
+const TARGET_PREFIX = {
+  item_comment: { "zh-cn": "评论", "zh-tw": "評論", en: "Comment" },
+  post_comment: { "zh-cn": "帖子评论", "zh-tw": "貼文評論", en: "Post comment" },
+  supplement: { "zh-cn": "补充", "zh-tw": "補充", en: "Supplement" },
+} as const;
+
+function excerpt(value: string, locale: Locale) {
+  return value.replace(/\s+/g, " ").trim().slice(0, 120) || EMPTY_TEXT[locale];
 }
 
 export async function loadReportTargets(
   rows: { targetType: string; targetId: string }[],
+  locale: Locale = "zh-cn",
 ) {
   const idsByType = new Map<ReportTargetType, Set<string>>();
   for (const row of rows) {
@@ -225,7 +294,7 @@ export async function loadReportTargets(
       type: "post",
       id: row.id,
       label: row.title,
-      excerpt: excerpt(row.content),
+      excerpt: excerpt(row.content, locale),
       href: `/plaza/${row.id}`,
       status: row.status,
       authorId: row.authorId,
@@ -242,7 +311,7 @@ export async function loadReportTargets(
       type: "item",
       id: row.id,
       label: row.title,
-      excerpt: excerpt(row.content),
+      excerpt: excerpt(row.content, locale),
       href: `/item/${row.id}`,
       status: row.status,
       authorId: row.authorId,
@@ -258,8 +327,8 @@ export async function loadReportTargets(
       key: reportTargetKey("item_comment", row.id),
       type: "item_comment",
       id: row.id,
-      label: `评论 · ${row.itemTitle}`,
-      excerpt: excerpt(row.content),
+      label: `${TARGET_PREFIX.item_comment[locale]} · ${row.itemTitle}`,
+      excerpt: excerpt(row.content, locale),
       href: `/item/${row.itemId}#comments`,
       status: row.status,
       authorId: row.authorId,
@@ -275,8 +344,8 @@ export async function loadReportTargets(
       key: reportTargetKey("post_comment", row.id),
       type: "post_comment",
       id: row.id,
-      label: `帖子评论 · ${row.postTitle}`,
-      excerpt: excerpt(row.content),
+      label: `${TARGET_PREFIX.post_comment[locale]} · ${row.postTitle}`,
+      excerpt: excerpt(row.content, locale),
       href: `/plaza/${row.postId}#comments`,
       status: row.status,
       authorId: row.authorId,
@@ -292,8 +361,8 @@ export async function loadReportTargets(
       key: reportTargetKey("supplement", row.id),
       type: "supplement",
       id: row.id,
-      label: `补充 · ${row.itemTitle}`,
-      excerpt: excerpt(row.content),
+      label: `${TARGET_PREFIX.supplement[locale]} · ${row.itemTitle}`,
+      excerpt: excerpt(row.content, locale),
       href: `/item/${row.itemId}#supplements`,
       status: row.status,
       authorId: row.authorId,
@@ -310,7 +379,17 @@ export async function loadReportTargets(
       type: "user",
       id: row.id,
       label: row.username,
-      excerpt: row.deletedAt ? "已注销用户" : row.bannedAt ? "已封禁用户" : "正常用户",
+      excerpt: row.deletedAt
+        ? { "zh-cn": "已注销用户", "zh-tw": "已註銷使用者", en: "Deleted user" }[
+            locale
+          ]
+        : row.bannedAt
+          ? { "zh-cn": "已封禁用户", "zh-tw": "已封禁使用者", en: "Banned user" }[
+              locale
+            ]
+          : { "zh-cn": "正常用户", "zh-tw": "正常使用者", en: "Active user" }[
+              locale
+            ],
       href: `/u/${encodeURIComponent(row.username)}`,
       status: row.deletedAt ? "deleted" : row.bannedAt ? "banned" : "active",
       authorId: row.id,
@@ -327,8 +406,12 @@ export async function loadReportTargets(
 export async function findReportableTarget(
   type: ReportTargetType,
   id: string,
+  locale: Locale = "zh-cn",
 ) {
-  const targets = await loadReportTargets([{ targetType: type, targetId: id }]);
+  const targets = await loadReportTargets(
+    [{ targetType: type, targetId: id }],
+    locale,
+  );
   const target = targets.get(reportTargetKey(type, id));
   if (!target) return null;
 

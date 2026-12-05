@@ -10,16 +10,22 @@ import {
   users,
 } from "./schema";
 import type { RegionKey } from "../lib/regions";
+import { ITEM_TRANSLATIONS } from "./seed-translations";
 
 type Category = "used" | "play" | "eat" | "watch";
 
 type ContentItem = {
   title: string;
+  // 三语字段；种子条目由 ITEM_TRANSLATIONS 统一提供，这里允许单条覆盖。
+  titleEn?: string;
+  titleZhTw?: string;
   category: Category;
   region?: RegionKey;
   yearStart: number;
   yearEnd: number;
   summary: string;
+  summaryEn?: string;
+  summaryZhTw?: string;
   content: string;
   aliases: string[];
   tags: string[];
@@ -1581,6 +1587,12 @@ async function seedContent() {
   const formalItemIds: string[] = [];
 
   for (const [index, item] of contentItems.entries()) {
+    const translation = ITEM_TRANSLATIONS[item.title];
+    const titleEn = item.titleEn ?? translation?.titleEn ?? null;
+    const titleZhTw = item.titleZhTw ?? translation?.titleZhTw ?? null;
+    const summaryEn = item.summaryEn ?? translation?.summaryEn ?? null;
+    const summaryZhTw = item.summaryZhTw ?? translation?.summaryZhTw ?? null;
+
     let itemId = itemIdByTitle.get(item.title);
 
     if (!itemId) {
@@ -1588,11 +1600,15 @@ async function seedContent() {
         .insert(items)
         .values({
           title: item.title,
+          titleEn,
+          titleZhTw,
           category: item.category,
           region: item.region ?? "mainland",
           yearStart: item.yearStart,
           yearEnd: item.yearEnd,
           summary: item.summary,
+          summaryEn,
+          summaryZhTw,
           content: item.content,
           coverImageKey: item.coverImageKey ?? null,
           coverIsAiGenerated: Boolean(item.coverImageKey),
@@ -1608,11 +1624,15 @@ async function seedContent() {
       await db
         .update(items)
         .set({
+          titleEn,
+          titleZhTw,
           category: item.category,
           region: item.region ?? "mainland",
           yearStart: item.yearStart,
           yearEnd: item.yearEnd,
           summary: item.summary,
+          summaryEn,
+          summaryZhTw,
           content: item.content,
           updatedAt: new Date(),
         })

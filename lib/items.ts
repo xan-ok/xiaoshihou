@@ -28,6 +28,7 @@ import {
   users,
 } from "@/db/schema";
 import type { CategoryKey } from "./categories";
+import type { Locale } from "./i18n/config";
 import { matchRegionKeys, type RegionKey } from "./regions";
 import { publicImageUrl } from "./storage";
 
@@ -40,6 +41,7 @@ export type ListItemsParams = {
   page?: number;
   pageSize?: number;
   sort?: "archive" | "latest";
+  locale?: Locale;
 };
 
 export type ItemListItem = {
@@ -57,11 +59,13 @@ export type ItemListItem = {
 export type ItemDetail = {
   id: string;
   title: string;
+  summary: string | null;
+  originalTitle: string;
+  hasTranslations: boolean;
   category: CategoryKey;
   region: RegionKey;
   yearStart: number;
   yearEnd: number;
-  summary: string | null;
   content: string;
   coverImageUrl: string | null;
   coverIsAiGenerated: boolean;
@@ -98,6 +102,7 @@ function escapeLike(value: string) {
 export async function listItems(params: ListItemsParams) {
   const page = Math.max(1, params.page ?? 1);
   const pageSize = Math.min(50, Math.max(1, params.pageSize ?? 12));
+  const locale = params.locale ?? "zh-cn";
   const keyword = params.keyword?.trim();
 
   const conditions: SQL[] = [
@@ -137,6 +142,8 @@ export async function listItems(params: ListItemsParams) {
     const regionKeys = matchRegionKeys(keyword);
     const keywordCondition = or(
       ilike(items.title, pattern),
+      ilike(items.titleEn, pattern),
+      ilike(items.titleZhTw, pattern),
       regionKeys.length > 0
         ? inArray(items.region, regionKeys)
         : undefined,
@@ -183,11 +190,15 @@ export async function listItems(params: ListItemsParams) {
     .select({
       id: items.id,
       title: items.title,
+      titleEn: items.titleEn,
+      titleZhTw: items.titleZhTw,
       category: items.category,
       region: items.region,
       yearStart: items.yearStart,
       yearEnd: items.yearEnd,
       summary: items.summary,
+      summaryEn: items.summaryEn,
+      summaryZhTw: items.summaryZhTw,
       coverImageKey: items.coverImageKey,
     })
     .from(items)
@@ -217,13 +228,27 @@ export async function listItems(params: ListItemsParams) {
     tagsByItem.set(row.itemId, list);
   }
 
-  const result: ItemListItem[] = rows.map(({ coverImageKey, ...row }) => ({
-    ...row,
-    category: row.category as CategoryKey,
-    region: row.region as RegionKey,
-    coverImageUrl: coverImageKey ? publicImageUrl(coverImageKey) : null,
-    tags: tagsByItem.get(row.id) ?? [],
-  }));
+  const result: ItemListItem[] = rows.map(
+    ({ coverImageKey, titleEn, titleZhTw, summaryEn, summaryZhTw, ...row }) => ({
+      ...row,
+      title:
+        locale === "zh-tw"
+          ? (titleZhTw ?? row.title)
+          : locale === "en"
+            ? (titleEn ?? row.title)
+            : row.title,
+      summary:
+        locale === "zh-tw"
+          ? (summaryZhTw ?? row.summary)
+          : locale === "en"
+            ? (summaryEn ?? row.summary)
+            : row.summary,
+      category: row.category as CategoryKey,
+      region: row.region as RegionKey,
+      coverImageUrl: coverImageKey ? publicImageUrl(coverImageKey) : null,
+      tags: tagsByItem.get(row.id) ?? [],
+    }),
+  );
 
   return {
     items: result,
@@ -243,7 +268,10 @@ export async function incrementItemView(id: string) {
     .where(eq(items.id, id));
 }
 
-export async function getItemDetail(id: string): Promise<ItemDetail | null> {
+export async function getItemDetail(
+  id: string,
+  locale: Locale = "zh-cn",
+): Promise<ItemDetail | null> {
   const [item] = await db.select().from(items).where(eq(items.id, id)).limit(1);
 
   if (!item) return null;
@@ -328,12 +356,24 @@ export async function getItemDetail(id: string): Promise<ItemDetail | null> {
 
   return {
     id: item.id,
-    title: item.title,
+    title:
+      locale === "zh-tw"
+        ? (item.titleZhTw ?? item.title)
+        : locale === "en"
+          ? (item.titleEn ?? item.title)
+          : item.title,
+    summary:
+      locale === "zh-tw"
+        ? (item.summaryZhTw ?? item.summary)
+        : locale === "en"
+          ? (item.summaryEn ?? item.summary)
+          : item.summary,
+    originalTitle: item.title,
+    hasTranslations: Boolean(item.titleEn || item.titleZhTw),
     category: item.category as CategoryKey,
     region: item.region as RegionKey,
     yearStart: item.yearStart,
     yearEnd: item.yearEnd,
-    summary: item.summary,
     content: item.content,
     coverImageUrl: item.coverImageKey
       ? publicImageUrl(item.coverImageKey)

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { fail } from "@/lib/api/response";
+import { localeFromRequest, translateApiMessage } from "@/lib/i18n/api";
+import { isLocale, withLocalePath } from "@/lib/i18n/config";
 
 export function wantsJson(request: Request) {
   return (
@@ -41,7 +43,23 @@ export function redirectTo(
   path: string,
   status = 303,
 ) {
-  return NextResponse.redirect(new URL(path, request.url), status);
+  const locale = localeFromRequest(request);
+  const url = new URL(path, request.url);
+
+  if (url.origin === new URL(request.url).origin) {
+    const first = url.pathname.split("/")[1] ?? "";
+    if (!isLocale(first) && !url.pathname.startsWith("/api")) {
+      url.pathname = withLocalePath(locale, url.pathname);
+    }
+
+    // 错误/提示消息可能放在任意查询参数里，统一按当前语言翻译。
+    for (const [key, value] of url.searchParams) {
+      const translated = translateApiMessage(locale, value);
+      if (translated !== value) url.searchParams.set(key, translated);
+    }
+  }
+
+  return NextResponse.redirect(url, status);
 }
 
 export function formError(

@@ -144,11 +144,16 @@ export const items = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     title: varchar("title", { length: 120 }).notNull(),
+    // 种子条目三语标题；用户投稿留空，按原语言展示
+    titleEn: varchar("title_en", { length: 120 }),
+    titleZhTw: varchar("title_zh_tw", { length: 120 }),
     category: itemCategory("category").notNull(),
     region: itemRegion("region").notNull().default("mainland"),
     yearStart: integer("year_start").notNull(),
     yearEnd: integer("year_end").notNull(),
     summary: varchar("summary", { length: 280 }),
+    summaryEn: varchar("summary_en", { length: 280 }),
+    summaryZhTw: varchar("summary_zh_tw", { length: 280 }),
     content: text("content").notNull().default(""),
     // 列名保留历史命名，实际存 OSS object key
     coverImageKey: text("cover_image_url"),

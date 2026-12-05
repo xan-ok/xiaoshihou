@@ -82,14 +82,15 @@
 | 名称 | 类型 | 用途 | 有效期 | 属性 |
 | --- | --- | --- | --- | --- |
 | `xs_session` | 严格必要 | 维持登录会话 | 30 天 | HttpOnly、SameSite=Lax、生产环境 Secure、Path=/ |
+| `xs_locale` | 偏好 | 记住你手动选择的界面语言（zh-cn / zh-tw / en） | 1 年 | SameSite=Lax、生产环境 Secure、Path=/ |
 
 ### 3.2 说明
 
 - 本站没有其他 Cookie。
 - 本站不使用 `localStorage` 或 `sessionStorage` 保存个人信息。
-- 由于仅使用严格必要的登录 Cookie，首版不展示 Cookie 同意弹窗；我们会在本政策中披露。
+- 登录 Cookie 为严格必要；语言偏好 Cookie 仅在你手动切换语言时写入，用于记住选择，不用于广告或统计，因此首版不展示 Cookie 同意弹窗；我们会在本政策中披露。
 - 如果你所在地区的法律要求对非必要 Cookie 取得同意，我们会在引入统计、广告、客服插件等非必要工具前，先取得你的同意并更新本政策。
-- 你可以通过浏览器设置清除或阻止 Cookie，但阻止 `xs_session` 将无法保持登录。
+- 你可以通过浏览器设置清除或阻止 Cookie，但阻止 `xs_session` 将无法保持登录；阻止 `xs_locale` 只会让语言选择失效并回到自动判断。
 
 ## 4. 我们如何使用信息
 
