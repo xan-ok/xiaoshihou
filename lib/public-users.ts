@@ -68,12 +68,14 @@ export async function getPublicProfile(
       avatarKey: users.avatarKey,
       birthday: users.birthday,
       createdAt: users.createdAt,
+      bannedAt: users.bannedAt,
+      deletedAt: users.deletedAt,
     })
     .from(users)
     .where(sql`lower(${users.username}) = lower(${username})`)
     .limit(1);
 
-  if (!user) return null;
+  if (!user || user.bannedAt || user.deletedAt) return null;
 
   const [approvedCount, supplementCount, supplementRows] = await Promise.all([
     getUserApprovedCount(user.id),

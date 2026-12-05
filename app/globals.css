@@ -176,6 +176,15 @@ body {
     background: var(--color-mustard);
   }
 
+  .btn-danger {
+    background: var(--color-brick);
+    color: var(--color-paper);
+  }
+
+  .btn-danger:hover {
+    background: var(--color-brick-deep);
+  }
+
   .chip {
     display: inline-flex;
     align-items: center;

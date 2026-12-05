@@ -43,6 +43,8 @@ export async function POST(request: Request) {
       id: users.id,
       username: users.username,
       passwordHash: users.passwordHash,
+      bannedAt: users.bannedAt,
+      deletedAt: users.deletedAt,
     })
     .from(users)
     .where(sql`lower(${users.username}) = lower(${username})`)
@@ -54,6 +56,18 @@ export async function POST(request: Request) {
 
   if (!user || !valid) {
     return formError(request, "/login", "用户名或密码不正确");
+  }
+
+  if (user.deletedAt) {
+    return formError(request, "/login", "用户名或密码不正确");
+  }
+
+  if (user.bannedAt) {
+    return formError(
+      request,
+      "/login",
+      "该账号已被封禁，如有疑问请联系管理员",
+    );
   }
 
   await createSession(user.id, {

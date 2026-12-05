@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { commentImages, comments, items, users } from "@/db/schema";
 import { publicImageUrl, deleteStoredImage } from "@/lib/storage";
@@ -16,6 +16,7 @@ export type CommentItem = {
   createdAt: Date;
   userId: string;
   username: string;
+  deletedAt: Date | null;
   images: CommentImageItem[];
 };
 
@@ -34,7 +35,14 @@ export async function listComments(
   const [countRow] = await db
     .select({ total: count() })
     .from(comments)
-    .where(and(eq(comments.itemId, itemId), eq(comments.status, "visible")));
+    .innerJoin(users, eq(comments.userId, users.id))
+    .where(
+      and(
+        eq(comments.itemId, itemId),
+        eq(comments.status, "visible"),
+        isNull(users.bannedAt),
+      ),
+    );
 
   const total = Number(countRow?.total ?? 0);
   const totalPages = Math.max(1, Math.ceil(total / COMMENT_PAGE_SIZE));
@@ -50,10 +58,17 @@ export async function listComments(
       createdAt: comments.createdAt,
       userId: comments.userId,
       username: users.username,
+      deletedAt: users.deletedAt,
     })
     .from(comments)
     .innerJoin(users, eq(comments.userId, users.id))
-    .where(and(eq(comments.itemId, itemId), eq(comments.status, "visible")))
+    .where(
+      and(
+        eq(comments.itemId, itemId),
+        eq(comments.status, "visible"),
+        isNull(users.bannedAt),
+      ),
+    )
     .orderBy(desc(comments.createdAt))
     .limit(COMMENT_PAGE_SIZE)
     .offset((page - 1) * COMMENT_PAGE_SIZE);

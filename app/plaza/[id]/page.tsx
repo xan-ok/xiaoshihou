@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { PostActions } from "@/components/post-actions";
 import { PostGallery } from "@/components/post-gallery";
+import { ReportForm } from "@/components/report-form";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { UserChip } from "@/components/user-badges";
@@ -50,6 +51,7 @@ export async function generateMetadata({
 
   const user = await getSessionUser();
   if (post.status !== "visible" && user?.role !== "admin") return {};
+  if (post.authorBanned && user?.role !== "admin") return {};
 
   return {
     title: `${post.title} · 怀旧广场 · 小时候`,
@@ -73,6 +75,7 @@ export default async function PostPage({
   ]);
   if (!post) notFound();
   if (post.status !== "visible" && user?.role !== "admin") notFound();
+  if (post.authorBanned && user?.role !== "admin") notFound();
 
   if (post.status === "visible" && user?.role !== "admin") {
     await incrementPostView(post.id);
@@ -90,6 +93,8 @@ export default async function PostPage({
 
   const published = readParam(search.published) === "1";
   const commentError = readParam(search.commentError);
+  const reportNotice = readParam(search.report);
+  const reportError = readParam(search.reportError);
 
   return (
     <>
@@ -129,6 +134,16 @@ export default async function PostPage({
               发布成功，已经公开在怀旧广场。
             </p>
           ) : null}
+          {reportNotice === "ok" ? (
+            <p role="status" className="notice notice-success mt-4">
+              举报已提交，管理员会尽快处理。
+            </p>
+          ) : null}
+          {reportError ? (
+            <p role="alert" className="notice notice-danger mt-4">
+              {reportError}
+            </p>
+          ) : null}
 
           <article className="mt-5">
             <header className="border-[2.5px] border-ink bg-card p-5 shadow-hard sm:p-7">
@@ -162,6 +177,7 @@ export default async function PostPage({
                       avatarUrl={post.author.avatarUrl}
                       birthday={post.author.birthday}
                       approvedCount={approvedCounts.get(post.author.id) ?? 0}
+                      deleted={Boolean(post.author.deletedAt)}
                     />
                   </div>
                 </div>
@@ -184,6 +200,14 @@ export default async function PostPage({
                     isLoggedIn={Boolean(user)}
                     loginHref={`/login?next=/plaza/${post.id}`}
                   />
+                  {user && user.id !== post.author.id ? (
+                    <ReportForm
+                      targetType="post"
+                      targetId={post.id}
+                      next={`/plaza/${post.id}`}
+                      className="mt-4 rounded-none"
+                    />
+                  ) : null}
                 </div>
               ) : (
                 <p className="mt-5 text-xs text-ink-muted">
@@ -280,6 +304,7 @@ export default async function PostPage({
                           approvedCounts.get(comment.author.id) ?? 0
                         }
                         compact
+                        deleted={Boolean(comment.author.deletedAt)}
                       />
                       <time
                         dateTime={comment.createdAt.toISOString()}
@@ -291,6 +316,15 @@ export default async function PostPage({
                     <p className="mt-3 whitespace-pre-line text-sm leading-7 text-ink">
                       {comment.content}
                     </p>
+                    {user && user.id !== comment.author.id ? (
+                      <ReportForm
+                        targetType="post_comment"
+                        targetId={comment.id}
+                        next={`/plaza/${post.id}`}
+                        anchor="comments"
+                        className="mt-3"
+                      />
+                    ) : null}
                   </li>
                 ))}
               </ol>

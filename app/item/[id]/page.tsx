@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { FavoriteButton } from "@/components/favorite-button";
 import { ItemMedia } from "@/components/item-media";
 import { RatingStars } from "@/components/rating-stars";
+import { ReportForm } from "@/components/report-form";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { UserChip } from "@/components/user-badges";
@@ -15,6 +16,7 @@ import { isItemFavorited } from "@/lib/favorites";
 import { getItemDetail, incrementItemView } from "@/lib/items";
 import { getApprovedCounts } from "@/lib/public-users";
 import { getItemRatingSummary, getUserRating } from "@/lib/ratings";
+import { displayUsername } from "@/lib/user-display";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -43,6 +45,7 @@ export async function generateMetadata({
 
   const user = await getSessionUser();
   if (item.status !== "published" && user?.role !== "admin") return {};
+  if (item.submitterBanned && user?.role !== "admin") return {};
 
   return {
     title: `${item.title} · 小时候`,
@@ -79,6 +82,7 @@ export default async function ItemPage({
   if (!item) notFound();
   if (item.mergedIntoId) permanentRedirect(`/item/${item.mergedIntoId}`);
   if (item.status !== "published" && user?.role !== "admin") notFound();
+  if (item.submitterBanned && user?.role !== "admin") notFound();
 
   if (item.status === "published" && user?.role !== "admin") {
     await incrementItemView(item.id);
@@ -107,6 +111,12 @@ export default async function ItemPage({
   const commentNotice = Array.isArray(search.commentNotice)
     ? search.commentNotice[0]
     : search.commentNotice;
+  const reportNotice = Array.isArray(search.report)
+    ? search.report[0]
+    : search.report;
+  const reportError = Array.isArray(search.reportError)
+    ? search.reportError[0]
+    : search.reportError;
 
   const category = CATEGORY_MAP[item.category];
   const yearLabel =
@@ -139,6 +149,17 @@ export default async function ItemPage({
             <span aria-hidden="true">/</span>
             <span className="text-ink">{item.title}</span>
           </nav>
+
+          {reportNotice === "ok" ? (
+            <p role="status" className="notice notice-success mt-4">
+              举报已提交，管理员会尽快处理。
+            </p>
+          ) : null}
+          {reportError ? (
+            <p role="alert" className="notice notice-danger mt-4">
+              {reportError}
+            </p>
+          ) : null}
 
           <article className="mt-4">
             <ItemMedia
@@ -217,6 +238,7 @@ export default async function ItemPage({
                         approvedCount={
                           approvedCounts.get(item.submitter.id) ?? 0
                         }
+                        deleted={Boolean(item.submitter.deletedAt)}
                       />
                     </div>
                   </div>
@@ -404,6 +426,7 @@ export default async function ItemPage({
                               approvedCounts.get(supplement.userId) ?? 0
                             }
                             compact
+                            deleted={Boolean(supplement.deletedAt)}
                           />
                           <time
                             dateTime={supplement.createdAt.toISOString()}
@@ -413,6 +436,15 @@ export default async function ItemPage({
                           </time>
                         </div>
                       </div>
+                      {user && user.id !== supplement.userId ? (
+                        <ReportForm
+                          targetType="supplement"
+                          targetId={supplement.id}
+                          next={`/item/${item.id}`}
+                          anchor="supplements"
+                          className="mt-2"
+                        />
+                      ) : null}
                     </li>
                   ))}
                 </ol>
@@ -440,7 +472,7 @@ export default async function ItemPage({
                 </span>
               </div>
               <p className="mt-2 text-xs text-ink-muted">
-                一级评论，按时间倒序；不做楼中楼、点赞、@ 或举报。
+                一级评论，按时间倒序；不做楼中楼、点赞或 @。
               </p>
 
               {commentError ? (
@@ -521,7 +553,7 @@ export default async function ItemPage({
                             {String(index + 1).padStart(2, "0")}
                           </span>
                           <span className="font-bold text-ink">
-                            {comment.username}
+                            {displayUsername(comment.username, comment.deletedAt)}
                           </span>
                         </span>
                         <span className="flex items-center gap-3 font-mono text-[10px] text-ink-muted">
@@ -582,6 +614,15 @@ export default async function ItemPage({
                           ))}
                         </ul>
                       ) : null}
+                      {user && user.id !== comment.userId ? (
+                        <ReportForm
+                          targetType="item_comment"
+                          targetId={comment.id}
+                          next={`/item/${item.id}?commentPage=${commentData.page}`}
+                          anchor="comments"
+                          className="mt-3"
+                        />
+                      ) : null}
                     </li>
                   ))}
                 </ol>
@@ -639,7 +680,7 @@ export default async function ItemPage({
 
             <p className="mt-10 border-2 border-dashed border-ink/40 bg-card/60 p-4 text-xs leading-6 text-ink-muted">
               补充需管理员审核通过后公开；评论作者可以删除自己的评论。
-              点赞、回复、@ 与举报暂不提供。
+              登录后可举报帖子、评论、补充与用户。
             </p>
           </article>
         </div>

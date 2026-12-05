@@ -22,11 +22,14 @@ export async function GET(
       return fail(404, "NOT_FOUND", "条目不存在");
     }
 
-    if (item.status !== "published") {
-      const user = await getSessionUser();
-      if (user?.role !== "admin") {
-        return fail(404, "NOT_FOUND", "条目不存在");
-      }
+    const user = await getSessionUser();
+
+    if (item.status !== "published" && user?.role !== "admin") {
+      return fail(404, "NOT_FOUND", "条目不存在");
+    }
+
+    if (item.submitterBanned && user?.role !== "admin") {
+      return fail(404, "NOT_FOUND", "条目不存在");
     }
 
     return ok(item);

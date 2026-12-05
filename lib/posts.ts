@@ -5,6 +5,9 @@ import {
   eq,
   gte,
   inArray,
+  isNotNull,
+  isNull,
+  notExists,
   notInArray,
   sql,
 } from "drizzle-orm";
@@ -28,6 +31,7 @@ export const POST_HOT_WEIGHTS = {
 export type PostAuthor = {
   id: string;
   username: string;
+  deletedAt: Date | null;
   avatarUrl: string | null;
   birthday: string | null;
 };
@@ -50,6 +54,7 @@ export type PostListItem = {
 export type PostDetail = PostListItem & {
   content: string;
   status: string;
+  authorBanned: boolean;
   images: { id: string; url: string }[];
   comments: {
     id: string;
@@ -104,12 +109,13 @@ async function fetchPostRows(
       hotScore,
       authorId: users.id,
       username: users.username,
+      deletedAt: users.deletedAt,
       avatarKey: users.avatarKey,
       birthday: users.birthday,
     })
     .from(posts)
     .innerJoin(users, eq(posts.authorId, users.id))
-    .where(where)
+    .where(and(where, isNull(users.bannedAt)))
     .orderBy(desc(hotScore), desc(posts.createdAt))
     .limit(limit)
     .offset(offset);
@@ -148,6 +154,7 @@ async function fetchPostRows(
       author: {
         id: row.authorId,
         username: row.username,
+        deletedAt: row.deletedAt,
         avatarUrl: row.avatarKey ? publicImageUrl(row.avatarKey) : null,
         birthday: row.birthday,
       },
@@ -166,7 +173,17 @@ export async function listPosts({
 }) {
   const safePage = Math.max(1, page);
   const safePageSize = Math.min(30, Math.max(1, pageSize));
-  const visibility = eq(posts.status, "visible");
+  const visibility = and(
+    eq(posts.status, "visible"),
+    notExists(
+      db
+        .select({ one: sql`1` })
+        .from(users)
+        .where(
+          and(eq(users.id, posts.authorId), isNotNull(users.bannedAt)),
+        ),
+    ),
+  );
 
   const [{ total }] = await db
     .select({ total: count() })
@@ -210,12 +227,13 @@ export async function listPosts({
           hotScore,
           authorId: users.id,
           username: users.username,
+          deletedAt: users.deletedAt,
           avatarKey: users.avatarKey,
           birthday: users.birthday,
         })
         .from(posts)
         .innerJoin(users, eq(posts.authorId, users.id))
-        .where(inArray(posts.id, latestIds));
+        .where(and(inArray(posts.id, latestIds), isNull(users.bannedAt)));
 
       const byId = new Map(detailRows.map((row) => [row.id, row]));
       const ordered = latestIds
@@ -251,6 +269,7 @@ export async function listPosts({
           author: {
             id: row.authorId,
             username: row.username,
+            deletedAt: row.deletedAt,
             avatarUrl: row.avatarKey ? publicImageUrl(row.avatarKey) : null,
             birthday: row.birthday,
           },
@@ -315,6 +334,8 @@ export async function getPostDetail(id: string): Promise<PostDetail | null> {
       hotScore,
       authorId: users.id,
       username: users.username,
+      deletedAt: users.deletedAt,
+      bannedAt: users.bannedAt,
       avatarKey: users.avatarKey,
       birthday: users.birthday,
     })
@@ -338,6 +359,7 @@ export async function getPostDetail(id: string): Promise<PostDetail | null> {
         createdAt: postComments.createdAt,
         authorId: users.id,
         username: users.username,
+        deletedAt: users.deletedAt,
         avatarKey: users.avatarKey,
         birthday: users.birthday,
       })
@@ -347,6 +369,7 @@ export async function getPostDetail(id: string): Promise<PostDetail | null> {
         and(
           eq(postComments.postId, id),
           eq(postComments.status, "visible"),
+          isNull(users.bannedAt),
         ),
       )
       .orderBy(desc(postComments.createdAt))
@@ -358,6 +381,7 @@ export async function getPostDetail(id: string): Promise<PostDetail | null> {
     title: row.title,
     content: row.content,
     status: row.status,
+    authorBanned: Boolean(row.bannedAt),
     excerpt: excerpt(row.content),
     createdAt: row.createdAt,
     viewCount: row.viewCount,
@@ -374,6 +398,7 @@ export async function getPostDetail(id: string): Promise<PostDetail | null> {
     author: {
       id: row.authorId,
       username: row.username,
+      deletedAt: row.deletedAt,
       avatarUrl: row.avatarKey ? publicImageUrl(row.avatarKey) : null,
       birthday: row.birthday,
     },
@@ -384,6 +409,7 @@ export async function getPostDetail(id: string): Promise<PostDetail | null> {
       author: {
         id: comment.authorId,
         username: comment.username,
+        deletedAt: comment.deletedAt,
         avatarUrl: comment.avatarKey
           ? publicImageUrl(comment.avatarKey)
           : null,
@@ -557,6 +583,7 @@ export async function listFavoritePosts(userId: string) {
       favoriteCount: posts.favoriteCount,
       commentCount: posts.commentCount,
       username: users.username,
+      deletedAt: users.deletedAt,
     })
     .from(postFavorites)
     .innerJoin(posts, eq(postFavorites.postId, posts.id))
@@ -565,6 +592,7 @@ export async function listFavoritePosts(userId: string) {
       and(
         eq(postFavorites.userId, userId),
         eq(posts.status, "visible"),
+        isNull(users.bannedAt),
       ),
     )
     .orderBy(desc(postFavorites.createdAt));

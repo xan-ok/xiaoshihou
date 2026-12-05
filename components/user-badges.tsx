@@ -83,13 +83,32 @@ export function UserChip({
   birthday,
   approvedCount,
   compact = false,
+  deleted = false,
 }: {
   username: string;
   avatarUrl: string | null;
   birthday: string | null;
   approvedCount: number;
   compact?: boolean;
+  deleted?: boolean;
 }) {
+  if (deleted) {
+    return (
+      <div className="flex min-h-11 items-center gap-2.5 text-ink-muted">
+        <InitialAvatar
+          username="已"
+          avatarUrl={null}
+          sizeClass={compact ? "h-9 w-9 text-sm" : "h-11 w-11 text-base"}
+        />
+        <span
+          className={`font-bold ${compact ? "text-sm" : "text-base"}`}
+        >
+          已注销用户
+        </span>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-wrap items-center gap-2.5">
       <Link

@@ -25,6 +25,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   const search = await searchParams;
   const error = readParam(search.error);
+  const deleted = readParam(search.deleted) === "1";
   const nextParam = readParam(search.next);
   const next =
     nextParam?.startsWith("/") && !nextParam.startsWith("//")
@@ -47,6 +48,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
               title="登录"
               description="使用用户名和密码登录。当前版本只支持用户名，不使用邮箱。"
               error={error}
+              notice={
+                deleted
+                  ? "账号已注销。公开内容保留，作者显示为「已注销用户」。"
+                  : undefined
+              }
               footer={
                 <>
                   还没有账号？{" "}

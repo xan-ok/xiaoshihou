@@ -38,6 +38,20 @@ export const contentStatus = pgEnum("content_status", [
   "deleted",
 ]);
 
+export const reportTargetType = pgEnum("report_target_type", [
+  "post",
+  "item_comment",
+  "post_comment",
+  "supplement",
+  "user",
+]);
+
+export const reportStatus = pgEnum("report_status", [
+  "pending",
+  "resolved",
+  "dismissed",
+]);
+
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
@@ -63,6 +77,11 @@ export const users = pgTable(
     termsVersion: varchar("terms_version", { length: 20 }),
     privacyVersion: varchar("privacy_version", { length: 20 }),
     consentAt: timestamp("consent_at", { withTimezone: true }),
+    // 封禁：非空即禁止登录，名下公开内容在公开页隐藏
+    bannedAt: timestamp("banned_at", { withTimezone: true }),
+    bannedReason: text("banned_reason"),
+    // 自助注销：非空即禁止登录，个人资料清除，公开内容保留并匿名展示
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
     ...timestamps,
   },
   (t) => [
@@ -439,7 +458,38 @@ export const postComments = pgTable(
   ],
 );
 
+export const reports = pgTable(
+  "reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reporterId: uuid("reporter_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    targetType: reportTargetType("target_type").notNull(),
+    // 多态目标 ID，不设外键，由业务层按 targetType 校验
+    targetId: uuid("target_id").notNull(),
+    reason: varchar("reason", { length: 40 }).notNull(),
+    detail: text("detail").notNull(),
+    status: reportStatus("status").notNull().default("pending"),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    resolvedBy: uuid("resolved_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("reports_reporter_target_idx").on(
+      t.reporterId,
+      t.targetType,
+      t.targetId,
+    ),
+    index("reports_status_created_idx").on(t.status, t.createdAt.desc()),
+    index("reports_target_idx").on(t.targetType, t.targetId),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
+export type Report = typeof reports.$inferSelect;
 export type Item = typeof items.$inferSelect;
 export type Comment = typeof comments.$inferSelect;
 export type CommentImage = typeof commentImages.$inferSelect;

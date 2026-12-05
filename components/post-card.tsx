@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { PostListItem } from "@/lib/posts";
+import { displayUsername } from "@/lib/user-display";
 
 function formatDate(date: Date) {
   return new Intl.DateTimeFormat("zh-CN", {
@@ -101,16 +102,23 @@ export function PostCard({
 
         <div className="mt-auto pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-ink/30 pt-3">
-            <Link
-              href={`/u/${encodeURIComponent(post.author.username)}`}
-              className="flex min-h-11 items-center gap-2 text-xs font-bold text-ink hover:text-brick"
-            >
-              <InitialAvatar
-                username={post.author.username}
-                avatarUrl={post.author.avatarUrl}
-              />
-              {post.author.username}
-            </Link>
+            {post.author.deletedAt ? (
+              <span className="flex min-h-11 items-center gap-2 text-xs font-bold text-ink-muted">
+                <InitialAvatar username="已" avatarUrl={null} />
+                已注销用户
+              </span>
+            ) : (
+              <Link
+                href={`/u/${encodeURIComponent(post.author.username)}`}
+                className="flex min-h-11 items-center gap-2 text-xs font-bold text-ink hover:text-brick"
+              >
+                <InitialAvatar
+                  username={post.author.username}
+                  avatarUrl={post.author.avatarUrl}
+                />
+                {displayUsername(post.author.username, post.author.deletedAt)}
+              </Link>
+            )}
             <time
               dateTime={post.createdAt.toISOString()}
               className="font-mono text-[10px] text-ink-muted"

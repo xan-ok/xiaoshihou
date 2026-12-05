@@ -4,11 +4,22 @@ import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { comments, itemAliases, items, posts, supplements, users } from "@/db/schema";
+import {
+  comments,
+  itemAliases,
+  items,
+  postComments,
+  posts,
+  reports,
+  sessions,
+  supplements,
+  users,
+} from "@/db/schema";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { getSessionUser } from "@/lib/auth/session";
 import { isCategoryKey } from "@/lib/categories";
 import { softDeleteComment, updateCommentStatus } from "@/lib/comments";
+import { loadReportTargets, reportTargetKey } from "@/lib/reports";
 import { saveImage } from "@/lib/storage";
 
 const UUID_PATTERN =
@@ -362,3 +373,269 @@ export async function postStatusAction(postId: string, formData: FormData) {
   revalidatePath("/me");
   redirect(`/admin/posts?updated=${status}`);
 }
+
+type ReportTargetTypeValue =
+  | "post"
+  | "item_comment"
+  | "post_comment"
+  | "supplement"
+  | "user";
+
+async function setPostCommentStatus(
+  commentId: string,
+  status: "hidden" | "deleted",
+) {
+  return db.transaction(async (tx) => {
+    const [comment] = await tx
+      .select({
+        id: postComments.id,
+        postId: postComments.postId,
+        status: postComments.status,
+      })
+      .from(postComments)
+      .where(eq(postComments.id, commentId))
+      .limit(1);
+
+    if (!comment || comment.status === "deleted") return false;
+    if (comment.status === status) return true;
+
+    await tx
+      .update(postComments)
+      .set({ status })
+      .where(eq(postComments.id, commentId));
+
+    if (comment.status === "visible") {
+      await tx
+        .update(posts)
+        .set({ commentCount: sql`greatest(${posts.commentCount} - 1, 0)` })
+        .where(eq(posts.id, comment.postId));
+    }
+
+    return true;
+  });
+}
+
+async function hideOrDeleteTarget(
+  targetType: ReportTargetTypeValue,
+  targetId: string,
+  action: "hide" | "delete",
+) {
+  if (targetType === "post") {
+    const [row] = await db
+      .update(posts)
+      .set({
+        status: action === "hide" ? "hidden" : "deleted",
+        updatedAt: new Date(),
+      })
+      .where(eq(posts.id, targetId))
+      .returning({ id: posts.id });
+    return Boolean(row);
+  }
+
+  if (targetType === "item_comment") {
+    if (action === "hide") {
+      return (await updateCommentStatus(targetId, "hidden")) === "ok";
+    }
+    return (await softDeleteComment(targetId)) === "ok";
+  }
+
+  if (targetType === "post_comment") {
+    return setPostCommentStatus(
+      targetId,
+      action === "hide" ? "hidden" : "deleted",
+    );
+  }
+
+  if (targetType === "supplement") {
+    const [row] = await db
+      .update(supplements)
+      .set({
+        status: action === "hide" ? "hidden" : "deleted",
+        reviewedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(supplements.id, targetId))
+      .returning({ id: supplements.id });
+    return Boolean(row);
+  }
+
+  return false;
+}
+
+async function banUserById(userId: string, reason: string | null) {
+  await db.transaction(async (tx) => {
+    await tx
+      .update(users)
+      .set({
+        bannedAt: new Date(),
+        bannedReason: reason,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId));
+
+    // 封禁后立即失效所有登录会话
+    await tx.delete(sessions).where(eq(sessions.userId, userId));
+  });
+}
+
+export async function resolveReportAction(
+  reportId: string,
+  formData: FormData,
+) {
+  const admin = await requireAdmin();
+
+  if (!UUID_PATTERN.test(reportId)) {
+    redirect("/admin/reports?error=id");
+  }
+
+  const action = String(formData.get("action") ?? "");
+  if (
+    action !== "hide" &&
+    action !== "delete" &&
+    action !== "ban" &&
+    action !== "dismiss"
+  ) {
+    redirect("/admin/reports?error=action");
+  }
+
+  const [report] = await db
+    .select()
+    .from(reports)
+    .where(eq(reports.id, reportId))
+    .limit(1);
+
+  if (!report) {
+    redirect("/admin/reports?error=notfound");
+  }
+  if (report.status !== "pending") {
+    redirect("/admin/reports?error=handled");
+  }
+
+  const now = new Date();
+
+  if (action === "dismiss") {
+    await db
+      .update(reports)
+      .set({
+        status: "dismissed",
+        resolvedAt: now,
+        resolvedBy: admin.id,
+        updatedAt: now,
+      })
+      .where(eq(reports.id, reportId));
+
+    revalidatePath("/admin/reports");
+    redirect("/admin/reports?updated=dismissed");
+  }
+
+  if (action === "hide" || action === "delete") {
+    if (report.targetType === "user") {
+      backWithError("/admin/reports", "用户举报请选择封禁或驳回");
+    }
+
+    const changed = await hideOrDeleteTarget(
+      report.targetType,
+      report.targetId,
+      action,
+    );
+    if (!changed) {
+      backWithError("/admin/reports", "目标内容不存在或已被处理");
+    }
+  } else if (action === "ban") {
+    const targets = await loadReportTargets([report]);
+    const target = targets.get(
+      reportTargetKey(report.targetType, report.targetId),
+    );
+
+    if (!target) {
+      backWithError("/admin/reports", "目标内容不存在");
+    }
+    if (target.authorRole === "admin") {
+      backWithError("/admin/reports", "不能封禁管理员账号");
+    }
+    if (target.authorDeletedAt) {
+      backWithError("/admin/reports", "该用户已注销，无法封禁");
+    }
+    if (!target.authorBannedAt) {
+      await banUserById(target.authorId, "举报处置：封禁用户");
+    }
+  }
+
+  await db
+    .update(reports)
+    .set({
+      status: "resolved",
+      resolvedAt: now,
+      resolvedBy: admin.id,
+      updatedAt: now,
+    })
+    .where(
+      and(
+        eq(reports.targetType, report.targetType),
+        eq(reports.targetId, report.targetId),
+        eq(reports.status, "pending"),
+      ),
+    );
+
+  revalidatePath("/");
+  revalidatePath("/plaza");
+  revalidatePath("/admin/reports");
+  revalidatePath("/admin/posts");
+  revalidatePath("/admin/comments");
+  revalidatePath("/admin/supplements");
+  revalidatePath("/admin/users");
+  revalidatePath("/me");
+  redirect(`/admin/reports?updated=${action}`);
+}
+
+export async function banUserAction(userId: string, formData: FormData) {
+  await requireAdmin();
+
+  if (!UUID_PATTERN.test(userId)) {
+    redirect("/admin/users?error=id");
+  }
+
+  const action = String(formData.get("action") ?? "");
+  if (action !== "ban" && action !== "unban") {
+    redirect("/admin/users?error=action");
+  }
+
+  const [user] = await db
+    .select({
+      id: users.id,
+      role: users.role,
+      bannedAt: users.bannedAt,
+      deletedAt: users.deletedAt,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+
+  if (!user) {
+    redirect("/admin/users?error=notfound");
+  }
+  if (user.role === "admin") {
+    backWithError("/admin/users", "不能封禁管理员账号");
+  }
+  if (user.deletedAt) {
+    backWithError("/admin/users", "已注销账号不能封禁或解封");
+  }
+
+  if (action === "ban") {
+    const reason = String(formData.get("reason") ?? "").trim().slice(0, 200);
+    await banUserById(userId, reason || "管理员封禁");
+  } else {
+    await db
+      .update(users)
+      .set({ bannedAt: null, bannedReason: null, updatedAt: new Date() })
+      .where(eq(users.id, userId));
+
+    revalidatePath("/");
+    revalidatePath("/plaza");
+  }
+
+  revalidatePath("/admin/users");
+  revalidatePath("/admin/reports");
+  redirect(`/admin/users?updated=${action}`);
+}
+

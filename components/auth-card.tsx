@@ -4,12 +4,14 @@ export function AuthCard({
   title,
   description,
   error,
+  notice,
   children,
   footer,
 }: {
   title: string;
   description: string;
   error?: string;
+  notice?: string;
   children: React.ReactNode;
   footer: React.ReactNode;
 }) {
@@ -34,6 +36,12 @@ export function AuthCard({
           {error ? (
             <p role="alert" className="notice notice-danger mt-4">
               {error}
+            </p>
+          ) : null}
+
+          {notice ? (
+            <p role="status" className="notice notice-success mt-4">
+              {notice}
             </p>
           ) : null}
 

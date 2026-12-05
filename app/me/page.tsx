@@ -3,6 +3,7 @@ import Link from "next/link";
 import { and, desc, eq, ne } from "drizzle-orm";
 import { ProfileEditor } from "@/components/profile-editor";
 import { ItemCard } from "@/components/item-card";
+import { DeleteAccountCard } from "@/components/delete-account-card";
 import { BadgeList, LevelProgressCard } from "@/components/user-badges";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -13,6 +14,7 @@ import { listFavoriteItems } from "@/lib/favorites";
 import { listFavoritePosts, listUserPosts } from "@/lib/posts";
 import { getUserApprovedCount } from "@/lib/public-users";
 import { publicImageUrl } from "@/lib/storage";
+import { displayUsername } from "@/lib/user-display";
 
 export const dynamic = "force-dynamic";
 
@@ -108,7 +110,7 @@ function EmptyLine({ children }: { children: React.ReactNode }) {
 export default async function ProfilePage({
   searchParams,
 }: {
-  searchParams: Promise<{ submitted?: string }>;
+  searchParams: Promise<{ submitted?: string; deleteError?: string }>;
 }) {
   const user = await getSessionUser();
   const search = await searchParams;
@@ -238,6 +240,12 @@ export default async function ProfilePage({
           {search.submitted === "pending" ? (
             <p role="status" className="notice notice-muted">
               投稿已提交，管理员审核通过后才会公开。可以在下方「我的投稿」查看状态。
+            </p>
+          ) : null}
+
+          {search.deleteError ? (
+            <p role="alert" className="notice notice-danger">
+              注销失败：{search.deleteError}
             </p>
           ) : null}
 
@@ -403,9 +411,9 @@ export default async function ProfilePage({
                         {post.title}
                       </Link>
                       <p className="mt-0.5 font-mono text-[10px] text-ink-muted">
-                        发帖人 {post.username} · 收于{" "}
-                        {formatDate(post.favoritedAt)} · 记得 {post.likeCount} ·
-                        回应 {post.commentCount}
+                        发帖人 {displayUsername(post.username, post.deletedAt)} ·
+                        收于 {formatDate(post.favoritedAt)} · 记得{" "}
+                        {post.likeCount} · 回应 {post.commentCount}
                       </p>
                     </div>
                     <span className="shrink-0 border-2 border-ink bg-mustard px-2 py-0.5 text-[10px] font-bold text-ink">
@@ -502,6 +510,8 @@ export default async function ProfilePage({
               <EmptyLine>还没有发表过评论。</EmptyLine>
             )}
           </section>
+
+          {user.role !== "admin" ? <DeleteAccountCard /> : null}
         </div>
       </main>
       <SiteFooter />

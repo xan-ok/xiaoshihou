@@ -3,9 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ItemCard } from "@/components/item-card";
+import { ReportForm } from "@/components/report-form";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { BadgeList, LevelProgressCard } from "@/components/user-badges";
+import { getSessionUser } from "@/lib/auth/session";
 import { listItems } from "@/lib/items";
 import { getPublicProfile } from "@/lib/public-users";
 
@@ -13,7 +15,12 @@ export const dynamic = "force-dynamic";
 
 type PublicUserPageProps = {
   params: Promise<{ username: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+function readParam(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
 
 function formatDate(date: Date) {
   return new Intl.DateTimeFormat("zh-CN", {
@@ -36,18 +43,27 @@ export async function generateMetadata({
   };
 }
 
-export default async function PublicUserPage({ params }: PublicUserPageProps) {
+export default async function PublicUserPage({
+  params,
+  searchParams,
+}: PublicUserPageProps) {
   const { username } = await params;
+  const search = await searchParams;
   await connection();
 
   const profile = await getPublicProfile(username);
   if (!profile) notFound();
+
+  const user = await getSessionUser();
 
   const itemData = await listItems({
     createdBy: profile.id,
     pageSize: 50,
     sort: "latest",
   });
+
+  const reportNotice = readParam(search.report);
+  const reportError = readParam(search.reportError);
 
   return (
     <>
@@ -67,6 +83,17 @@ export default async function PublicUserPage({ params }: PublicUserPageProps) {
             <span aria-hidden="true">/</span>
             <span className="text-ink">用户主页</span>
           </nav>
+
+          {reportNotice === "ok" ? (
+            <p role="status" className="notice notice-success mt-4">
+              举报已提交，管理员会尽快处理。
+            </p>
+          ) : null}
+          {reportError ? (
+            <p role="alert" className="notice notice-danger mt-4">
+              {reportError}
+            </p>
+          ) : null}
 
           <section className="border-[2.5px] border-ink bg-card p-5 shadow-hard sm:p-7">
             <div className="flex flex-wrap items-start gap-4 sm:gap-6">
@@ -127,6 +154,15 @@ export default async function PublicUserPage({ params }: PublicUserPageProps) {
                 {profile.bio || "这个人还没有留下自我介绍。"}
               </p>
             </div>
+
+            {user && user.id !== profile.id ? (
+              <ReportForm
+                targetType="user"
+                targetId={profile.id}
+                next={`/u/${encodeURIComponent(profile.username)}`}
+                className="mt-4"
+              />
+            ) : null}
           </section>
 
           <LevelProgressCard approvedCount={profile.approvedCount} />

@@ -8,8 +8,10 @@ import {
   gte,
   ilike,
   inArray,
+  isNotNull,
   isNull,
   lte,
+  notExists,
   or,
   sql,
 } from "drizzle-orm";
@@ -64,12 +66,14 @@ export type ItemDetail = {
   aliases: string[];
   tags: string[];
   images: { id: string; url: string }[];
+  submitterBanned: boolean;
   supplements: {
     id: string;
     content: string;
     createdAt: Date;
     userId: string;
     username: string;
+    deletedAt: Date | null;
     avatarUrl: string | null;
     birthday: string | null;
     images: { id: string; url: string }[];
@@ -77,6 +81,7 @@ export type ItemDetail = {
   submitter: {
     id: string;
     username: string;
+    deletedAt: Date | null;
     avatarUrl: string | null;
     birthday: string | null;
   } | null;
@@ -94,6 +99,14 @@ export async function listItems(params: ListItemsParams) {
   const conditions: SQL[] = [
     eq(items.status, "published"),
     isNull(items.mergedIntoId),
+    notExists(
+      db
+        .select({ one: sql`1` })
+        .from(users)
+        .where(
+          and(eq(users.id, items.createdBy), isNotNull(users.bannedAt)),
+        ),
+    ),
   ];
 
   if (params.category) {
@@ -240,19 +253,26 @@ export async function getItemDetail(id: string): Promise<ItemDetail | null> {
         createdAt: supplements.createdAt,
         userId: supplements.userId,
         username: users.username,
+        deletedAt: users.deletedAt,
         avatarKey: users.avatarKey,
         birthday: users.birthday,
       })
       .from(supplements)
       .innerJoin(users, eq(supplements.userId, users.id))
       .where(
-        and(eq(supplements.itemId, id), eq(supplements.status, "visible")),
+        and(
+          eq(supplements.itemId, id),
+          eq(supplements.status, "visible"),
+          isNull(users.bannedAt),
+        ),
       )
       .orderBy(asc(supplements.createdAt)),
     db
       .select({
         id: users.id,
         username: users.username,
+        deletedAt: users.deletedAt,
+        bannedAt: users.bannedAt,
         avatarKey: users.avatarKey,
         birthday: users.birthday,
       })
@@ -311,6 +331,7 @@ export async function getItemDetail(id: string): Promise<ItemDetail | null> {
     images: imageRows
       .filter((image) => image.key !== item.coverImageKey)
       .map((image) => ({ id: image.id, url: publicImageUrl(image.key) })),
+    submitterBanned: Boolean(submitterRows[0]?.bannedAt),
     supplements: supplementRows.map(({ avatarKey, ...row }) => ({
       ...row,
       avatarUrl: avatarKey ? publicImageUrl(avatarKey) : null,
@@ -320,6 +341,7 @@ export async function getItemDetail(id: string): Promise<ItemDetail | null> {
       ? {
           id: submitterRows[0].id,
           username: submitterRows[0].username,
+          deletedAt: submitterRows[0].deletedAt,
           avatarUrl: submitterRows[0].avatarKey
             ? publicImageUrl(submitterRows[0].avatarKey)
             : null,
