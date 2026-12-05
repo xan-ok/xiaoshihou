@@ -7,6 +7,7 @@ const NAV = [
   { href: "/admin/items", label: "条目" },
   { href: "/admin/comments", label: "评论" },
   { href: "/admin/users", label: "用户" },
+  { href: "/admin/settings", label: "账号" },
 ];
 
 export default async function AdminLayout({

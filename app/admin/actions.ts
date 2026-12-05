@@ -4,7 +4,8 @@ import { and, count, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { comments, itemAliases, items, supplements } from "@/db/schema";
+import { comments, itemAliases, items, supplements, users } from "@/db/schema";
+import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { getSessionUser } from "@/lib/auth/session";
 import { isCategoryKey } from "@/lib/categories";
 import { softDeleteComment, updateCommentStatus } from "@/lib/comments";
@@ -244,4 +245,40 @@ export async function commentAction(commentId: string, formData: FormData) {
   revalidatePath("/");
   revalidatePath("/admin/comments");
   redirect("/admin/comments?updated=1");
+}
+
+export async function changePasswordAction(formData: FormData) {
+  const user = await requireAdmin();
+
+  const path = "/admin/settings";
+  const currentPassword = String(formData.get("currentPassword") ?? "");
+  const newPassword = String(formData.get("newPassword") ?? "");
+  const confirmPassword = String(formData.get("confirmPassword") ?? "");
+
+  if (!currentPassword) {
+    backWithError(path, "请输入当前密码");
+  }
+  if (newPassword.length < 12 || newPassword.length > 72) {
+    backWithError(path, "新密码需为 12–72 位");
+  }
+  if (newPassword !== confirmPassword) {
+    backWithError(path, "两次输入的新密码不一致");
+  }
+
+  const [row] = await db
+    .select({ passwordHash: users.passwordHash })
+    .from(users)
+    .where(eq(users.id, user.id))
+    .limit(1);
+
+  if (!row || !(await verifyPassword(currentPassword, row.passwordHash))) {
+    backWithError(path, "当前密码不正确");
+  }
+
+  await db
+    .update(users)
+    .set({ passwordHash: await hashPassword(newPassword), updatedAt: new Date() })
+    .where(eq(users.id, user.id));
+
+  redirect(`${path}?ok=1`);
 }
