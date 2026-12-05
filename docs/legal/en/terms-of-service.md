@@ -97,8 +97,8 @@ By clicking "Register", checking the consent box, or actually using the services
 - Comments are public once posted and are reviewed after posting. Administrators may hide or delete comments that violate the rules.
 - Comment authors may delete their own comments; deleted comments are no longer publicly displayed, but the database may retain a soft-deleted record.
 - A single comment is limited to 2,000 characters of text and up to 9 images.
-- The Site provides in-site reporting entries for posts, post comments, entry comments, supplements and user profiles. A logged-in user may report the same item only once. Please do not abuse reporting; malicious reporting may result in account restrictions.
-- The Site does not provide nested replies, comment likes, @ mentions or private messaging. If you find violating content, you may also email hello@xiaoshihou.com.
+- The Site provides in-site reporting entries for entries, entry comments, supplements, posts, post comments and user profiles. A logged-in user may report the same item only once. Please do not abuse reporting; malicious reporting may result in account restrictions.
+- The Site does not provide nested replies, comment likes, @ mentions or private messaging between users; administrators may send one-way inbox messages. If you find violating content, you may also email hello@xiaoshihou.com.
 
 ### 6.4 Nostalgia Square
 
@@ -119,6 +119,20 @@ By clicking "Register", checking the consent box, or actually using the services
 - The birthday is used only to generate a decade label; the public page displays only the decade label, not the specific date.
 - Your username, avatar, personal introduction, decade label, level label and public content are displayed on your public profile at `/u/[username]`.
 - You must not publish illegal, infringing, harassing or advertising content, contact details, identity documents, home addresses or other sensitive personal information in your personal introduction, avatar or images.
+
+### 6.7 Feedback and Inbox Messages
+
+- You may submit feedback about bugs, suggestions, content or your account through the in-site feedback form; login is optional and a contact email may be provided.
+- We do not guarantee an individual reply to every feedback item and do not send email notifications; do not include another person's sensitive personal information in feedback.
+- Inbox messages are sent one-way by administrators for notices, handling results or important updates; the Site does not provide private messaging between users.
+- You can view inbox messages in your personal center and mark them as read.
+
+### 6.8 Multilingual UI, Regions and Share Cards
+
+- The Site provides Simplified Chinese, Traditional Chinese and English interfaces; translations are for convenience, and under Section 16.3 the Chinese version prevails in the event of conflict.
+- An entry's region is a content attribute used for browsing and filtering; it does not represent any position on any region, political stance or sovereignty.
+- Published entries can generate share cards; cards are generated locally in your browser, and share links carry UTM parameters for attribution.
+- Share cards may contain public entry information and a QR code; do not use them for false advertising, infringement or misleading distribution.
 
 ## 7. Prohibited Conduct
 
@@ -207,7 +221,7 @@ You must not publish, upload, disseminate or assist in disseminating the followi
 
 13.3 If a guardian discovers that a minor has used the Site or submitted personal information without consent, the guardian may request deletion by emailing hello@xiaoshihou.com. We will handle it as soon as possible.
 
-13.4 The Site does not provide private messaging, voice or video calls, location sharing or offline transactions. Minors should not publish contact details, home addresses, schools, identity documents or other sensitive information in public content.
+13.4 The Site does not provide private messaging between users, voice or video calls, location sharing or offline transactions; administrators may send one-way inbox messages to users. Minors should not publish contact details, home addresses, schools, identity documents or other sensitive information in public content.
 
 ## 14. Privacy
 

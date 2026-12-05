@@ -212,7 +212,7 @@ For illegal, fraudulent, hateful, violent or child-safety content, please report
 
 - Currently, entries can be taken down/hidden, supplements reviewed/hidden, and comments and Square posts hidden or deleted through the backend; when a comment is deleted, the corresponding image files are also cleaned up.
 - There is currently no dedicated complaint ticketing, automated notification, automated banning or audit log; handling relies on manual email and backend operations.
-- In-site one-click reporting is currently unavailable; please provide complete links and screenshots in your email.
+- In-site reporting is available for entries, comments, supplements, posts and users; for copyright matters, we still recommend emailing complete links, screenshots and proof of rights.
 - For bulk complaints, we will prioritize content with complete materials and higher risk.
 - This Procedure does not replace legal proceedings; ownership disputes are ultimately determined by courts or competent authorities.
 

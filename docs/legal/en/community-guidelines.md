@@ -136,6 +136,13 @@ The following content may be hidden, deleted, restricted from display or lead to
 - Do not remove others' watermarks, attribution or copyright notices.
 - Do not upload SVG, HTML, files disguised as images or malicious files; the Site supports only jpg/png/webp, up to 5MB each.
 
+### 4.7 Share Cards, Multilingual UI and Regions
+
+- Published entries may generate share cards; keep the original context of the entry name, image and copy, and do not alter them for false advertising or misleading distribution.
+- Share-card links carry UTM parameters for attribution only; do not forge the source or inflate sharing metrics.
+- The Site provides Simplified Chinese, Traditional Chinese and English interfaces; different language versions should express the same facts, and you may point out translation errors through the feedback form.
+- Region is a content attribute used for browsing and filtering; it does not represent any position on any region, political stance or sovereignty. Discuss regional differences factually and respectfully.
+
 ## 5. AI-Generated Content
 
 5.1 If you publish images, text, audio or video that are AI-generated or obviously AI-modified, you must clearly label them as "AI-generated" or "AI-assisted" in the title, body or image caption.
@@ -192,7 +199,7 @@ The following are best-effort targets, not legal commitments for all situations:
 
 ### 6.4 How to Report
 
-Posts, post comments, entry comments, supplements and user profiles all provide an in-site "Report" entry. After logging in, open the report form, choose a reason and add a description; each user may report the same item only once. Reports enter a backend pending list, and administrators may hide/delete the content, ban the author or dismiss the report.
+Entries, entry comments, supplements, posts, post comments and user profiles all provide an in-site "Report" entry. After logging in, open the report form, choose a reason and add a description; each user may report the same item only once. Reports enter a backend pending list, and administrators may hide/delete the content, ban the author or dismiss the report.
 
 If the report form is unavailable, the matter involves copyright, or you need to provide additional evidence, you may also email hello@xiaoshihou.com, including where possible:
 
@@ -206,7 +213,7 @@ We keep reporter information confidential, but we may need you to provide additi
 
 ### 6.5 Appeals
 
-If you believe content was removed in error or your account was restricted in error, you may email hello@xiaoshihou.com within 14 days of receiving notice, stating:
+If you believe content was removed in error or your account was restricted in error, you may email hello@xiaoshihou.com within 14 days of discovery, stating:
 
 - your username;
 - the content link or the enforcement notice;

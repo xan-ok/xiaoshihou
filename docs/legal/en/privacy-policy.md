@@ -53,6 +53,9 @@ The Site currently **does not collect email addresses, phone numbers, ID numbers
 | Rating | 1–10 stars, user ID, time | Only the average score and number of raters are shown, not individual ratings |
 | Favorite | Entry/post ID, user ID, time | Not public |
 | Like | Post ID, user ID, time | The list of likers is not publicly displayed |
+| Report | Reporter ID, target type/ID, reason, details, handling status and time | Not public |
+| User feedback | Type, content, optional contact email, user ID, handling status | Not public |
+| Inbox message | Recipient, sending administrator, title, body, broadcast flag, read time | Visible only to the recipient |
 
 Images you upload are re-encoded on the server and stripped of metadata such as EXIF/IPTC/XMP (including GPS information). Currently jpg/png/webp are supported, up to 5MB each.
 
@@ -69,11 +72,22 @@ We do not record passwords, session tokens, cookies or full request bodies in lo
 
 ### 2.5 Information We Do Not Collect
 
-- We do not collect email addresses, phone numbers, ID numbers, passport numbers or real names.
+- We do not collect email addresses, phone numbers, ID numbers, passport numbers or real names during registration or login. The feedback form lets you voluntarily provide a contact email so we can reply.
 - We do not collect precise location, contacts, text messages, call records or photo albums (except images you actively upload).
-- We do not collect payment information; the Site currently does not provide payment, tipping, membership or goods trading.
+- We do not collect payment information; the Site is a non-profit public-interest site and does not provide payment, tipping, membership, advertising or goods trading.
 - We do not integrate third-party advertising, behavioral analytics, pixel tracking, social login or third-party statistics platforms.
 - We do not use external fonts, external scripts or third-party cookies.
+
+### 2.6 Multilingual UI, Regions and Share Cards
+
+| Feature | Information involved | Notes |
+| --- | --- | --- |
+| Interface language | `xs_locale` Cookie | Records only your choice of `zh-cn` / `zh-tw` / `en`, valid for 1 year, to keep the language preference |
+| Region filter | Entry region field | Region is a content attribute (mainland China, Hong Kong, Taiwan, USA, Japan, UK, Korea, Southeast Asia, other); it is not used to infer your location |
+| Share card | Public entry information and current page URL | Generated in your browser with Canvas; no image is uploaded to the server; the share link carries UTM parameters for attribution |
+
+- The root path may automatically choose a language based on `CF-IPCountry` or `Accept-Language`, but we do not store that result unless you manually switch languages.
+- Share cards do not read your account information or change the public status of an entry.
 
 ## 3. Cookies and Local Storage
 
@@ -263,7 +277,7 @@ How to exercise them:
 
 12.2 Users aged 14 or older but under 18 must use the Site with the consent and guidance of a guardian. Guardians may contact us at hello@xiaoshihou.com to request access to, correction of or deletion of a minor's information.
 
-12.3 The Site does not provide private messaging, location sharing, voice/video calls or offline transactions. Minors should not publish contact details, home addresses, schools, identity documents or other sensitive information in public content.
+12.3 The Site does not provide private messaging between users, location sharing, voice/video calls or offline transactions; administrators may send one-way inbox messages to users. Minors should not publish contact details, home addresses, schools, identity documents or other sensitive information in public content.
 
 12.4 If you are in mainland China and under the age of 14, your personal information is sensitive personal information and requires separate consent from a guardian. Please do not register or enter your birthday without the consent of your guardian.
 
@@ -307,5 +321,10 @@ If you object to our processing, you may contact us first; we will reply within 
 | Favorite | Favoriting | Personal list | No | Not public |
 | Like | Liking | Count | Aggregated | Liker list not public |
 | Views | Visits | Sorting/display | Yes | Aggregated |
+| Reports | In-site reporting | Content handling | No | Includes status and time |
+| Feedback | In-site feedback | Issue handling | No | Optional contact email |
+| Inbox messages | Sent by administrators | Notices/communication | Recipient only | Can be marked as read |
+| Language preference | Language switcher | Keeping UI language | No | `xs_locale` Cookie, 1 year |
+| Share card | Generated client-side | Sharing an entry | Yes | Not uploaded; link carries UTM |
 | Access logs | Server | Security/troubleshooting | No | 30 days |
 | Backups | Database | Disaster recovery | No | Encrypted, up to 6 months |

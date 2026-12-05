@@ -4,7 +4,7 @@
 
 ## 当前阶段
 
-M6（多图投稿、补充带图与审核、个人中心、评论自删、年代起点 1900）已完成；M6.1（个人资料交互重做：头像裁剪与简介编辑）已完成；全站 UI 重构（红皮档案 · 复古拼贴）已完成；M7（标签搜索、图片灯箱、投稿待审、怀旧指数、自定义下拉、我的旧藏）已完成；M8（生日年代标签、投稿等级体系、公开用户主页、详情页贡献者标签）已完成；M9（怀旧广场：帖子、互动、热度推荐、个人帖子与后台处置）已完成并通过内部验收；M5 内容扩充（新增 50 件正式条目与配图）已完成并通过内部验收；合规第一批（docs 占位符、四份站内法律页、注册同意记录、AI 封面标识、提交层敏感词拦截）已完成并通过内部验收；合规第二批（站内举报、用户封禁、自助注销）已完成并通过内部验收；M10 第二阶段（作者自删帖子与两类评论、条目举报、用户反馈与后台列表、站内信单发/广播与收件箱、页脚与协议公益非盈利定位）已完成并通过内部验收；M11（简中/繁中/英文三语）与物品分享卡片已完成并通过内部验收；第三批界面优化（自定义语言下拉、头像账号菜单与个人中心子页面、搜索内嵌紧凑筛选、首屏怀旧指数横向循环条）已完成并通过内部验收；以上均待用户验收。部署与生产 Docker 暂缓。**已确认**
+M6（多图投稿、补充带图与审核、个人中心、评论自删、年代起点 1900）已完成；M6.1（个人资料交互重做：头像裁剪与简介编辑）已完成；全站 UI 重构（红皮档案 · 复古拼贴）已完成；M7（标签搜索、图片灯箱、投稿待审、怀旧指数、自定义下拉、我的旧藏）已完成；M8（生日年代标签、投稿等级体系、公开用户主页、详情页贡献者标签）已完成；M9（怀旧广场：帖子、互动、热度推荐、个人帖子与后台处置）已完成并通过内部验收；M5 内容扩充（新增 50 件正式条目与配图）已完成并通过内部验收；合规第一批（docs 占位符、四份站内法律页、注册同意记录、AI 封面标识、提交层敏感词拦截）已完成并通过内部验收；合规第二批（站内举报、用户封禁、自助注销）已完成并通过内部验收；M10 第二阶段（作者自删帖子与两类评论、条目举报、用户反馈与后台列表、站内信单发/广播与收件箱、页脚与协议公益非盈利定位）已完成并通过内部验收；M11（简中/繁中/英文三语）与物品分享卡片已完成并通过内部验收；第三批界面优化（自定义语言下拉、头像账号菜单与个人中心子页面、搜索内嵌紧凑筛选、首屏怀旧指数横向循环条）已完成并通过内部验收；文档体系重构（功能总清单、文档维护规则、三语 README）已完成；以上均待用户验收。部署与生产 Docker 暂缓。**已确认**
 
 ## 全局交付约束
 
@@ -18,15 +18,15 @@ M6（多图投稿、补充带图与审核、个人中心、评论自删、年代
 - M1 已完成：工程初始化、设计 token、占位首页、数据模型、迁移、种子、健康检查、README。**已确认**
 - M2 已完成：分类浏览、年代筛选、关键词搜索、条目详情、列表与搜索接口。**已确认**
 - M3 已完成：纯用户名注册登录、服务端会话、投稿、文字补充、图片本地上传。**已确认**
-- M3.5 已完成：一级评论、文字 + 最多 9 图、讨论区、管理员隐藏/软删除接口；不做楼中楼、点赞、@、举报与内容审核。**已确认**
+- M3.5 已完成：一级评论、文字 + 最多 9 图、讨论区、管理员隐藏/软删除接口；当时不做楼中楼、点赞、@、举报与发布前审核；举报已在合规第二批加入。**已确认**
 - M4 已完成：管理后台、条目编辑/下线、重复条目合并与永久跳转、评论隐藏/删除界面、基础统计与用户列表。**已确认**
 - 图片上传与存量图片统一剥离 EXIF（含 GPS），使用 sharp 重编码并清除元数据。**已确认**
 - 评论软删除同步删除图片文件；隐藏保留文件但公开页不展示。**已确认**
 - 图片采用本地存储适配层：文件写入 `storage/uploads` 并加入 `.gitignore`，通过 `/api/v1/uploads/**` 提供固定地址；页面与接口正常显示。**已确认**
 - OSS/CDN 暂缓，本轮未调用 OSS、未修改 bucket ACL 或 BlockPublicAccess。**已确认**
 - 存储适配层保留 `StorageDriver` 接口，后续接 OSS/CDN 只替换实现，不改调用方。**已确认**
-- M5 已完成：写入 15 件正式条目（名称、分类、年代区间、摘要、主介绍、别名、标签），替换 M2 演示数据，脚本幂等。**已确认**
-- M5 配图已完成：15 张统一风格横图经存储驱动写入本地并设为封面，右下角生成水印已裁除，页面正常显示。**已确认**
+- M5 已完成：首批写入 15 件正式条目（名称、分类、年代区间、摘要、主介绍、别名、标签），替换 M2 演示数据，脚本幂等；后续扩充至 65 件，地区扩充后共 110 件。**已确认**
+- M5 配图已完成：首批 15 张统一风格横图经存储驱动写入本地并设为封面，右下角生成水印已裁除，页面正常显示；后续扩充至 110 张，其中 95 张生成工具产出并保留同源备份。**已确认**
 - M5 内容扩充已完成：新增 50 件正式条目，现有 15 件保留；新增按用的 13、玩的 12、吃的 13、看的听的 12 分布，年代均在 1960–2005；50 张配图沿用米色背景、柔和自然光、怀旧实物横图风格并裁除水印。待用户验收。
 - 管理员密码已随机轮换为 24 位强密码，仅写入 `storage/credentials/admin.txt`（已忽略）；后台新增 `/admin/settings` 改密入口。**已确认**
 - M6 已完成：投稿支持主图 + 最多 6 张附属图；补充支持文字 + 最多 6 图并需审核；个人中心支持简介、头像与我的内容；评论作者可自删；年代起点改为 1900。**已确认**
@@ -204,7 +204,7 @@ M6（多图投稿、补充带图与审核、个人中心、评论自删、年代
 
 ### 交付内容
 
-- 在现有 15 件正式条目基础上新增 50 件，保留原条目，不重复名称与别名；正式条目共 65 件。
+- 在现有 15 件正式条目基础上新增 50 件，保留原条目，不重复名称与别名；本次完成后共 65 件，后续地区扩充后共 110 件。
 - 新增分布：用的 13、玩的 12、吃的 13、看的听的 12；年代区间均在 1960–2005。
 - 每件含名称、分类、年代区间、40–60 字摘要、200–400 字主介绍、2–4 个别名、3–5 个标签。
 - 新增标签：日用品、出行、电子、音乐、影视、连环画、糖果、汽水、小吃、主食、游戏厅、曲艺、童年。
@@ -364,7 +364,7 @@ M6（多图投稿、补充带图与审核、个人中心、评论自删、年代
 | --- | --- |
 | 生日与年代标签 | 用户资料新增生日，[user-badges.ts](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/lib/user-badges.ts) 按出生年代生成 13 档标签；个人中心、公开主页和详情页展示，公开页不输出原始生日 |
 | 投稿等级 | 按 `approved_at` 非空且未合并的投稿数计算 7 级；个人中心与公开主页展示当前等级、过审数、升级进度与完整等级阶梯；详情页展示紧凑等级标签 |
-| 公开用户主页 | 新增 [page.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/u/[username]/page.tsx)，展示头像、简介、年代标签、等级、过审投稿与公开补充；不展示邮箱、具体生日与权限 |
+| 公开用户主页 | 新增 [page.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/[locale]/u/[username]/page.tsx)，展示头像、简介、年代标签、等级、过审投稿与公开补充；不展示邮箱、具体生日与权限 |
 | 贡献者展示 | 详情页新增投稿人区块，补充时间线每条补充人使用 [user-badges.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/components/user-badges.tsx) 的头像 + 年代标签 + 等级标签；头像/用户名链接到 `/u/[username]` |
 
 ### 等级规则
@@ -411,12 +411,12 @@ M6（多图投稿、补充带图与审核、个人中心、评论自删、年代
 
 | 功能 | 实现 |
 | --- | --- |
-| 广场首页 | 新增 [page.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/plaza/page.tsx)：发布入口与「推荐 / 最新 / 最热」同层分段切换，默认推荐，三个区块不再上下堆叠 |
-| 发布 | 新增 [page.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/plaza/new/page.tsx) 与 `POST /api/v1/posts`：标题 + 正文 + 0–9 图，纯文字可发，发布即公开 |
-| 详情与互动 | 新增 [page.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/plaza/%5Bid%5D/page.tsx)、[post-actions.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/components/post-actions.tsx)、[post-gallery.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/components/post-gallery.tsx)；点赞「我也记得」使用心形 ♡ / ♥，收藏「收进旧藏」、文字评论；图片灯箱 |
+| 广场首页 | 新增 [page.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/[locale]/plaza/page.tsx)：发布入口与「推荐 / 最新 / 最热」同层分段切换，默认推荐，三个区块不再上下堆叠 |
+| 发布 | 新增 [page.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/[locale]/plaza/new/page.tsx) 与 `POST /api/v1/posts`：标题 + 正文 + 0–9 图，纯文字可发，发布即公开 |
+| 详情与互动 | 新增 [page.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/[locale]/plaza/%5Bid%5D/page.tsx)、[post-actions.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/components/post-actions.tsx)、[post-gallery.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/components/post-gallery.tsx)；点赞「我也记得」使用心形 ♡ / ♥，收藏「收进旧藏」、文字评论；图片灯箱 |
 | 热度与推荐 | [posts.ts](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/lib/posts.ts) 统一计算热度；推荐区取近 14 天高热前 3，不足用全站高热补齐 |
 | 个人中心 | 新增「我的帖子」与「帖子旧藏」；帖子状态显示已公开/已隐藏/已删除 |
-| 后台 | 新增 [posts/page.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/admin/posts/page.tsx) 与 `postStatusAction`：公开/隐藏/删除，软删除可恢复 |
+| 后台 | 新增 [posts/page.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/[locale]/admin/posts/page.tsx) 与 `postStatusAction`：公开/隐藏/删除，软删除可恢复 |
 
 ### 热度公式与推荐规则
 
@@ -475,10 +475,10 @@ M6（多图投稿、补充带图与审核、个人中心、评论自删、年代
 | 功能 | 实现 |
 | --- | --- |
 | 法律文本变量 | 替换四份 docs 法律文本中的 `OPERATOR_NAME`、`CONTACT_EMAIL`、`EFFECTIVE_DATE`、`GOVERNING_LAW`、`JURISDICTION`：运营主体「个人运营」、联系邮箱 `hello@xiaoshihou.com`（标注测试用，上线前替换）、生效日期 2026-12-05、适用法律与管辖地维持香港 |
-| 站内法律页 | 新增 [terms](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/terms/page.tsx)、[privacy](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/privacy/page.tsx)、[guidelines](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/guidelines/page.tsx)、[takedown](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/takedown/page.tsx)；内容由 [legal-page.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/components/legal-page.tsx) 读取 `docs/legal/*.md` 并渲染，页脚新增四个入口 |
-| 注册同意 | [register/page.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/register/page.tsx) 增加《用户协议》《隐私政策》勾选与「已满 14 周岁」确认，均为必填；服务端 [register/route.ts](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/api/v1/auth/register/route.ts) 再次校验，拒绝未勾选请求 |
+| 站内法律页 | 新增 [terms](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/[locale]/terms/page.tsx)、[privacy](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/[locale]/privacy/page.tsx)、[guidelines](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/[locale]/guidelines/page.tsx)、[takedown](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/[locale]/takedown/page.tsx)；内容由 [legal-page.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/components/legal-page.tsx) 读取 `docs/legal/*.md` 并渲染，页脚新增四个入口 |
+| 注册同意 | [register/page.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/[locale]/register/page.tsx) 增加《用户协议》《隐私政策》勾选与「已满 14 周岁」确认，均为必填；服务端 [register/route.ts](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/api/v1/auth/register/route.ts) 再次校验，拒绝未勾选请求 |
 | 同意记录 | 迁移 [0007_closed_killer_shrike.sql](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/drizzle/0007_closed_killer_shrike.sql) 为 `users` 增加 `terms_version`、`privacy_version`、`consent_at`；注册成功写入 `v1.0` 与服务器时间 |
-| AI 封面标识 | 迁移为 `items` 增加 `cover_is_ai_generated`；现有 65 件种子封面标记为 true，用户投稿默认 false；详情封面与灯箱显示「AI 生成示意图」，后台列表与编辑页可见并可调整 |
+| AI 封面标识 | 迁移为 `items` 增加 `cover_is_ai_generated`；当时 65 件种子封面标记为 true（后续地区扩充后共 110 件），用户投稿默认 false；详情封面与灯箱显示「AI 生成示意图」，后台列表与编辑页可见并可调整 |
 | 敏感词拦截 | 新增 [content-filter.ts](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/lib/content-filter.ts)，在条目投稿、补充、条目评论、广场发帖、帖子评论、个人简介与注册用户名处拦截；命中返回明确提示，不写库 |
 
 ### 验证结果
@@ -489,7 +489,7 @@ M6（多图投稿、补充带图与审核、个人中心、评论自删、年代
 | 2 | 法律页可进入 | 通过 | `/terms`、`/privacy`、`/guidelines`、`/takedown` 均返回 200；首页与四个法律页页脚均出现 4 个协议入口 |
 | 3 | 注册服务端校验 | 通过 | 未勾选同意提交返回 303 并跳回 `/register?error=请先阅读并同意…`；补齐两项后注册成功并写入会话 |
 | 4 | 同意记录 | 通过 | 测试账号入库后 `terms_version=v1.0`、`privacy_version=v1.0`、`consent_at` 非空；测试账号已清理 |
-| 5 | 种子 AI 标识 | 通过 | 迁移后 65 件种子条目 `cover_is_ai_generated=true`；详情页 375/768/1024/1440 均出现 1 处「AI 生成示意图」 |
+| 5 | 种子 AI 标识 | 通过 | 迁移后 65 件种子条目 `cover_is_ai_generated=true`（后续地区扩充后共 110 件）；详情页 375/768/1024/1440 均出现 1 处「AI 生成示意图」 |
 | 6 | 用户上传不标注 | 通过 | 普通用户投稿带封面条目入库为 false，后台预览详情中 AI 标识数量为 0；测试条目与图片已清理 |
 | 7 | 后台可见 | 通过 | `/admin/items` 显示「AI 生成示意图 / 封面 AI 生成」；编辑页显示「封面：AI 生成示意图」并带可编辑勾选框 |
 | 8 | 敏感词拦截 | 通过 | 条目投稿、条目评论、广场发帖分别被拒绝并跳回带错误提示；个人简介 PATCH 返回 400；`大麻烦`、`小喇叭广播` 等正常文本不误伤 |
@@ -517,9 +517,9 @@ M6（多图投稿、补充带图与审核、个人中心、评论自删、年代
 | 举报数据模型 | 迁移 [0008_reports_account_status.sql](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/drizzle/0008_reports_account_status.sql)：新增 `reports` 表、`report_target_type` / `report_status` 枚举，`users` 增加 `banned_at`、`banned_reason`、`deleted_at` |
 | 站内举报 | 新增 [reports/route.ts](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/api/v1/reports/route.ts) 与 [report-form.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/components/report-form.tsx)：帖子、条目评论、帖子评论、补充、用户主页均有「举报」入口；选择原因并填写 1–500 字说明 |
 | 举报唯一性 | `reports_reporter_target_idx` 唯一索引（举报人 + 对象类型 + 对象 ID）；重复举报返回「你已举报过该内容，请等待处理」 |
-| 后台举报处置 | 新增 [/admin/reports](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/admin/reports/page.tsx)：待处理/已处置/已驳回筛选；可隐藏内容、删除内容、封禁作者或驳回；条目评论/帖子评论删除会同步维护评论数 |
-| 用户封禁 | [/admin/users](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/admin/users/page.tsx) 支持封禁/解封；封禁立即删除该用户全部会话，登录返回「该账号已被封禁」，公开帖子、条目、评论、补充与用户主页均隐藏；解封后恢复 |
-| 自助注销 | [/me](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/me/page.tsx) 新增危险操作区与 [actions.ts](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/me/actions.ts)：勾选确认并输入「注销账号」后注销；清除简介、头像、生日、邮箱与密码，替换用户名为匿名占位；公开内容保留并显示「已注销用户」；管理员账号不显示该入口且服务端拒绝 |
+| 后台举报处置 | 新增 [/admin/reports](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/[locale]/admin/reports/page.tsx)：待处理/已处置/已驳回筛选；可隐藏内容、删除内容、封禁作者或驳回；条目评论/帖子评论删除会同步维护评论数 |
+| 用户封禁 | [/admin/users](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/[locale]/admin/users/page.tsx) 支持封禁/解封；封禁立即删除该用户全部会话，登录返回「该账号已被封禁」，公开帖子、条目、评论、补充与用户主页均隐藏；解封后恢复 |
+| 自助注销 | [/me](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/[locale]/me/page.tsx) 新增危险操作区与 [actions.ts](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/lib/me-actions.ts)：勾选确认并输入「注销账号」后注销；清除简介、头像、生日、邮箱与密码，替换用户名为匿名占位；公开内容保留并显示「已注销用户」；管理员账号不显示该入口且服务端拒绝 |
 | 页面文案 | 更新条目页「不做举报」旧文案、页脚/公约/协议/隐私政策；登录页在注销成功后显示提示 |
 
 ### 验证结果
@@ -725,6 +725,29 @@ M6（多图投稿、补充带图与审核、个人中心、评论自删、年代
 5. 图片压缩与多尺寸缩略图待后续补齐；EXIF 已剥离。
 6. OSS/CDN 恢复时只替换存储驱动，不改页面与接口。
 
+## 文档体系重构（2026-12-05）
+
+### 交付内容
+
+| 文档 | 变更 |
+| --- | --- |
+| `docs/FEATURES.md` | 新建功能总清单：34 条页面路由、25 条前台功能、13 条后台功能、权限矩阵、内容状态机、21 张表、12 个迁移、25 个接口方法、已知限制，逐项标注代码位置与关联文档 |
+| `docs/DOC-MAINTENANCE.md` | 新建文档关联更新规则与提交前 checklist |
+| `docs/README.md` | 重写为文档总入口与代码事实基线 |
+| `README.md` | 重写简体版：三语、当前功能、本地启动、项目结构 |
+| `README.zh-TW.md` / `README.en.md` | 新建繁体与英文版本 |
+| `PRODUCT.md` | 补充公益非盈利、多语言、申报告知与举报现状；更新里程碑与封面数量 |
+| `STATUS.md` | 补充文档体系、修正投稿审核、封面备份与历史阶段描述 |
+| `docs/deployment/launch-plan.md` | 更新三语、反馈、站内信、举报、地区、分享卡片、公益定位与 110 条内容事实 |
+| `docs/legal/*` | 三语法律文本补充反馈、站内信、举报、地区、分享卡片、多语言，并修正「不能站内举报」等过时描述 |
+| `docs/risk/risk-register.md` | 更新 AI 封面标识、内容数量与代码路径 |
+
+### 验证
+
+- 文档内部链接检查通过，无指向不存在文件的引用。
+- 三份 README 的功能范围、启动方式与项目结构一致。
+- 三语法律文本的生效日期、联系邮箱与功能描述一致。
+
 ## 待确认事项与阻塞
 
 | # | 事项 | 影响 | 状态 |
@@ -732,7 +755,7 @@ M6（多图投稿、补充带图与审核、个人中心、评论自删、年代
 | 1 | 服务器、站点域名、CDN 域名 | 部署与图片 CDN | 用户明确暂缓 |
 | 2 | 图片体积与缩略图策略 | 上线体验与存储成本 | 待确认；当前仅校验 5MB，未压缩 |
 | 3 | 评论图片压缩与缩略图 | 上线体验 | 待确认；EXIF 已剥离 |
-| 4 | 正式内容配图 | 条目展示完整性 | 已生成 110 张并设为封面（原 15 张 + 扩充 50 张 + 地区 45 张），待用户确认风格与版权口径 |
+| 4 | 正式内容配图 | 条目展示完整性 | 110 张已设为封面（原 15 张 + 扩充 50 张 + 地区 45 张）；其中 95 张由生成工具产出并在 `storage/generated` 保留同源备份，15 张早期封面无同源备份，待用户确认风格与版权口径 |
 
 ## 已知限制
 
@@ -740,7 +763,7 @@ M6（多图投稿、补充带图与审核、个人中心、评论自删、年代
 - CSRF 采用 Origin/Host 校验 + SameSite=Lax Cookie，未额外实现双提交 Token。
 - 限流为单进程内存实现，重启清零，多实例部署需换成 Redis 等共享存储。
 - 图片存本地 `storage/uploads`，由应用内 `/api/v1/uploads/**` 提供访问；已剥离 EXIF（含 GPS），但未生成多尺寸缩略图。
-- 110 张封面由内置图片生成工具生成，按用户授权不额外做版权审查；生成工具自带水印已裁除。
+- 110 张封面中 95 张由内置图片生成工具生成并保留同源备份，另 15 张早期封面无同源备份；按用户授权不额外做版权审查，生成工具自带水印已裁除。
 - 配图文件位于本地 `storage/` 且已被忽略，未进入版本库；部署或换机时需要同步该目录或重新生成。
 - 管理员密码文件位于 `storage/credentials/admin.txt`，同目录已忽略；密码修改不强制其他已登录设备退出。
 - 附属图、补充图与头像仍保存原图，未生成缩略图；单张上限 5MB。
@@ -758,7 +781,7 @@ M6（多图投稿、补充带图与审核、个人中心、评论自删、年代
 - 评论每页 10 条，按时间倒序；作者可自删自己的评论，登录用户可站内举报；不支持编辑、楼中楼、点赞、@ 与发布前审核。
 - 数据库列名保留历史命名 `cover_image_url` / `item_images.url` / `comment_images.url`，实际存储本地相对 key。
 - 重复条目只做名称/别名的完全匹配，未做模糊相似度提示。
-- 投稿条目发布后直接可见，不做人工审核；补充需管理员审核通过后才公开。
+- 投稿条目提交后为待审核，管理员通过后才公开；补充同样需管理员审核通过后才公开。
 - 合并条目使用 `permanentRedirect`（308），与产品文档的 301 语义一致但状态码不同。
 - 已关闭 Next.js Cache Components，改为请求时动态渲染，以保证 404 状态码正确。
 - 字体使用系统字体栈，Noto 字体子集尚未接入。
@@ -782,7 +805,7 @@ M6（多图投稿、补充带图与审核、个人中心、评论自删、年代
 - 繁体文案为人工按台湾用语维护，非运行时简繁转换；如后续新增大量文案，需同步维护 `zh-tw`。
 - 条目正文在非简体页面标注「正文为中文原文」；用户投稿若为其他语言，页面仍按原文展示且不做语言识别。
 
-已确认并移出待确认：后台首版只设一个管理员账号。最新指令授权直接生成 15 张配图、不要求版权审查，并将管理员密码轮换为本地凭据文件保存。
+已确认并移出待确认：后台首版只设一个管理员账号。最新指令授权直接生成 15 张首批配图、不要求版权审查，并将管理员密码轮换为本地凭据文件保存；后经内容扩充与地区扩充，封面总数增至 110 张。
 
 本轮新增已确认：M6.1 个人资料交互重做完成——头像点击弹窗、圆形裁剪、拖动缩放、确认上传；简介点击编辑、500 字计数、保存取消与未保存提示；桌面/移动端与键盘操作均已实测。**已确认**
 
