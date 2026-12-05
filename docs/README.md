@@ -13,6 +13,7 @@
 | [隐私政策](legal/privacy-policy.md) | 实际收集的数据、Cookie、跨境传输、权利行使 | `/privacy` |
 | [社区公约与内容规则](legal/community-guidelines.md) | 可发什么、禁止什么、如何处置与申诉 | `/guidelines` |
 | [侵权投诉与删除流程](legal/copyright-takedown.md) | 通知—删除—反通知、重复侵权、模板 | `/takedown` |
+| [多语言实现说明](i18n.md) | 语言前缀、IP/Accept-Language/Cookie 判断、文案机制、数据翻译与限制 | 内部文档，不公开 |
 | [风险清单](risk/risk-register.md) | 版权、内容、隐私、支付、主机、域名、未成年人、AI 内容等 | 内部文档，不公开 |
 
 ## 2. 发布变量与当前测试值
@@ -64,6 +65,7 @@
 | 名称 | 类型 | 用途 | 有效期 | 属性 |
 | --- | --- | --- | --- | --- |
 | `xs_session` | 严格必要 | 维持登录会话 | 30 天 | HttpOnly、SameSite=Lax、生产环境 Secure、Path=/ |
+| `xs_locale` | 偏好 | 记住用户手动选择的语言（zh-cn / zh-tw / en） | 1 年 | SameSite=Lax、生产环境 Secure、Path=/ |
 
 - 没有其他 Cookie。
 - 没有使用 `localStorage` 或 `sessionStorage` 保存个人数据。

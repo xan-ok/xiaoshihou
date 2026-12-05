@@ -68,22 +68,25 @@
 
 ## 页面
 
+所有页面路径均带语言前缀：`/zh-cn`、`/zh-tw`、`/en`；根路径会按 Cookie → IP 归属地 → `Accept-Language` → 简体默认自动跳转。语言机制详见 [docs/i18n.md](docs/i18n.md)。
+
 | 路径 | 说明 |
 | --- | --- |
-| `/` | 首页，分类入口与最近收录 |
-| `/category/[category]` | 分类列表，支持年代筛选与分页 |
-| `/search` | 关键词、分类、年代搜索 |
-| `/item/[id]` | 条目详情、附属图、主介绍、补充时间线、评论、举报入口 |
-| `/plaza` | 怀旧广场列表；帖子作者可删除自己的帖子 |
-| `/feedback` | 用户反馈表单，支持类型、内容与可选联系邮箱 |
-| `/me` | 个人中心：简介、头像、我的投稿 / 补充 / 评论、站内信收件箱 |
-| `/register` | 纯用户名注册 |
-| `/login` | 纯用户名登录 |
-| `/submit` | 登录后投稿，主图 + 最多 6 张附属图 |
-| `/admin/supplements` | 管理员补充审核：通过 / 拒绝 |
-| `/admin/reports` | 管理员举报列表：隐藏 / 删除内容、封禁作者、驳回 |
-| `/admin/feedback` | 管理员反馈列表，可标记待处理 / 处理中 / 已处理 |
-| `/admin/messages` | 管理员站内信：单个用户发送或全站广播 |
+| `/{locale}` | 首页，分类入口与最近收录 |
+| `/{locale}/category/[category]` | 分类列表，支持地区与年代筛选、分页 |
+| `/{locale}/search` | 关键词、分类、地区、年代搜索 |
+| `/{locale}/item/[id]` | 条目详情、附属图、主介绍、补充时间线、评论、举报入口 |
+| `/{locale}/plaza` | 怀旧广场列表；帖子作者可删除自己的帖子 |
+| `/{locale}/feedback` | 用户反馈表单，支持类型、内容与可选联系邮箱 |
+| `/{locale}/me` | 个人中心：简介、头像、我的投稿 / 补充 / 评论、站内信收件箱 |
+| `/{locale}/register` | 纯用户名注册 |
+| `/{locale}/login` | 纯用户名登录 |
+| `/{locale}/submit` | 登录后投稿，主图 + 最多 6 张附属图 |
+| `/{locale}/terms` 等 | 用户协议、隐私政策、社区公约、侵权投诉，三语版本 |
+| `/{locale}/admin/supplements` | 管理员补充审核：通过 / 拒绝 |
+| `/{locale}/admin/reports` | 管理员举报列表：隐藏 / 删除内容、封禁作者、驳回 |
+| `/{locale}/admin/feedback` | 管理员反馈列表，可标记待处理 / 处理中 / 已处理 |
+| `/{locale}/admin/messages` | 管理员站内信：单个用户发送或全站广播 |
 
 所有页面均在 375 / 768 / 1024 / 1440 宽度验收，无横向滚动。
 
@@ -150,6 +153,14 @@
 
 ```text
 app/                 Next.js 页面与 Route Handler
+  [locale]/          三语页面：zh-cn / zh-tw / en
+    admin/           管理后台：概览、条目、评论、补充审核、举报、反馈、站内信、用户、账号
+    category/[category]/ 分类页
+    item/[id]/       详情页
+    login/ register/ 账号页
+    me/              个人中心
+    submit/          投稿页
+    search/          搜索页
   api/v1/auth/       注册、登录、退出
   api/v1/items/      列表、详情、投稿、补充、评论
   api/v1/comments/   评论作者删除
@@ -158,31 +169,30 @@ app/                 Next.js 页面与 Route Handler
   api/v1/post-comments/ 帖子评论作者删除
   api/v1/reports/    站内举报
   api/v1/feedback/   用户反馈提交
-  admin/             管理后台：概览、条目、评论、补充审核、举报、反馈、站内信、用户、账号
   api/v1/uploads/    本地图片读取
-  category/[category]/ 分类页
-  item/[id]/         详情页
-  login/ register/   账号页
-  me/                个人中心
-  submit/            投稿页
-  search/            搜索页
+proxy.ts             语言判断与无前缀路径跳转
 components/          共享 UI 组件
 db/
   schema.ts          Drizzle 数据模型
   index.ts           数据库连接
   seed.ts            基础标签种子
-  seed-demo.ts       M2 演示条目种子
+  seed-content.ts    正式条目种子
+  seed-translations.ts 种子条目标题/摘要三语
 drizzle/             迁移文件
 lib/
   auth/              密码、会话、CSRF 与表单响应
-  categories.ts      分类与年代常量
-  items.ts           条目查询层
+  i18n/              语言配置、服务端/客户端取值、API 消息翻译
+  legal.ts           按语言读取 docs/legal
+  categories.ts      分类、年代与三语标签
+  regions.ts         地区与三语标签
+  items.ts           条目查询层（按语言取标题/摘要）
   comments.ts        评论列表、分页与计数
   rate-limit.ts      基础内存限流
   storage.ts         本地存储适配层与固定地址
   env.ts             环境变量校验
   api/response.ts    统一响应结构
 storage/uploads/     本地图片（已忽略，不提交）
+docs/legal/          简中法律文本；en/ 与 zh-tw/ 为对应译文
 ```
 
 存储配置：
