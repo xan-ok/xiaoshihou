@@ -1,18 +1,21 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { useLocale } from "@/lib/i18n/client";
 
 type Option = {
   value: string;
   label: string;
 };
 
+const ALL_LABEL = { "zh-cn": "全部", "zh-tw": "全部", en: "All" } as const;
+
 export function FilterSelect({
   name,
   label,
   options,
   defaultValue = "",
-  placeholder = "全部",
+  placeholder,
   dark = false,
   className = "",
 }: {
@@ -24,13 +27,18 @@ export function FilterSelect({
   dark?: boolean;
   className?: string;
 }) {
+  const locale = useLocale();
+  const resolvedPlaceholder = placeholder ?? ALL_LABEL[locale];
   const [value, setValue] = useState(defaultValue);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const listId = useId();
-  const allOptions = [{ value: "", label: placeholder }, ...options];
+  const allOptions = [
+    { value: "", label: resolvedPlaceholder },
+    ...options,
+  ];
   const current = allOptions.find((option) => option.value === value) ?? allOptions[0];
 
   useEffect(() => {

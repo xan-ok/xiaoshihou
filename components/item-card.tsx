@@ -1,24 +1,36 @@
 import Image from "next/image";
-import Link from "next/link";
-import { CATEGORY_MAP } from "@/lib/categories";
+import { LocaleLink } from "@/components/locale-link";
+import {
+  CATEGORY_MAP,
+  categoryChar,
+  categoryLabel,
+} from "@/lib/categories";
+import { getLocale } from "@/lib/i18n/server";
 import type { ItemListItem } from "@/lib/items";
-import { REGION_MAP } from "@/lib/regions";
+import { regionLabel } from "@/lib/regions";
 
 function yearLabel(yearStart: number, yearEnd: number) {
   return yearStart === yearEnd ? `${yearStart}` : `${yearStart}–${yearEnd}`;
 }
 
-export function ItemCard({
+const COPY = {
+  "zh-cn": { view: "查看档案" },
+  "zh-tw": { view: "查看檔案" },
+  en: { view: "View archive" },
+} as const;
+
+export async function ItemCard({
   item,
   index,
 }: {
   item: ItemListItem;
   index?: number;
 }) {
-  const category = CATEGORY_MAP[item.category];
+  const locale = await getLocale();
+  const copy = COPY[locale];
 
   return (
-    <Link
+    <LocaleLink
       href={`/item/${item.id}`}
       className="group relative flex flex-col border-[2.5px] border-ink bg-card shadow-hard transition-all duration-200 hover:-translate-x-1 hover:-translate-y-1 hover:shadow-hard-lg focus-visible:-translate-x-1 focus-visible:-translate-y-1 focus-visible:shadow-hard-lg"
     >
@@ -36,14 +48,14 @@ export function ItemCard({
             aria-hidden="true"
             className="font-serif text-6xl font-black text-brick/60 transition-transform duration-300 group-hover:scale-105"
           >
-            {category.char}
+            {categoryChar(item.category, locale)}
           </span>
         )}
 
         <span
-          className={`absolute left-2.5 top-2.5 border-2 border-ink px-2 py-1 text-[11px] font-bold tracking-wide ${category.tone}`}
+          className={`absolute left-2.5 top-2.5 border-2 border-ink px-2 py-1 text-[11px] font-bold tracking-wide ${CATEGORY_MAP[item.category].tone}`}
         >
-          {category.label}
+          {categoryLabel(item.category, locale)}
         </span>
 
         {typeof index === "number" ? (
@@ -53,7 +65,7 @@ export function ItemCard({
         ) : null}
 
         <span className="absolute bottom-0 left-0 border-r-2 border-t-2 border-ink bg-card px-2 py-1 font-mono text-[10px] font-bold tracking-wide text-ink-muted">
-          {REGION_MAP[item.region].label}
+          {regionLabel(item.region, locale)}
         </span>
         <span className="absolute bottom-0 right-0 border-l-2 border-t-2 border-ink bg-card px-2.5 py-1 font-mono text-xs font-bold tracking-tight text-ink">
           {yearLabel(item.yearStart, item.yearEnd)}
@@ -82,7 +94,7 @@ export function ItemCard({
           </ul>
         ) : null}
         <span className="mt-3 inline-flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.14em] text-brick">
-          查看档案
+          {copy.view}
           <span
             aria-hidden="true"
             className="transition-transform group-hover:translate-x-1"
@@ -91,6 +103,6 @@ export function ItemCard({
           </span>
         </span>
       </div>
-    </Link>
+    </LocaleLink>
   );
 }

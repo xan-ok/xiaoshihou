@@ -1,7 +1,32 @@
 "use client";
 
-import Link from "next/link";
+import { LocaleLink } from "@/components/locale-link";
+import { useCopy } from "@/lib/i18n/client";
 import { useState } from "react";
+
+const COPY = {
+  "zh-cn": {
+    login: "登录后收进旧藏",
+    pending: "处理中…",
+    saved: "已收进旧藏",
+    save: "收进旧藏",
+    failed: "操作失败，请稍后再试",
+  },
+  "zh-tw": {
+    login: "登入後收進舊藏",
+    pending: "處理中…",
+    saved: "已收進舊藏",
+    save: "收進舊藏",
+    failed: "操作失敗，請稍後再試",
+  },
+  en: {
+    login: "Log in to save",
+    pending: "Saving…",
+    saved: "Saved",
+    save: "Save to collection",
+    failed: "Something went wrong. Please try again.",
+  },
+} as const;
 
 export function FavoriteButton({
   itemId,
@@ -14,6 +39,7 @@ export function FavoriteButton({
   isLoggedIn: boolean;
   loginHref: string;
 }) {
+  const copy = useCopy(COPY);
   const [favorited, setFavorited] = useState(initialFavorited);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,13 +58,13 @@ export function FavoriteButton({
       const payload = await response.json();
 
       if (!response.ok) {
-        throw new Error(payload?.error?.message ?? "操作失败");
+        throw new Error(copy.failed);
       }
 
       setFavorited(Boolean(payload.data.favorited));
     } catch (submitError) {
       setError(
-        submitError instanceof Error ? submitError.message : "操作失败，请稍后再试",
+        submitError instanceof Error ? submitError.message : copy.failed,
       );
     } finally {
       setPending(false);
@@ -47,10 +73,10 @@ export function FavoriteButton({
 
   if (!isLoggedIn) {
     return (
-      <Link href={loginHref} className="btn btn-ghost">
+      <LocaleLink href={loginHref} className="btn btn-ghost">
         <span aria-hidden="true">☆</span>
-        登录后收进旧藏
-      </Link>
+        {copy.login}
+      </LocaleLink>
     );
   }
 
@@ -64,7 +90,7 @@ export function FavoriteButton({
         className={`btn ${favorited ? "btn-ink" : "btn-primary"}`}
       >
         <span aria-hidden="true">{favorited ? "★" : "☆"}</span>
-        {pending ? "处理中…" : favorited ? "已收进旧藏" : "收进旧藏"}
+        {pending ? copy.pending : favorited ? copy.saved : copy.save}
       </button>
       {error ? (
         <span role="alert" className="text-xs font-bold text-brick">

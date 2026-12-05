@@ -1,6 +1,13 @@
-import Link from "next/link";
+import { LocaleLink } from "@/components/locale-link";
+import { getLocale } from "@/lib/i18n/server";
 
-export function AuthCard({
+const BRAND = {
+  "zh-cn": "小时候",
+  "zh-tw": "小時候",
+  en: "Childhood",
+} as const;
+
+export async function AuthCard({
   title,
   description,
   error,
@@ -15,6 +22,7 @@ export function AuthCard({
   children: React.ReactNode;
   footer: React.ReactNode;
 }) {
+  const locale = await getLocale();
   return (
     <div className="mx-auto w-full max-w-md">
       <div className="border-[2.5px] border-ink bg-card shadow-hard-lg">
@@ -23,7 +31,7 @@ export function AuthCard({
             MEMBERS ONLY
           </span>
           <span className="font-serif text-sm font-black tracking-[0.15em]">
-            小时候
+            {BRAND[locale]}
           </span>
         </div>
 
@@ -129,11 +137,11 @@ export function AuthFooterLink({
   children: React.ReactNode;
 }) {
   return (
-    <Link
+    <LocaleLink
       href={href}
       className="inline-flex min-h-11 items-center align-middle font-bold text-brick underline decoration-2 underline-offset-4 hover:bg-mustard/40"
     >
       {children}
-    </Link>
+    </LocaleLink>
   );
 }

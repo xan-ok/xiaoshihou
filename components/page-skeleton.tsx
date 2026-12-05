@@ -1,6 +1,13 @@
 import { SiteFooter } from "@/components/site-footer";
+import { getLocale } from "@/lib/i18n/server";
 
 type SkeletonVariant = "listing" | "detail" | "form" | "admin" | "profile";
+
+const COPY = {
+  "zh-cn": { loading: "内容加载中", loadingText: "内容加载中…" },
+  "zh-tw": { loading: "內容載入中", loadingText: "內容載入中…" },
+  en: { loading: "Loading content", loadingText: "Loading content…" },
+} as const;
 
 function Bar({ className = "" }: { className?: string }) {
   return <span className={`skeleton-bar block ${className}`} />;
@@ -27,11 +34,18 @@ function PublicShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function PageSkeleton({ variant = "listing" }: { variant?: SkeletonVariant }) {
+export async function PageSkeleton({
+  variant = "listing",
+}: {
+  variant?: SkeletonVariant;
+}) {
+  const locale = await getLocale();
+  const copy = COPY[locale];
+
   if (variant === "admin") {
     return (
-      <div className="space-y-5" role="status" aria-label="内容加载中">
-        <span className="sr-only">内容加载中…</span>
+      <div className="space-y-5" role="status" aria-label={copy.loading}>
+        <span className="sr-only">{copy.loadingText}</span>
         <Bar className="h-8 w-52" />
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[0, 1, 2, 3].map((index) => (
@@ -56,9 +70,9 @@ export function PageSkeleton({ variant = "listing" }: { variant?: SkeletonVarian
         <div
           className="mx-auto max-w-5xl px-4 py-10 sm:px-6"
           role="status"
-          aria-label="内容加载中"
+          aria-label={copy.loading}
         >
-          <span className="sr-only">内容加载中…</span>
+          <span className="sr-only">{copy.loadingText}</span>
           <Bar className="h-4 w-40" />
           <div className="mt-6 grid gap-8 lg:grid-cols-[5fr_6fr]">
             <div className="aspect-[4/3] border-[2.5px] border-ink bg-card shadow-hard">
@@ -93,9 +107,9 @@ export function PageSkeleton({ variant = "listing" }: { variant?: SkeletonVarian
         <div
           className="mx-auto w-full max-w-md px-4 py-12 sm:px-6"
           role="status"
-          aria-label="内容加载中"
+          aria-label={copy.loading}
         >
-          <span className="sr-only">内容加载中…</span>
+          <span className="sr-only">{copy.loadingText}</span>
           <div className="border-[2.5px] border-ink bg-card shadow-hard-lg">
             <Bar className="h-12 w-full bg-brick/70" />
             <div className="space-y-4 p-6 sm:p-8">
@@ -117,9 +131,9 @@ export function PageSkeleton({ variant = "listing" }: { variant?: SkeletonVarian
         <div
           className="mx-auto max-w-5xl space-y-8 px-4 py-10 sm:px-6"
           role="status"
-          aria-label="内容加载中"
+          aria-label={copy.loading}
         >
-          <span className="sr-only">内容加载中…</span>
+          <span className="sr-only">{copy.loadingText}</span>
           <div className="border-[2.5px] border-ink bg-card p-5 shadow-hard sm:p-7">
             <div className="flex items-center gap-4">
               <Bar className="h-[88px] w-[88px] rounded-full" />
@@ -147,9 +161,9 @@ export function PageSkeleton({ variant = "listing" }: { variant?: SkeletonVarian
       <div
         className="mx-auto max-w-6xl px-4 py-10 sm:px-6"
         role="status"
-        aria-label="内容加载中"
+        aria-label={copy.loading}
       >
-        <span className="sr-only">内容加载中…</span>
+        <span className="sr-only">{copy.loadingText}</span>
         <div className="h-28 border-[2.5px] border-ink bg-ink shadow-hard">
           <Bar className="h-full w-full bg-paper/20" />
         </div>

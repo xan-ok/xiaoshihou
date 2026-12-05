@@ -1,15 +1,61 @@
-import Link from "next/link";
+import { LocaleLink } from "@/components/locale-link";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { getLocale } from "@/lib/i18n/server";
 import {
   LEGAL_CONTACT_EMAIL,
   LEGAL_CONTACT_NOTE,
   LEGAL_EFFECTIVE_DATE,
-  LEGAL_OPERATOR,
+  LEGAL_OPERATOR_LABEL,
   LEGAL_VERSION,
   readLegalDoc,
   type LegalDocKey,
 } from "@/lib/legal";
+
+const COPY = {
+  "zh-cn": {
+    breadcrumb: "面包屑",
+    home: "首页",
+    version: "版本 {version}",
+    effective: "生效 {date}",
+    contactTest: "测试配置：联系邮箱",
+    contactTestSuffix: "为测试邮箱，{note}。",
+    contents: "文档目录 / CONTENTS",
+    contentsAria: "文档目录",
+    footer:
+      "本文档为站内公开版本。若与适用法律或正式签署文件冲突，以适用法律为准；涉及具体权利与义务时，请通过上方邮箱联系我们。",
+  },
+  "zh-tw": {
+    breadcrumb: "麵包屑",
+    home: "首頁",
+    version: "版本 {version}",
+    effective: "生效 {date}",
+    contactTest: "測試設定：聯絡信箱",
+    contactTestSuffix: "為測試信箱，{note}。",
+    contents: "文件目錄 / CONTENTS",
+    contentsAria: "文件目錄",
+    footer:
+      "本文件為站內公開版本。若與適用法律或正式簽署文件衝突，以適用法律為準；涉及具體權利與義務時，請透過上方信箱聯絡我們。",
+  },
+  en: {
+    breadcrumb: "Breadcrumb",
+    home: "Home",
+    version: "Version {version}",
+    effective: "Effective {date}",
+    contactTest: "Test configuration: contact email",
+    contactTestSuffix: "is a test address, {note}.",
+    contents: "CONTENTS",
+    contentsAria: "Document contents",
+    footer:
+      "This document is the public on-site version. If it conflicts with applicable law or a formally signed document, applicable law prevails; for specific rights and obligations, contact us at the email above.",
+  },
+} as const;
+
+function format(template: string, values: Record<string, string | number>) {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) =>
+    String(values[key] ?? ""),
+  );
+}
 
 type Block =
   | { type: "heading"; level: 2 | 3 | 4; text: string; id: string }
@@ -280,7 +326,7 @@ function BlockView({ block }: { block: Block }) {
   );
 }
 
-export function LegalPage({
+export async function LegalPage({
   docKey,
   title,
   kicker,
@@ -291,7 +337,9 @@ export function LegalPage({
   kicker: string;
   description: string;
 }) {
-  const blocks = parseMarkdown(readLegalDoc(docKey));
+  const locale = await getLocale();
+  const copy = COPY[locale];
+  const blocks = parseMarkdown(readLegalDoc(docKey, locale));
   const sections = blocks.filter(
     (block): block is Extract<Block, { type: "heading" }> =>
       block.type === "heading" && block.level === 2,
@@ -303,15 +351,15 @@ export function LegalPage({
       <main id="main" className="flex-1">
         <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
           <nav
-            aria-label="面包屑"
+            aria-label={copy.breadcrumb}
             className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold tracking-[0.12em] text-ink-muted"
           >
-            <Link
+            <LocaleLink
               href="/"
               className="inline-flex min-h-11 items-center px-1 hover:text-brick"
             >
-              首页
-            </Link>
+              {copy.home}
+            </LocaleLink>
             <span aria-hidden="true">/</span>
             <span className="text-ink">{title}</span>
           </nav>
@@ -326,34 +374,37 @@ export function LegalPage({
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
               <span className="inline-flex min-h-11 items-center border-2 border-ink bg-card px-3 font-mono text-[10px] font-bold tracking-[0.1em]">
-                版本 {LEGAL_VERSION}
+                {format(copy.version, { version: LEGAL_VERSION })}
               </span>
               <span className="inline-flex min-h-11 items-center border-2 border-ink bg-card px-3 font-mono text-[10px] font-bold tracking-[0.1em]">
-                生效 {LEGAL_EFFECTIVE_DATE}
+                {format(copy.effective, { date: LEGAL_EFFECTIVE_DATE })}
               </span>
               <span className="inline-flex min-h-11 items-center border-2 border-ink bg-card px-3 font-mono text-[10px] font-bold tracking-[0.1em]">
-                {LEGAL_OPERATOR}
+                {LEGAL_OPERATOR_LABEL[locale]}
               </span>
             </div>
             <p className="notice notice-muted mt-5">
-              测试配置：联系邮箱{" "}
+              {copy.contactTest}{" "}
               <a
                 href={`mailto:${LEGAL_CONTACT_EMAIL}`}
                 className="font-bold text-brick underline decoration-2 underline-offset-4"
               >
                 {LEGAL_CONTACT_EMAIL}
               </a>{" "}
-              为测试邮箱，{LEGAL_CONTACT_NOTE}。
+              {copy.contactTestSuffix.replace(
+                "{note}",
+                LEGAL_CONTACT_NOTE[locale],
+              )}
             </p>
           </header>
 
           <div className="mt-8 grid gap-8 lg:grid-cols-[210px_minmax(0,1fr)] lg:items-start">
             <nav
-              aria-label="文档目录"
+              aria-label={copy.contentsAria}
               className="hidden border-2 border-ink bg-card p-4 shadow-hard-sm lg:sticky lg:top-24 lg:block"
             >
               <p className="font-mono text-[10px] font-bold tracking-[0.18em] text-ink-muted">
-                文档目录 / CONTENTS
+                {copy.contents}
               </p>
               <ol className="mt-3 space-y-0.5">
                 {sections.map((section, index) => (
@@ -380,8 +431,7 @@ export function LegalPage({
               </div>
 
               <div className="mt-10 border-t-2 border-dashed border-ink/30 pt-4 text-xs leading-6 text-ink-muted">
-                本文档为站内公开版本。若与适用法律或正式签署文件冲突，以适用法律为准；
-                涉及具体权利与义务时，请通过上方邮箱联系我们。
+                {copy.footer}
               </div>
             </article>
           </div>

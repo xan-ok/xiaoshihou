@@ -1,8 +1,15 @@
-import Link from "next/link";
+import { LocaleLink } from "@/components/locale-link";
 import { DECADES } from "@/lib/categories";
+import { getLocale } from "@/lib/i18n/server";
 import { buildHref, type QueryRecord } from "@/lib/url";
 
-export function YearFilter({
+const COPY = {
+  "zh-cn": { label: "按年代筛选", all: "全部年代" },
+  "zh-tw": { label: "依年代篩選", all: "全部年代" },
+  en: { label: "Filter by decade", all: "All decades" },
+} as const;
+
+export async function YearFilter({
   basePath,
   query,
   selected,
@@ -11,23 +18,26 @@ export function YearFilter({
   query: QueryRecord;
   selected?: number;
 }) {
+  const locale = await getLocale();
+  const copy = COPY[locale];
+
   return (
     <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
       <div
         className="flex w-max min-w-full items-center gap-2"
-        aria-label="按年代筛选"
+        aria-label={copy.label}
       >
-        <Link
+        <LocaleLink
           href={buildHref(basePath, query, { decade: undefined, page: undefined })}
           aria-current={!selected ? "true" : undefined}
           className={`chip shrink-0 ${!selected ? "chip-active" : ""}`}
         >
-          全部年代
-        </Link>
+          {copy.all}
+        </LocaleLink>
         {DECADES.map((decade) => {
           const active = selected === decade;
           return (
-            <Link
+            <LocaleLink
               key={decade}
               href={buildHref(basePath, query, {
                 decade: String(decade),
@@ -37,7 +47,7 @@ export function YearFilter({
               className={`chip shrink-0 font-mono ${active ? "chip-active" : ""}`}
             >
               {decade}s
-            </Link>
+            </LocaleLink>
           );
         })}
       </div>

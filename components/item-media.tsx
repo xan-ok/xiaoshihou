@@ -1,7 +1,65 @@
 "use client";
 
 import Image from "next/image";
+import { useCopy } from "@/lib/i18n/client";
 import { useEffect, useRef, useState } from "react";
+
+const COPY = {
+  "zh-cn": {
+    coverAlt: "{title} 主图",
+    extraAlt: "{title} 附属图 {index}",
+    viewCover: "查看主图大图",
+    cover: "主图 / COVER",
+    ai: "AI 生成示意图",
+    click: "点击看大图",
+    more: "更多图片",
+    count: "{count} 张 · 点击查看大图",
+    viewExtra: "查看附属图 {index} 大图",
+    dialog: "图片查看",
+    close: "关闭 ×",
+    prev: "上一张",
+    next: "下一张",
+    help: "← → 切换 · Esc 关闭 · 手机左右滑动",
+  },
+  "zh-tw": {
+    coverAlt: "{title} 主圖",
+    extraAlt: "{title} 附屬圖 {index}",
+    viewCover: "查看主圖大圖",
+    cover: "主圖 / COVER",
+    ai: "AI 生成示意圖",
+    click: "點擊看大圖",
+    more: "更多圖片",
+    count: "{count} 張 · 點擊查看大圖",
+    viewExtra: "查看附屬圖 {index} 大圖",
+    dialog: "圖片檢視",
+    close: "關閉 ×",
+    prev: "上一張",
+    next: "下一張",
+    help: "← → 切換 · Esc 關閉 · 手機左右滑動",
+  },
+  en: {
+    coverAlt: "{title} cover image",
+    extraAlt: "{title} additional image {index}",
+    viewCover: "View cover image",
+    cover: "COVER",
+    ai: "AI-generated illustration",
+    click: "Click to enlarge",
+    more: "More images",
+    count: "{count} images · Click to enlarge",
+    viewExtra: "View additional image {index}",
+    dialog: "Image viewer",
+    close: "Close ×",
+    prev: "Previous",
+    next: "Next",
+    help: "← → to switch · Esc to close · swipe on mobile",
+  },
+} as const;
+
+function format(template: string, values: Record<string, string | number>) {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) =>
+    String(values[key] ?? ""),
+  );
+}
 
 type MediaImage = {
   id: string;
@@ -25,6 +83,7 @@ export function ItemMedia({
   yearLabel: string;
   children: React.ReactNode;
 }) {
+  const copy = useCopy(COPY);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
@@ -32,11 +91,17 @@ export function ItemMedia({
 
   const media = [
     ...(coverUrl
-      ? [{ id: "cover", url: coverUrl, alt: `${title} 主图` }]
+      ? [
+          {
+            id: "cover",
+            url: coverUrl,
+            alt: format(copy.coverAlt, { title }),
+          },
+        ]
       : []),
     ...images.map((image, index) => ({
       ...image,
-      alt: `${title} 附属图 ${index + 1}`,
+      alt: format(copy.extraAlt, { title, index: index + 1 }),
     })),
   ];
 
@@ -107,7 +172,7 @@ export function ItemMedia({
               event.preventDefault();
               if (media.length > 0) setViewerIndex(0);
             }}
-            aria-label="查看主图大图"
+            aria-label={copy.viewCover}
             className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden"
           >
             {coverUrl ? (
@@ -132,16 +197,16 @@ export function ItemMedia({
             {yearLabel}
           </span>
           <span className="pointer-events-none absolute left-3 top-3 border-2 border-ink bg-card px-2 py-0.5 font-mono text-[10px] font-bold tracking-[0.14em]">
-            主图 / COVER
+            {copy.cover}
           </span>
           {coverIsAiGenerated ? (
             <span className="pointer-events-none absolute right-3 top-3 border-2 border-ink bg-mustard px-2 py-1 font-mono text-[10px] font-black tracking-[0.1em] text-ink">
-              AI 生成示意图
+              {copy.ai}
             </span>
           ) : null}
           {media.length > 0 ? (
             <span className="pointer-events-none absolute bottom-2 left-3 bg-ink/80 px-2 py-1 font-mono text-[10px] font-bold text-paper">
-              点击看大图
+              {copy.click}
             </span>
           ) : null}
         </div>
@@ -156,10 +221,10 @@ export function ItemMedia({
               id="gallery-title"
               className="font-serif text-2xl font-black text-ink sm:text-3xl"
             >
-              更多图片
+              {copy.more}
             </h2>
             <span className="font-mono text-[10px] font-bold tracking-[0.16em] text-ink-muted">
-              {images.length} 张 · 点击查看大图
+              {format(copy.count, { count: images.length })}
             </span>
           </div>
           <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -168,13 +233,13 @@ export function ItemMedia({
                 <button
                   type="button"
                   onClick={() => setViewerIndex(index + galleryOffset)}
-                  aria-label={`查看附属图 ${index + 1} 大图`}
+                  aria-label={format(copy.viewExtra, { index: index + 1 })}
                   className="relative block aspect-square w-full overflow-hidden border-2 border-ink bg-card shadow-hard-sm"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={image.url}
-                    alt={`${title} 附属图 ${index + 1}`}
+                    alt={format(copy.extraAlt, { title, index: index + 1 })}
                     loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
                   />
@@ -190,7 +255,7 @@ export function ItemMedia({
           className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/95 p-3 sm:p-6"
           role="dialog"
           aria-modal="true"
-          aria-label="图片查看"
+          aria-label={copy.dialog}
           onMouseDown={() => setViewerIndex(null)}
         >
           <div
@@ -204,7 +269,7 @@ export function ItemMedia({
                 {viewerIndex! + 1} / {media.length}
                 {coverIsAiGenerated && viewerIndex === 0 ? (
                   <span className="border border-mustard px-1.5 py-0.5 text-[10px] font-black tracking-[0.08em] text-mustard">
-                    AI 生成示意图
+                    {copy.ai}
                   </span>
                 ) : null}
               </span>
@@ -214,7 +279,7 @@ export function ItemMedia({
                 onClick={() => setViewerIndex(null)}
                 className="inline-flex min-h-11 items-center border-2 border-paper/50 px-3 text-sm font-bold text-paper transition-colors hover:border-mustard hover:text-mustard"
               >
-                关闭 ×
+                {copy.close}
               </button>
             </div>
 
@@ -223,7 +288,7 @@ export function ItemMedia({
                 <button
                   type="button"
                   onClick={() => step(-1)}
-                  aria-label="上一张"
+                  aria-label={copy.prev}
                   className="absolute left-2 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center border-2 border-ink bg-card text-xl font-black text-ink shadow-hard-sm transition-colors hover:bg-mustard"
                 >
                   ←
@@ -241,7 +306,7 @@ export function ItemMedia({
                 <button
                   type="button"
                   onClick={() => step(1)}
-                  aria-label="下一张"
+                  aria-label={copy.next}
                   className="absolute right-2 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center border-2 border-ink bg-card text-xl font-black text-ink shadow-hard-sm transition-colors hover:bg-mustard"
                 >
                   →
@@ -250,7 +315,7 @@ export function ItemMedia({
             </div>
 
             <p className="border-2 border-t-0 border-paper/30 bg-ink px-3 py-2 text-center font-mono text-[10px] tracking-[0.1em] text-paper/70">
-              ← → 切换 · Esc 关闭 · 手机左右滑动
+              {copy.help}
             </p>
           </div>
         </div>

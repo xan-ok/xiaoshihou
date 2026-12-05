@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import type { Metadata } from "next";
+import { LocaleLink } from "@/components/locale-link";
 import { EmptyState } from "@/components/empty-state";
 import { ItemCard } from "@/components/item-card";
 import { Pagination } from "@/components/pagination";
@@ -9,19 +9,75 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { YearFilter } from "@/components/year-filter";
 import {
+  categoryChar,
+  categoryDescription,
+  categoryLabel,
   CATEGORY_MAP,
   isCategoryKey,
   parseDecade,
   type CategoryKey,
 } from "@/lib/categories";
+import { getLocale } from "@/lib/i18n/server";
 import { listItems } from "@/lib/items";
-import { parseRegion, REGION_LIST } from "@/lib/regions";
+import { parseRegion, REGION_LIST, regionLabel } from "@/lib/regions";
 import { buildHref } from "@/lib/url";
 
 type PageProps = {
   params: Promise<{ category: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+const COPY = {
+  "zh-cn": {
+    meta: "{label} · 小时候",
+    breadcrumb: "面包屑",
+    home: "首页",
+    count: "{description}。共 {count} 条已收录内容。",
+    regionFilter: "按地区筛选 / REGION",
+    clear: "清除筛选",
+    regionAria: "按地区筛选",
+    allRegions: "全部地区",
+    decadeFilter: "按年代筛选 / DECADE",
+    emptyTitle: "这个筛选下还没有条目",
+    emptyBody: "换一个年代，或者回到全部年代看看。档案还在继续补。",
+    emptyAction: "查看全部年代",
+  },
+  "zh-tw": {
+    meta: "{label} · 小時候",
+    breadcrumb: "麵包屑",
+    home: "首頁",
+    count: "{description}。共 {count} 條已收錄內容。",
+    regionFilter: "依地區篩選 / REGION",
+    clear: "清除篩選",
+    regionAria: "依地區篩選",
+    allRegions: "全部地區",
+    decadeFilter: "依年代篩選 / DECADE",
+    emptyTitle: "這個篩選下還沒有條目",
+    emptyBody: "換一個年代，或者回到全部年代看看。檔案還在繼續補。",
+    emptyAction: "查看全部年代",
+  },
+  en: {
+    meta: "{label} · Childhood",
+    breadcrumb: "Breadcrumb",
+    home: "Home",
+    count: "{description}. {count} entries archived.",
+    regionFilter: "FILTER BY REGION",
+    clear: "Clear filters",
+    regionAria: "Filter by region",
+    allRegions: "All regions",
+    decadeFilter: "FILTER BY DECADE",
+    emptyTitle: "No entries under this filter",
+    emptyBody:
+      "Try another decade, or return to all decades. The archive keeps growing.",
+    emptyAction: "View all decades",
+  },
+} as const;
+
+function format(template: string, values: Record<string, string | number>) {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) =>
+    String(values[key] ?? ""),
+  );
+}
 
 function readParam(
   value: string | string[] | undefined,
@@ -34,11 +90,13 @@ export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { category } = await params;
+  const locale = await getLocale();
   if (!isCategoryKey(category)) return {};
-  const meta = CATEGORY_MAP[category];
   return {
-    title: `${meta.label} · 小时候`,
-    description: meta.description,
+    title: format(COPY[locale].meta, {
+      label: categoryLabel(category, locale),
+    }),
+    description: categoryDescription(category, locale),
   };
 }
 
@@ -49,6 +107,8 @@ export default async function CategoryPage({
   const { category } = await params;
   if (!isCategoryKey(category)) notFound();
 
+  const locale = await getLocale();
+  const copy = COPY[locale];
   const search = await searchParams;
   const region = parseRegion(readParam(search.region));
   const decade = parseDecade(readParam(search.decade));
@@ -63,13 +123,14 @@ export default async function CategoryPage({
     decade,
     page,
     pageSize: 12,
+    locale,
   });
 
   const query = {
     region,
     decade: decade ? String(decade) : undefined,
   };
-  const basePath = `/category/${category}`;
+  const basePath = `/${locale}/category/${category}`;
 
   return (
     <>
@@ -82,36 +143,39 @@ export default async function CategoryPage({
             aria-hidden="true"
             className="pointer-events-none absolute -right-4 -top-8 select-none font-serif text-[10rem] font-black leading-none text-ink/[0.06] sm:text-[14rem]"
           >
-            {meta.char}
+            {categoryChar(category, locale)}
           </span>
           <div className="relative mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
             <nav
-              aria-label="面包屑"
+              aria-label={copy.breadcrumb}
               className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold tracking-[0.12em] text-ink-muted"
             >
-              <Link
+              <LocaleLink
                 href="/"
                 className="inline-flex min-h-11 min-w-11 items-center justify-center px-1 hover:text-brick"
               >
-                首页
-              </Link>
+                {copy.home}
+              </LocaleLink>
               <span aria-hidden="true">/</span>
-              <span className="text-ink">{meta.label}</span>
+              <span className="text-ink">{categoryLabel(category, locale)}</span>
             </nav>
 
             <div className="mt-3 flex flex-wrap items-end justify-between gap-5">
               <div>
                 <span className={`stamp ${meta.tone}`}>CATEGORY</span>
                 <h1 className="mt-3 font-serif text-5xl font-black leading-none text-ink sm:text-6xl">
-                  {meta.label}
+                  {categoryLabel(category, locale)}
                 </h1>
                 <p className="mt-3 max-w-2xl text-base leading-7 text-ink-muted">
-                  {meta.description}。共 {result.pagination.total} 条已收录内容。
+                  {format(copy.count, {
+                    description: categoryDescription(category, locale),
+                    count: result.pagination.total,
+                  })}
                 </p>
               </div>
               <div className="hidden h-24 w-24 rotate-3 items-center justify-center border-[3px] border-ink bg-card shadow-hard sm:flex">
                 <span className="font-serif text-5xl font-black text-ink">
-                  {meta.char}
+                  {categoryChar(category, locale)}
                 </span>
               </div>
             </div>
@@ -121,24 +185,24 @@ export default async function CategoryPage({
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-mono text-[11px] font-bold tracking-[0.2em] text-ink-muted">
-              按地区筛选 / REGION
+              {copy.regionFilter}
             </h2>
             {region || decade ? (
-              <Link
+              <LocaleLink
                 href={basePath}
                 className="inline-flex min-h-11 items-center font-mono text-[11px] font-bold text-brick underline decoration-2 underline-offset-4"
               >
-                清除筛选
-              </Link>
+                {copy.clear}
+              </LocaleLink>
             ) : null}
           </div>
 
           <div className="mt-3 -mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
             <div
               className="flex w-max min-w-full items-center gap-2"
-              aria-label="按地区筛选"
+              aria-label={copy.regionAria}
             >
-              <Link
+              <LocaleLink
                 href={buildHref(basePath, query, {
                   region: undefined,
                   page: undefined,
@@ -146,10 +210,10 @@ export default async function CategoryPage({
                 aria-current={!region ? "true" : undefined}
                 className={`chip shrink-0 ${!region ? "chip-active" : ""}`}
               >
-                全部地区
-              </Link>
+                {copy.allRegions}
+              </LocaleLink>
               {REGION_LIST.map((item) => (
-                <Link
+                <LocaleLink
                   key={item.key}
                   href={buildHref(basePath, query, {
                     region: item.key,
@@ -160,15 +224,15 @@ export default async function CategoryPage({
                     region === item.key ? "chip-active" : ""
                   }`}
                 >
-                  {item.label}
-                </Link>
+                  {regionLabel(item.key, locale)}
+                </LocaleLink>
               ))}
             </div>
           </div>
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-mono text-[11px] font-bold tracking-[0.2em] text-ink-muted">
-              按年代筛选 / DECADE
+              {copy.decadeFilter}
             </h2>
           </div>
 
@@ -193,10 +257,10 @@ export default async function CategoryPage({
               </div>
             ) : (
               <EmptyState
-                title="这个筛选下还没有条目"
-                description="换一个年代，或者回到全部年代看看。档案还在继续补。"
+                title={copy.emptyTitle}
+                description={copy.emptyBody}
                 actionHref={`/category/${category}`}
-                actionLabel="查看全部年代"
+                actionLabel={copy.emptyAction}
                 tone="search"
               />
             )}
@@ -205,7 +269,7 @@ export default async function CategoryPage({
           <Pagination
             page={result.pagination.page}
             totalPages={result.pagination.totalPages}
-            basePath={`/category/${category}`}
+            basePath={basePath}
             query={query}
           />
         </div>

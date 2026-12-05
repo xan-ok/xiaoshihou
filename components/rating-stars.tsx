@@ -1,9 +1,67 @@
 "use client";
 
-import Link from "next/link";
+import { LocaleLink } from "@/components/locale-link";
+import { useCopy } from "@/lib/i18n/client";
 import { useState } from "react";
 
 const SCORES = Array.from({ length: 10 }, (_, index) => index + 1);
+
+const COPY = {
+  "zh-cn": {
+    title: "怀旧指数",
+    count: "{count} 人评分",
+    averageAria: "综合评分 {average} 星",
+    noAverage: "暂无综合评分",
+    starsNote: "共 10 星 · 默认 1 星",
+    yourScore: "你的评分：{score} 星，可点星修改",
+    prompt: "点星提交评分，默认 1 星",
+    groupAria: "选择怀旧指数星级",
+    rateAria: "评 {score} 星",
+    submitting: "提交中…",
+    recorded: "怀旧指数已记录",
+    failed: "评分失败，请稍后再试",
+    login: "登录",
+    loginSuffix: " 后可以给这条记忆打星。",
+  },
+  "zh-tw": {
+    title: "懷舊指數",
+    count: "{count} 人評分",
+    averageAria: "綜合評分 {average} 星",
+    noAverage: "暫無綜合評分",
+    starsNote: "共 10 星 · 預設 1 星",
+    yourScore: "你的評分：{score} 星，可點星修改",
+    prompt: "點星提交評分，預設 1 星",
+    groupAria: "選擇懷舊指數星級",
+    rateAria: "評 {score} 星",
+    submitting: "提交中…",
+    recorded: "懷舊指數已記錄",
+    failed: "評分失敗，請稍後再試",
+    login: "登入",
+    loginSuffix: " 後可以給這條記憶打星。",
+  },
+  en: {
+    title: "Nostalgia Index",
+    count: "{count} ratings",
+    averageAria: "Average rating {average} stars",
+    noAverage: "No average rating yet",
+    starsNote: "10 stars total · 1 star minimum",
+    yourScore: "Your rating: {score} stars. Click to change.",
+    prompt: "Click a star to rate. Minimum is 1 star.",
+    groupAria: "Choose a nostalgia rating",
+    rateAria: "Rate {score} stars",
+    submitting: "Submitting…",
+    recorded: "Nostalgia index recorded",
+    failed: "Rating failed. Please try again.",
+    login: "Log in",
+    loginSuffix: " to rate this memory.",
+  },
+} as const;
+
+function format(template: string, values: Record<string, string | number>) {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) =>
+    String(values[key] ?? ""),
+  );
+}
 
 export function RatingStars({
   itemId,
@@ -20,6 +78,7 @@ export function RatingStars({
   isLoggedIn: boolean;
   loginHref: string;
 }) {
+  const copy = useCopy(COPY);
   const [average, setAverage] = useState(initialAverage);
   const [count, setCount] = useState(initialCount);
   const [userScore, setUserScore] = useState<number | null>(initialUserScore);
@@ -47,16 +106,16 @@ export function RatingStars({
       const payload = await response.json();
 
       if (!response.ok) {
-        throw new Error(payload?.error?.message ?? "评分失败");
+        throw new Error(copy.failed);
       }
 
       setAverage(Number(payload.data.average));
       setCount(Number(payload.data.count));
       setUserScore(Number(payload.data.userScore));
-      setMessage("怀旧指数已记录");
+      setMessage(copy.recorded);
     } catch (submitError) {
       setError(
-        submitError instanceof Error ? submitError.message : "评分失败，请稍后再试",
+        submitError instanceof Error ? submitError.message : copy.failed,
       );
     } finally {
       setPending(false);
@@ -75,7 +134,7 @@ export function RatingStars({
             id="rating-title"
             className="mt-1 font-serif text-xl font-black text-ink"
           >
-            怀旧指数
+            {copy.title}
           </h2>
         </div>
         <div className="text-right">
@@ -86,7 +145,7 @@ export function RatingStars({
             </span>
           </p>
           <p className="mt-1 font-mono text-[10px] text-ink-muted">
-            {count} 人评分
+            {format(copy.count, { count })}
           </p>
         </div>
       </div>
@@ -95,7 +154,9 @@ export function RatingStars({
         <span
           className="flex gap-0.5 text-lg leading-none"
           aria-label={
-            count > 0 ? `综合评分 ${average.toFixed(1)} 星` : "暂无综合评分"
+            count > 0
+              ? format(copy.averageAria, { average: average.toFixed(1) })
+              : copy.noAverage
           }
           role="img"
         >
@@ -110,7 +171,7 @@ export function RatingStars({
           ))}
         </span>
         <span className="font-mono text-[10px] tracking-[0.08em] text-ink-muted">
-          共 10 星 · 默认 1 星
+          {copy.starsNote}
         </span>
       </div>
 
@@ -118,13 +179,13 @@ export function RatingStars({
         <div className="mt-4 border-t-2 border-dashed border-ink/25 pt-4">
           <p className="mb-2 text-xs font-bold text-ink-muted">
             {userScore
-              ? `你的评分：${userScore} 星，可点星修改`
-              : "点星提交评分，默认 1 星"}
+              ? format(copy.yourScore, { score: userScore })
+              : copy.prompt}
           </p>
           <div
             className="grid grid-cols-5 gap-1 sm:grid-cols-10"
             role="group"
-            aria-label="选择怀旧指数星级"
+            aria-label={copy.groupAria}
           >
             {SCORES.map((score) => {
               const filled = score <= preview;
@@ -138,7 +199,7 @@ export function RatingStars({
                   onFocus={() => setHover(score)}
                   onBlur={() => setHover(null)}
                   disabled={pending}
-                  aria-label={`评 ${score} 星`}
+                  aria-label={format(copy.rateAria, { score })}
                   aria-pressed={userScore === score}
                   className={`inline-flex min-h-11 min-w-11 items-center justify-center border-2 border-ink text-xl transition-colors disabled:cursor-wait disabled:opacity-60 ${
                     filled
@@ -153,7 +214,7 @@ export function RatingStars({
           </div>
           <p aria-live="polite" className="mt-2 min-h-5 text-xs">
             {pending ? (
-              <span className="text-ink-muted">提交中…</span>
+              <span className="text-ink-muted">{copy.submitting}</span>
             ) : error ? (
               <span className="font-bold text-brick">{error}</span>
             ) : message ? (
@@ -163,13 +224,13 @@ export function RatingStars({
         </div>
       ) : (
         <p className="mt-4 border-t-2 border-dashed border-ink/25 pt-4 text-sm text-ink-muted">
-          <Link
+          <LocaleLink
             href={loginHref}
             className="font-bold text-brick underline decoration-2 underline-offset-4"
           >
-            登录
-          </Link>{" "}
-          后可以给这条记忆打星。
+            {copy.login}
+          </LocaleLink>
+          {copy.loginSuffix}
         </p>
       )}
     </section>
