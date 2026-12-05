@@ -13,6 +13,12 @@ const STATUS_LABELS: Record<string, string> = {
   offline: "已下线",
 };
 
+function statusTone(status: string) {
+  if (status === "published") return "bg-moss text-paper";
+  if (status === "offline") return "bg-brick text-paper";
+  return "bg-paper-deep text-ink-muted";
+}
+
 export default async function AdminItemsPage({
   searchParams,
 }: {
@@ -45,9 +51,12 @@ export default async function AdminItemsPage({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-serif text-2xl text-ink">条目管理</h2>
+          <p className="eyebrow text-brick">ITEMS / 条目</p>
+          <h2 className="mt-2 font-serif text-3xl font-black text-ink">
+            条目管理
+          </h2>
           <p className="mt-1 text-sm text-ink-muted">
             编辑内容、上下架或合并重复条目。
           </p>
@@ -57,57 +66,60 @@ export default async function AdminItemsPage({
             ["全部", "/admin/items"],
             ["已上架", "/admin/items?status=published"],
             ["已下线", "/admin/items?status=offline"],
-          ].map(([label, href]) => (
-            <Link
-              key={href}
-              href={href}
-              className={`inline-flex min-h-10 items-center rounded-full border px-4 ${
-                (statusFilter ?? "") === (href.split("=")[1] ?? "")
-                  ? "border-brick bg-brick text-white"
-                  : "border-line bg-card text-ink-muted hover:text-brick"
-              }`}
-            >
-              {label}
-            </Link>
-          ))}
+          ].map(([label, href]) => {
+            const active =
+              (statusFilter ?? "") === (href.split("=")[1] ?? "");
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? "true" : undefined}
+                className={`chip ${active ? "chip-active" : ""}`}
+              >
+                {label}
+              </Link>
+            );
+          })}
         </div>
       </div>
 
       {params.updated ? (
-        <p className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
-          条目状态已更新。
-        </p>
+        <p className="notice notice-success">条目状态已更新。</p>
       ) : null}
 
       <div className="space-y-3 sm:hidden">
         {rows.map((item) => (
           <article
             key={item.id}
-            className="rounded-xl border border-line bg-card p-4"
+            className="border-2 border-ink bg-card p-4 shadow-hard-sm"
           >
             <div className="flex items-baseline justify-between gap-2">
               <Link
                 href={`/admin/items/${item.id}`}
-                className="font-medium text-ink hover:text-brick"
+                className="font-bold text-ink hover:text-brick"
               >
                 {item.title}
               </Link>
-              <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-xs text-ink-muted">
+              <span
+                className={`shrink-0 border-2 border-ink px-2 py-0.5 text-[10px] font-bold ${statusTone(
+                  item.status,
+                )}`}
+              >
                 {STATUS_LABELS[item.status] ?? item.status}
               </span>
             </div>
-            <p className="mt-1 text-xs text-ink-muted">
+            <p className="mt-1 font-mono text-[10px] text-ink-muted">
               {CATEGORY_MAP[item.category].label} · {item.yearStart}–
               {item.yearEnd} · {item.viewCount} 浏览 / {item.commentCount} 评论
             </p>
-            <p className="mt-0.5 text-xs text-ink-muted">
+            <p className="mt-0.5 font-mono text-[10px] text-ink-muted">
               {item.creator ?? "未知"}
               {item.mergedIntoId ? " · 已合并" : ""}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Link
                 href={`/admin/items/${item.id}`}
-                className="inline-flex min-h-9 items-center rounded-md border border-line px-3 text-xs text-ink-muted hover:text-brick"
+                className="inline-flex min-h-11 items-center border-2 border-ink px-3 text-xs font-bold text-ink-muted hover:bg-mustard hover:text-ink"
               >
                 编辑
               </Link>
@@ -122,7 +134,7 @@ export default async function AdminItemsPage({
                   />
                   <button
                     type="submit"
-                    className="inline-flex min-h-9 items-center rounded-md border border-line px-3 text-xs text-ink-muted hover:text-brick"
+                    className="inline-flex min-h-11 items-center border-2 border-ink px-3 text-xs font-bold text-ink-muted hover:bg-mustard hover:text-ink"
                   >
                     {item.status === "published" ? "下线" : "上架"}
                   </button>
@@ -132,57 +144,61 @@ export default async function AdminItemsPage({
           </article>
         ))}
         {rows.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-line bg-card/60 p-6 text-center text-sm text-ink-muted">
+          <p className="border-2 border-dashed border-ink bg-card/60 p-6 text-center text-sm text-ink-muted">
             当前筛选下没有条目。
           </p>
         ) : null}
       </div>
 
-      <div className="hidden overflow-x-auto rounded-xl border border-line bg-card sm:block">
-        <table className="w-full min-w-[760px] text-left text-sm">
-          <thead className="border-b border-line bg-paper/70 text-xs text-ink-muted">
+      <div className="hidden overflow-x-auto border-[2.5px] border-ink bg-card shadow-hard-sm sm:block">
+        <table className="table-ink min-w-[760px]">
+          <thead>
             <tr>
-              <th className="px-4 py-3 font-medium">条目</th>
-              <th className="px-4 py-3 font-medium">分类 / 年代</th>
-              <th className="px-4 py-3 font-medium">状态</th>
-              <th className="px-4 py-3 font-medium">浏览 / 评论</th>
-              <th className="px-4 py-3 font-medium">操作</th>
+              <th>条目</th>
+              <th>分类 / 年代</th>
+              <th>状态</th>
+              <th>浏览 / 评论</th>
+              <th>操作</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody>
             {rows.map((item) => (
-              <tr key={item.id} className="align-top">
-                <td className="px-4 py-3">
+              <tr key={item.id}>
+                <td>
                   <Link
                     href={`/admin/items/${item.id}`}
-                    className="font-medium text-ink hover:text-brick"
+                    className="font-bold text-ink hover:text-brick"
                   >
                     {item.title}
                   </Link>
-                  <p className="mt-0.5 text-xs text-ink-muted">
+                  <p className="mt-0.5 font-mono text-[10px] text-ink-muted">
                     {item.creator ?? "未知"} · {item.id.slice(0, 8)}
                     {item.mergedIntoId ? " · 已合并" : ""}
                   </p>
                 </td>
-                <td className="px-4 py-3 text-ink-muted">
+                <td className="text-ink-muted">
                   {CATEGORY_MAP[item.category].label}
-                  <p className="text-xs">
+                  <p className="font-mono text-[10px]">
                     {item.yearStart}–{item.yearEnd}
                   </p>
                 </td>
-                <td className="px-4 py-3">
-                  <span className="rounded-full border border-line px-2 py-0.5 text-xs text-ink-muted">
+                <td>
+                  <span
+                    className={`inline-flex border-2 border-ink px-2 py-0.5 text-[10px] font-bold ${statusTone(
+                      item.status,
+                    )}`}
+                  >
                     {STATUS_LABELS[item.status] ?? item.status}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-ink-muted">
+                <td className="font-mono text-ink-muted">
                   {item.viewCount} / {item.commentCount}
                 </td>
-                <td className="px-4 py-3">
+                <td>
                   <div className="flex flex-wrap items-center gap-2">
                     <Link
                       href={`/admin/items/${item.id}`}
-                      className="inline-flex min-h-9 items-center rounded-md border border-line px-3 text-xs text-ink-muted hover:border-brick/40 hover:text-brick"
+                      className="inline-flex min-h-11 items-center border-2 border-ink px-3 text-xs font-bold text-ink-muted hover:bg-mustard hover:text-ink"
                     >
                       编辑
                     </Link>
@@ -199,7 +215,7 @@ export default async function AdminItemsPage({
                         />
                         <button
                           type="submit"
-                          className="inline-flex min-h-9 items-center rounded-md border border-line px-3 text-xs text-ink-muted hover:border-brick/40 hover:text-brick"
+                          className="inline-flex min-h-11 items-center border-2 border-ink px-3 text-xs font-bold text-ink-muted hover:bg-mustard hover:text-ink"
                         >
                           {item.status === "published" ? "下线" : "上架"}
                         </button>
@@ -207,7 +223,7 @@ export default async function AdminItemsPage({
                     ) : null}
                     <Link
                       href={`/item/${item.id}`}
-                      className="inline-flex min-h-9 items-center px-1 text-xs text-ink-muted hover:text-brick"
+                      className="inline-flex min-h-11 items-center px-1 text-xs font-bold text-ink-muted hover:text-brick"
                     >
                       查看
                     </Link>

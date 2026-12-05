@@ -12,6 +12,12 @@ const STATUS_LABELS: Record<string, string> = {
   deleted: "已删除",
 };
 
+function statusTone(status: string) {
+  if (status === "visible") return "bg-moss text-paper";
+  if (status === "hidden") return "bg-mustard text-ink";
+  return "bg-paper-deep text-ink-muted";
+}
+
 function formatDate(date: Date) {
   return new Intl.DateTimeFormat("zh-CN", {
     dateStyle: "short",
@@ -67,9 +73,12 @@ export default async function AdminCommentsPage({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-serif text-2xl text-ink">评论管理</h2>
+          <p className="eyebrow text-brick">COMMENTS / 评论</p>
+          <h2 className="mt-2 font-serif text-3xl font-black text-ink">
+            评论管理
+          </h2>
           <p className="mt-1 text-sm text-ink-muted">
             隐藏会保留图片；删除会同步清除评论图片文件，且不可恢复。
           </p>
@@ -80,50 +89,53 @@ export default async function AdminCommentsPage({
             ["可见", "/admin/comments?status=visible"],
             ["隐藏", "/admin/comments?status=hidden"],
             ["删除", "/admin/comments?status=deleted"],
-          ].map(([label, href]) => (
-            <Link
-              key={href}
-              href={href}
-              className={`inline-flex min-h-10 items-center rounded-full border px-4 ${
-                (statusFilter ?? "") === (href.split("=")[1] ?? "")
-                  ? "border-brick bg-brick text-white"
-                  : "border-line bg-card text-ink-muted hover:text-brick"
-              }`}
-            >
-              {label}
-            </Link>
-          ))}
+          ].map(([label, href]) => {
+            const active =
+              (statusFilter ?? "") === (href.split("=")[1] ?? "");
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? "true" : undefined}
+                className={`chip ${active ? "chip-active" : ""}`}
+              >
+                {label}
+              </Link>
+            );
+          })}
         </div>
       </div>
 
       {params.updated ? (
-        <p className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
-          评论状态已更新。
-        </p>
+        <p className="notice notice-success">评论状态已更新。</p>
       ) : null}
 
       <div className="space-y-3">
         {rows.map((comment) => (
           <article
             key={comment.id}
-            className="rounded-xl border border-line bg-card p-4"
+            className="border-2 border-ink bg-card p-4 shadow-hard-sm"
           >
-            <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-ink-muted">
-              <span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-[10px] text-ink-muted">
                 {comment.username} · {formatDate(comment.createdAt)} ·{" "}
                 {imageCountMap.get(comment.id) ?? 0} 张图
               </span>
-              <span className="rounded-full border border-line px-2 py-0.5">
+              <span
+                className={`border-2 border-ink px-2 py-0.5 text-[10px] font-bold ${statusTone(
+                  comment.status,
+                )}`}
+              >
                 {STATUS_LABELS[comment.status] ?? comment.status}
               </span>
             </div>
             <p className="mt-2 whitespace-pre-line text-sm leading-6 text-ink">
               {comment.content || "（仅图片）"}
             </p>
-            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3 text-xs">
+            <div className="mt-3 flex flex-wrap items-center gap-2 border-t-2 border-dashed border-ink/25 pt-3 text-xs">
               <Link
                 href={`/item/${comment.itemId}#comments`}
-                className="inline-flex min-h-9 items-center rounded-md border border-line px-3 text-ink-muted hover:text-brick"
+                className="inline-flex min-h-11 items-center border-2 border-ink px-3 font-bold text-ink-muted hover:bg-mustard hover:text-ink"
               >
                 {comment.itemTitle}
               </Link>
@@ -139,7 +151,7 @@ export default async function AdminCommentsPage({
                     />
                     <button
                       type="submit"
-                      className="inline-flex min-h-9 items-center rounded-md border border-line px-3 text-ink-muted hover:border-brick/40 hover:text-brick"
+                      className="inline-flex min-h-11 items-center border-2 border-ink px-3 font-bold text-ink-muted hover:bg-mustard hover:text-ink"
                     >
                       {comment.status === "visible" ? "隐藏" : "恢复可见"}
                     </button>
@@ -148,7 +160,7 @@ export default async function AdminCommentsPage({
                     <input type="hidden" name="action" value="delete" />
                     <button
                       type="submit"
-                      className="inline-flex min-h-9 items-center rounded-md border border-brick/30 px-3 text-brick hover:bg-brick hover:text-white"
+                      className="inline-flex min-h-11 items-center border-2 border-brick px-3 font-bold text-brick hover:bg-brick hover:text-paper"
                     >
                       删除（含图片）
                     </button>
@@ -159,7 +171,7 @@ export default async function AdminCommentsPage({
           </article>
         ))}
         {rows.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-line bg-card/60 p-6 text-center text-sm text-ink-muted">
+          <p className="border-2 border-dashed border-ink bg-card/60 p-6 text-center text-sm text-ink-muted">
             当前筛选下没有评论。
           </p>
         ) : null}

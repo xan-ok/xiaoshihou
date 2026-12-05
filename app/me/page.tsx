@@ -28,15 +28,19 @@ const itemStatusLabels: Record<string, string> = {
 };
 
 function itemStatusClass(status: string) {
-  if (status === "published") return "text-green-700";
-  if (status === "offline") return "text-brick";
-  return "text-ink-muted";
+  if (status === "published") return "bg-moss text-paper";
+  if (status === "offline") return "bg-brick text-paper";
+  return "bg-paper-deep text-ink-muted";
 }
 
-function supplementStatusLabel(status: string, reviewedAt: Date | null) {
-  if (status === "visible") return "已通过";
-  if (!reviewedAt) return "待审核";
-  return "已拒绝";
+function supplementStatus(status: string, reviewedAt: Date | null) {
+  if (status === "visible") {
+    return { label: "已通过", className: "bg-moss text-paper" };
+  }
+  if (!reviewedAt) {
+    return { label: "待审核", className: "bg-mustard text-ink" };
+  }
+  return { label: "已拒绝", className: "bg-paper-deep text-ink-muted" };
 }
 
 function categoryLabel(category: string) {
@@ -50,6 +54,38 @@ function categoryLabel(category: string) {
   );
 }
 
+function SectionHeading({
+  id,
+  index,
+  title,
+  count,
+}: {
+  id: string;
+  index: string;
+  title: string;
+  count: number;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink pb-3">
+      <h2 id={id} className="flex items-baseline gap-2.5">
+        <span className="font-mono text-xs font-black text-brick">{index}</span>
+        <span className="font-serif text-2xl font-black text-ink">{title}</span>
+      </h2>
+      <span className="border-2 border-ink bg-card px-2 py-0.5 font-mono text-[10px] font-bold">
+        {count} 条
+      </span>
+    </div>
+  );
+}
+
+function EmptyLine({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="mt-3 border-2 border-dashed border-ink bg-card/60 p-5 text-sm text-ink-muted">
+      {children}
+    </p>
+  );
+}
+
 export default async function ProfilePage() {
   const user = await getSessionUser();
 
@@ -58,14 +94,19 @@ export default async function ProfilePage() {
       <>
         <SiteHeader />
         <main id="main" className="flex-1">
-          <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-            <p className="rounded-xl border border-line bg-card p-6 text-ink">
-              请先{" "}
-              <Link href="/login?next=/me" className="text-brick hover:underline">
-                登录
+          <div className="mx-auto max-w-xl px-4 py-16 sm:px-6">
+            <div className="border-[2.5px] border-ink bg-card p-8 text-center shadow-hard-lg">
+              <span className="stamp text-brick">MEMBERS ONLY</span>
+              <h1 className="mt-4 font-serif text-3xl font-black text-ink">
+                先登录，再打开你的档案袋
+              </h1>
+              <p className="mt-2 text-sm leading-6 text-ink-muted">
+                个人中心里放着你的投稿、补充与评论。
+              </p>
+              <Link href="/login?next=/me" className="btn btn-primary mt-6">
+                去登录
               </Link>
-              ，再查看个人中心。
-            </p>
+            </div>
           </div>
         </main>
         <SiteFooter />
@@ -119,7 +160,7 @@ export default async function ProfilePage() {
     <>
       <SiteHeader />
       <main id="main" className="flex-1">
-        <div className="mx-auto max-w-5xl space-y-8 px-4 py-10 sm:px-6 sm:py-14">
+        <div className="mx-auto max-w-5xl space-y-9 px-4 py-8 sm:px-6 sm:py-12">
           <ProfileEditor
             username={user.username}
             role={user.role}
@@ -130,22 +171,17 @@ export default async function ProfilePage() {
           />
 
           <section aria-labelledby="my-items">
-            <div className="flex items-baseline justify-between gap-2">
-              <h2 id="my-items" className="font-serif text-2xl text-ink">
-                我的投稿
-              </h2>
-              <span className="text-xs text-ink-muted">
-                {itemRows.length} 条
-              </span>
-            </div>
+            <SectionHeading
+              id="my-items"
+              index="01"
+              title="我的投稿"
+              count={itemRows.length}
+            />
             {itemRows.length > 0 ? (
               <ul className="mt-3 space-y-3">
                 {itemRows.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex items-center gap-3 rounded-xl border border-line bg-card p-3"
-                  >
-                    <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-[linear-gradient(135deg,#f7ebdd,#efe3d6)]">
+                  <li key={item.id} className="ledger-row">
+                    <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden border-2 border-ink bg-[linear-gradient(135deg,#f7ebdd,#e5d3b3)]">
                       {item.coverImageKey ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -155,7 +191,7 @@ export default async function ProfilePage() {
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        <span className="font-serif text-xl text-brick/70">
+                        <span className="font-serif text-xl font-black text-brick/70">
                           {categoryLabel(item.category).slice(0, 1)}
                         </span>
                       )}
@@ -163,17 +199,19 @@ export default async function ProfilePage() {
                     <div className="min-w-0 flex-1">
                       <Link
                         href={`/item/${item.id}`}
-                        className="block truncate font-medium text-ink hover:text-brick"
+                        className="block truncate font-bold text-ink hover:text-brick"
                       >
                         {item.title}
                       </Link>
-                      <p className="mt-1 text-xs text-ink-muted">
+                      <p className="mt-0.5 font-mono text-[10px] text-ink-muted">
                         {categoryLabel(item.category)} ·{" "}
                         {formatDate(item.createdAt)}
                       </p>
                     </div>
                     <span
-                      className={`shrink-0 text-xs ${itemStatusClass(item.status)}`}
+                      className={`shrink-0 border-2 border-ink px-2 py-0.5 text-[10px] font-bold ${itemStatusClass(
+                        item.status,
+                      )}`}
                     >
                       {itemStatusLabels[item.status] ?? item.status}
                     </span>
@@ -181,60 +219,49 @@ export default async function ProfilePage() {
                 ))}
               </ul>
             ) : (
-              <p className="mt-3 rounded-xl border border-dashed border-line bg-card/60 p-5 text-sm text-ink-muted">
+              <EmptyLine>
                 还没有投稿，去{" "}
-                <Link href="/submit" className="text-brick hover:underline">
+                <Link
+                  href="/submit"
+                  className="font-bold text-brick underline decoration-2 underline-offset-4"
+                >
                   发布第一条
                 </Link>
                 。
-              </p>
+              </EmptyLine>
             )}
           </section>
 
           <section aria-labelledby="my-supplements">
-            <div className="flex items-baseline justify-between gap-2">
-              <h2 id="my-supplements" className="font-serif text-2xl text-ink">
-                我的补充
-              </h2>
-              <span className="text-xs text-ink-muted">
-                {supplementRows.length} 条
-              </span>
-            </div>
+            <SectionHeading
+              id="my-supplements"
+              index="02"
+              title="我的补充"
+              count={supplementRows.length}
+            />
             {supplementRows.length > 0 ? (
               <ul className="mt-3 space-y-3">
                 {supplementRows.map((row) => {
-                  const label = supplementStatusLabel(
-                    row.status,
-                    row.reviewedAt,
-                  );
+                  const status = supplementStatus(row.status, row.reviewedAt);
                   return (
-                    <li
-                      key={row.id}
-                      className="rounded-xl border border-line bg-card p-4"
-                    >
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-ink-muted">
+                    <li key={row.id} className="border-2 border-ink bg-card p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <Link
                           href={`/item/${row.itemId}#supplements`}
-                          className="text-brick hover:underline"
+                          className="text-sm font-bold text-brick hover:underline"
                         >
                           {row.itemTitle}
                         </Link>
                         <span
-                          className={
-                            label === "已通过"
-                              ? "text-green-700"
-                              : label === "待审核"
-                                ? "text-brick"
-                                : "text-ink-muted"
-                          }
+                          className={`border-2 border-ink px-2 py-0.5 text-[10px] font-bold ${status.className}`}
                         >
-                          {label}
+                          {status.label}
                         </span>
                       </div>
                       <p className="mt-2 line-clamp-3 whitespace-pre-line text-sm leading-6 text-ink">
                         {row.content}
                       </p>
-                      <p className="mt-2 text-xs text-ink-muted">
+                      <p className="mt-2 font-mono text-[10px] text-ink-muted">
                         {formatDate(row.createdAt)}
                       </p>
                     </li>
@@ -242,36 +269,29 @@ export default async function ProfilePage() {
                 })}
               </ul>
             ) : (
-              <p className="mt-3 rounded-xl border border-dashed border-line bg-card/60 p-5 text-sm text-ink-muted">
-                还没有提交过补充。
-              </p>
+              <EmptyLine>还没有提交过补充。</EmptyLine>
             )}
           </section>
 
           <section aria-labelledby="my-comments">
-            <div className="flex items-baseline justify-between gap-2">
-              <h2 id="my-comments" className="font-serif text-2xl text-ink">
-                我的评论
-              </h2>
-              <span className="text-xs text-ink-muted">
-                {commentRows.length} 条
-              </span>
-            </div>
+            <SectionHeading
+              id="my-comments"
+              index="03"
+              title="我的评论"
+              count={commentRows.length}
+            />
             {commentRows.length > 0 ? (
               <ul className="mt-3 space-y-3">
                 {commentRows.map((row) => (
-                  <li
-                    key={row.id}
-                    className="rounded-xl border border-line bg-card p-4"
-                  >
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-ink-muted">
+                  <li key={row.id} className="border-2 border-ink bg-card p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <Link
                         href={`/item/${row.itemId}#comments`}
-                        className="text-brick hover:underline"
+                        className="text-sm font-bold text-brick hover:underline"
                       >
                         {row.itemTitle}
                       </Link>
-                      <span>
+                      <span className="font-mono text-[10px] text-ink-muted">
                         {row.status === "hidden" ? "已隐藏" : "正常"} ·{" "}
                         {formatDate(row.createdAt)}
                       </span>
@@ -283,9 +303,7 @@ export default async function ProfilePage() {
                 ))}
               </ul>
             ) : (
-              <p className="mt-3 rounded-xl border border-dashed border-line bg-card/60 p-5 text-sm text-ink-muted">
-                还没有发表过评论。
-              </p>
+              <EmptyLine>还没有发表过评论。</EmptyLine>
             )}
           </section>
         </div>

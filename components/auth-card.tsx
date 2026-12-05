@@ -15,22 +15,32 @@ export function AuthCard({
 }) {
   return (
     <div className="mx-auto w-full max-w-md">
-      <div className="rounded-2xl border border-line bg-card p-6 sm:p-8">
-        <h1 className="font-serif text-2xl text-ink sm:text-3xl">{title}</h1>
-        <p className="mt-2 text-sm leading-6 text-ink-muted">{description}</p>
+      <div className="border-[2.5px] border-ink bg-card shadow-hard-lg">
+        <div className="flex items-center justify-between gap-3 border-b-[2.5px] border-ink bg-brick px-5 py-3 text-paper">
+          <span className="font-mono text-[10px] font-bold tracking-[0.24em]">
+            MEMBERS ONLY
+          </span>
+          <span className="font-serif text-sm font-black tracking-[0.15em]">
+            小时候
+          </span>
+        </div>
 
-        {error ? (
-          <p
-            role="alert"
-            className="mt-4 rounded-lg border border-brick/30 bg-brick/5 px-3 py-2 text-sm text-brick"
-          >
-            {error}
-          </p>
-        ) : null}
+        <div className="p-6 sm:p-8">
+          <h1 className="font-serif text-3xl font-black text-ink sm:text-4xl">
+            {title}
+          </h1>
+          <p className="mt-2 text-sm leading-6 text-ink-muted">{description}</p>
 
-        <div className="mt-6">{children}</div>
+          {error ? (
+            <p role="alert" className="notice notice-danger mt-4">
+              {error}
+            </p>
+          ) : null}
+
+          <div className="mt-6">{children}</div>
+        </div>
       </div>
-      <p className="mt-4 text-center text-sm text-ink-muted">{footer}</p>
+      <p className="mt-5 text-center text-sm text-ink-muted">{footer}</p>
     </div>
   );
 }
@@ -52,16 +62,18 @@ export function AuthField({
 }) {
   return (
     <label className="block text-sm text-ink">
-      <span className="mb-1.5 block text-ink-muted">{label}</span>
+      <span className="field-label">{label}</span>
       <input
         name={name}
         type={type}
         autoComplete={autoComplete}
         required={required}
-        className="min-h-11 w-full rounded-lg border border-line bg-paper px-3 text-ink focus:border-brick"
+        className="field"
       />
       {hint ? (
-        <span className="mt-1 block text-xs text-ink-muted">{hint}</span>
+        <span className="mt-1.5 block text-xs leading-5 text-ink-muted">
+          {hint}
+        </span>
       ) : null}
     </label>
   );
@@ -69,10 +81,7 @@ export function AuthField({
 
 export function AuthSubmit({ children }: { children: React.ReactNode }) {
   return (
-    <button
-      type="submit"
-      className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-brick px-5 text-sm font-medium text-white transition-colors hover:bg-brick-deep"
-    >
+    <button type="submit" className="btn btn-primary w-full text-base">
       {children}
     </button>
   );
@@ -86,7 +95,10 @@ export function AuthFooterLink({
   children: React.ReactNode;
 }) {
   return (
-    <Link href={href} className="text-brick hover:underline">
+    <Link
+      href={href}
+      className="inline-flex min-h-11 items-center align-middle font-bold text-brick underline decoration-2 underline-offset-4 hover:bg-mustard/40"
+    >
       {children}
     </Link>
   );

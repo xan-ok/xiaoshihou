@@ -96,57 +96,77 @@ export default async function ItemPage({
     <>
       <SiteHeader />
       <main id="main" className="flex-1">
-        <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
-          <nav aria-label="面包屑" className="text-sm text-ink-muted">
-            <Link href="/" className="hover:text-brick">
+        <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+          <nav
+            aria-label="面包屑"
+            className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold tracking-[0.12em] text-ink-muted"
+          >
+            <Link
+              href="/"
+              className="inline-flex min-h-11 items-center hover:text-brick"
+            >
               首页
             </Link>
-            <span className="mx-2">/</span>
+            <span aria-hidden="true">/</span>
             <Link
               href={`/category/${item.category}`}
-              className="hover:text-brick"
+              className="inline-flex min-h-11 items-center hover:text-brick"
             >
               {category.label}
             </Link>
-            <span className="mx-2">/</span>
+            <span aria-hidden="true">/</span>
             <span className="text-ink">{item.title}</span>
           </nav>
 
-          <article className="mt-6">
-            <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start">
-              <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl border border-line bg-[linear-gradient(135deg,#f7ebdd,#efe3d6)]">
-                {item.coverImageUrl ? (
-                  <Image
-                    src={item.coverImageUrl}
-                    alt={item.title}
-                    fill
-                    sizes="(max-width: 1024px) 100vw, 45vw"
-                    className="object-cover"
-                  />
-                ) : (
-                  <span
-                    aria-hidden="true"
-                    className="font-serif text-7xl text-brick/70"
-                  >
-                    {category.char}
-                  </span>
-                )}
+          <article className="mt-4">
+            <div className="grid gap-7 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start">
+              <div className="relative border-[2.5px] border-ink bg-[linear-gradient(135deg,#f7ebdd,#e5d3b3)] shadow-hard">
+                <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden">
+                  {item.coverImageUrl ? (
+                    <Image
+                      src={item.coverImageUrl}
+                      alt={item.title}
+                      fill
+                      priority
+                      sizes="(max-width: 1024px) 100vw, 45vw"
+                      className="object-cover"
+                    />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="font-serif text-8xl font-black text-brick/60"
+                    >
+                      {category.char}
+                    </span>
+                  )}
+                </div>
+                <span className="absolute bottom-0 right-0 border-l-2 border-t-2 border-ink bg-card px-3 py-1 font-mono text-sm font-black">
+                  {yearLabel}
+                </span>
+                <span className="absolute left-3 top-3 border-2 border-ink bg-card px-2 py-0.5 font-mono text-[10px] font-bold tracking-[0.14em]">
+                  主图 / COVER
+                </span>
               </div>
 
-              <header>
+              <header className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     href={`/category/${item.category}`}
-                    className="inline-flex min-h-8 items-center rounded-full bg-brick px-3 text-xs text-white"
+                    className={`inline-flex min-h-11 items-center border-2 border-ink px-3 text-xs font-bold ${category.tone}`}
                   >
                     {category.label}
                   </Link>
-                  <span className="inline-flex min-h-8 items-center rounded-full border border-line bg-card px-3 font-mono text-xs text-ink-muted">
+                  <span className="inline-flex min-h-11 items-center border-2 border-ink bg-card px-3 font-mono text-xs font-bold text-ink-muted">
                     {yearLabel}
                   </span>
+                  {item.status !== "published" ? (
+                    <span className="inline-flex min-h-11 items-center border-2 border-brick bg-brick px-3 text-xs font-bold text-paper">
+                      未上架预览
+                    </span>
+                  ) : null}
                 </div>
 
-                <h1 className="mt-4 font-serif text-3xl leading-tight text-ink sm:text-4xl">
+                <h1 className="mt-4 font-serif text-4xl font-black leading-[1.08] text-ink sm:text-5xl">
                   {item.title}
                 </h1>
 
@@ -157,21 +177,21 @@ export default async function ItemPage({
                 ) : null}
 
                 {item.aliases.length > 0 ? (
-                  <p className="mt-4 text-sm leading-6 text-ink-muted">
-                    <span className="text-ink">又名：</span>
+                  <p className="mt-4 border-l-[3px] border-mustard pl-3 text-sm leading-6 text-ink-muted">
+                    <span className="font-bold text-ink">又名：</span>
                     {item.aliases.join("、")}
                   </p>
                 ) : null}
 
                 {item.tags.length > 0 ? (
-                  <ul className="mt-4 flex flex-wrap gap-2">
+                  <ul className="mt-5 flex flex-wrap gap-2">
                     {item.tags.map((tag) => (
                       <li key={tag}>
                         <Link
                           href={`/search?q=${encodeURIComponent(tag)}`}
-                          className="inline-flex min-h-8 items-center rounded-full border border-line px-3 text-xs text-ink-muted transition-colors hover:border-brick hover:text-brick"
+                          className="inline-flex min-h-11 items-center border-2 border-ink bg-card px-3 text-xs font-bold text-ink-muted transition-colors hover:bg-mustard hover:text-ink"
                         >
-                          {tag}
+                          #{tag}
                         </Link>
                       </li>
                     ))}
@@ -181,18 +201,23 @@ export default async function ItemPage({
             </div>
 
             {item.images.length > 0 ? (
-              <section aria-labelledby="gallery-title" className="mt-8">
-                <h2
-                  id="gallery-title"
-                  className="font-serif text-xl text-ink sm:text-2xl"
-                >
-                  更多图片
-                </h2>
-                <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <section aria-labelledby="gallery-title" className="mt-10">
+                <div className="flex flex-wrap items-end justify-between gap-2">
+                  <h2
+                    id="gallery-title"
+                    className="font-serif text-2xl font-black text-ink sm:text-3xl"
+                  >
+                    更多图片
+                  </h2>
+                  <span className="font-mono text-[10px] font-bold tracking-[0.16em] text-ink-muted">
+                    {item.images.length} 张附属图
+                  </span>
+                </div>
+                <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {item.images.map((image, index) => (
                     <li
                       key={image.id}
-                      className="relative aspect-square overflow-hidden rounded-xl border border-line bg-card"
+                      className="relative aspect-square overflow-hidden border-2 border-ink bg-card shadow-hard-sm"
                     >
                       <a
                         href={image.url}
@@ -206,7 +231,7 @@ export default async function ItemPage({
                           src={image.url}
                           alt={`${item.title} 附属图 ${index + 1}`}
                           loading="lazy"
-                          className="h-full w-full object-cover"
+                          className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
                         />
                       </a>
                     </li>
@@ -216,49 +241,54 @@ export default async function ItemPage({
             ) : null}
 
             <section aria-labelledby="intro-title" className="mt-10">
-              <h2
-                id="intro-title"
-                className="font-serif text-2xl text-ink sm:text-3xl"
-              >
-                主介绍
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink pb-3">
+                <h2
+                  id="intro-title"
+                  className="font-serif text-2xl font-black text-ink sm:text-3xl"
+                >
+                  主介绍
+                </h2>
+                <span className="stamp text-ink-muted">LOCKED / 稳定内容</span>
+              </div>
               <p className="mt-2 text-xs text-ink-muted">
                 主介绍由条目创建者或管理员维护，保持稳定。
               </p>
-              <div className="mt-4 whitespace-pre-line rounded-2xl border border-line bg-card p-5 text-base leading-8 text-ink sm:p-7">
-                {item.content || "这个条目还没有主介绍。"}
+              <div className="mt-4 border-[2.5px] border-ink bg-card p-5 text-base leading-8 text-ink shadow-hard-sm sm:p-7">
+                <div className="mb-4 h-1.5 w-16 bg-mustard" aria-hidden="true" />
+                <div className="whitespace-pre-line">
+                  {item.content || "这个条目还没有主介绍。"}
+                </div>
               </div>
             </section>
 
             <section
               id="supplements"
               aria-labelledby="supplements-title"
-              className="mt-10 scroll-mt-6"
+              className="mt-12 scroll-mt-24"
             >
-              <h2
-                id="supplements-title"
-                className="font-serif text-2xl text-ink sm:text-3xl"
-              >
-                补充时间线
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink pb-3">
+                <h2
+                  id="supplements-title"
+                  className="font-serif text-2xl font-black text-ink sm:text-3xl"
+                >
+                  补充时间线
+                </h2>
+                <span className="font-mono text-[10px] font-bold tracking-[0.16em] text-ink-muted">
+                  {item.supplements.length} 条已公开
+                </span>
+              </div>
               <p className="mt-2 text-xs text-ink-muted">
-                网友补充会按时间记录在这里，只能追加，不能覆盖主介绍。
+                网友补充按时间记录在这里，只能追加，不能覆盖主介绍；通过审核后公开。
               </p>
 
               {error ? (
-                <p
-                  role="alert"
-                  className="mt-4 rounded-lg border border-brick/30 bg-brick/5 px-3 py-2 text-sm text-brick"
-                >
+                <p role="alert" className="notice notice-danger mt-4">
                   {error}
                 </p>
               ) : null}
 
               {supplementNotice === "pending" ? (
-                <p
-                  role="status"
-                  className="mt-4 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800"
-                >
+                <p role="status" className="notice notice-success mt-4">
                   补充已提交，管理员审核通过后会公开展示。
                 </p>
               ) : null}
@@ -268,23 +298,21 @@ export default async function ItemPage({
                   action={`/api/v1/items/${item.id}/supplements`}
                   method="post"
                   encType="multipart/form-data"
-                  className="mt-4 rounded-xl border border-line bg-card p-4"
+                  className="mt-4 border-[2.5px] border-ink bg-card p-4 shadow-hard-sm sm:p-5"
                 >
-                  <label className="block text-sm text-ink">
-                    <span className="mb-1.5 block text-ink-muted">
-                      补充这段记忆
-                    </span>
+                  <label className="block">
+                    <span className="field-label">补充这段记忆</span>
                     <textarea
                       name="content"
                       required
                       rows={3}
                       maxLength={1000}
                       placeholder="可以补充使用经历、别称、年代细节……"
-                      className="w-full rounded-lg border border-line bg-paper px-3 py-2.5 leading-7 text-ink placeholder:text-ink-muted/70 focus:border-brick"
+                      className="field leading-7"
                     />
                   </label>
-                  <label className="mt-3 block text-sm text-ink">
-                    <span className="mb-1.5 block text-ink-muted">
+                  <label className="mt-3 block">
+                    <span className="field-label">
                       图片（可选，最多 6 张，jpg/png/webp，单张 ≤5MB）
                     </span>
                     <input
@@ -292,43 +320,40 @@ export default async function ItemPage({
                       type="file"
                       multiple
                       accept="image/jpeg,image/png,image/webp"
-                      className="block min-h-11 w-full rounded-lg border border-line bg-paper px-3 py-2.5 text-sm text-ink file:mr-3 file:rounded-md file:border-0 file:bg-brick file:px-3 file:py-2 file:text-sm file:text-white"
+                      className="field-file"
                     />
                   </label>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                     <span className="text-xs text-ink-muted">
                       以 {user.username} 的身份提交，最多 1000 字，审核通过后公开。
                     </span>
-                    <button
-                      type="submit"
-                      className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brick px-5 text-sm font-medium text-white transition-colors hover:bg-brick-deep"
-                    >
+                    <button type="submit" className="btn btn-primary">
                       提交补充
                     </button>
                   </div>
                 </form>
               ) : (
-                <p className="mt-4 rounded-xl border border-line bg-card p-4 text-sm text-ink-muted">
+                <p className="notice notice-muted mt-4">
                   <Link
                     href={`/login?next=/item/${item.id}`}
-                    className="text-brick hover:underline"
+                    className="font-bold text-brick underline decoration-2 underline-offset-4"
                   >
                     登录
-                  </Link>
-                  {" "}后可以补充这段记忆。
+                  </Link>{" "}
+                  后可以补充这段记忆。
                 </p>
               )}
 
               {item.supplements.length > 0 ? (
-                <ol className="mt-5 space-y-5 border-l border-line pl-5">
+                <ol className="mt-6 space-y-4 border-l-[3px] border-ink pl-5">
                   {item.supplements.map((supplement) => (
                     <li key={supplement.id} className="relative">
                       <span
                         aria-hidden="true"
-                        className="absolute -left-[25px] top-2 h-2.5 w-2.5 rounded-full bg-brick"
+                        className="absolute -left-[27px] top-4 h-3.5 w-3.5 border-2 border-ink bg-mustard"
                       />
-                      <div className="rounded-xl border border-line bg-card p-4">
-                        <p className="text-sm leading-6 text-ink">
+                      <div className="border-2 border-ink bg-card p-4 shadow-hard-sm">
+                        <p className="whitespace-pre-line text-sm leading-6 text-ink">
                           {supplement.content}
                         </p>
                         {supplement.images.length > 0 ? (
@@ -336,7 +361,7 @@ export default async function ItemPage({
                             {supplement.images.map((image, index) => (
                               <li
                                 key={image.id}
-                                className="relative aspect-square overflow-hidden rounded-lg border border-line"
+                                className="relative aspect-square overflow-hidden border-2 border-ink"
                               >
                                 <a
                                   href={image.url}
@@ -357,7 +382,7 @@ export default async function ItemPage({
                             ))}
                           </ul>
                         ) : null}
-                        <p className="mt-2 text-xs text-ink-muted">
+                        <p className="mt-3 font-mono text-[10px] font-bold tracking-[0.1em] text-ink-muted">
                           {supplement.username} ·{" "}
                           {formatDate(supplement.createdAt)}
                         </p>
@@ -366,8 +391,8 @@ export default async function ItemPage({
                   ))}
                 </ol>
               ) : (
-                <p className="mt-4 rounded-xl border border-dashed border-line bg-card/60 p-5 text-sm text-ink-muted">
-                  还没有网友补充。
+                <p className="mt-4 border-2 border-dashed border-ink bg-card/60 p-5 text-sm text-ink-muted">
+                  还没有网友补充。第一个留下记忆的人，可以是你。
                 </p>
               )}
             </section>
@@ -375,37 +400,31 @@ export default async function ItemPage({
             <section
               id="comments"
               aria-labelledby="comments-title"
-              className="mt-10 scroll-mt-6"
+              className="mt-12 scroll-mt-24"
             >
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-ink pb-3">
                 <h2
                   id="comments-title"
-                  className="font-serif text-2xl text-ink sm:text-3xl"
+                  className="font-serif text-2xl font-black text-ink sm:text-3xl"
                 >
-                  讨论区
+                  讨论区 · 大家的回忆
                 </h2>
-                <span className="text-xs text-ink-muted">
-                  共 {commentData.total} 条评论
+                <span className="font-mono text-[11px] font-bold tracking-[0.12em] text-ink-muted">
+                  {commentData.total} 条评论
                 </span>
               </div>
               <p className="mt-2 text-xs text-ink-muted">
-                一级评论，按时间倒序展示；不做楼中楼、点赞、@ 或举报。
+                一级评论，按时间倒序；不做楼中楼、点赞、@ 或举报。
               </p>
 
               {commentError ? (
-                <p
-                  role="alert"
-                  className="mt-4 rounded-lg border border-brick/30 bg-brick/5 px-3 py-2 text-sm text-brick"
-                >
+                <p role="alert" className="notice notice-danger mt-4">
                   {commentError}
                 </p>
               ) : null}
 
               {commentNotice === "deleted" ? (
-                <p
-                  role="status"
-                  className="mt-4 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800"
-                >
+                <p role="status" className="notice notice-success mt-4">
                   评论已删除。
                 </p>
               ) : null}
@@ -415,22 +434,20 @@ export default async function ItemPage({
                   action={`/api/v1/items/${item.id}/comments`}
                   method="post"
                   encType="multipart/form-data"
-                  className="mt-4 rounded-xl border border-line bg-card p-4"
+                  className="mt-4 border-[2.5px] border-ink bg-card p-4 shadow-hard-sm sm:p-5"
                 >
-                  <label className="block text-sm text-ink">
-                    <span className="mb-1.5 block text-ink-muted">
-                      说点什么
-                    </span>
+                  <label className="block">
+                    <span className="field-label">说点什么</span>
                     <textarea
                       name="content"
                       rows={3}
                       maxLength={2000}
                       placeholder="可以写文字，也可以只发图片……"
-                      className="w-full rounded-lg border border-line bg-paper px-3 py-2.5 leading-7 text-ink placeholder:text-ink-muted/70 focus:border-brick"
+                      className="field leading-7"
                     />
                   </label>
-                  <label className="mt-3 block text-sm text-ink">
-                    <span className="mb-1.5 block text-ink-muted">
+                  <label className="mt-3 block">
+                    <span className="field-label">
                       图片（可选，最多 9 张，jpg/png/webp，单张 ≤5MB）
                     </span>
                     <input
@@ -438,45 +455,50 @@ export default async function ItemPage({
                       type="file"
                       multiple
                       accept="image/jpeg,image/png,image/webp"
-                      className="block min-h-11 w-full rounded-lg border border-line bg-paper px-3 py-2.5 text-sm text-ink file:mr-3 file:rounded-md file:border-0 file:bg-brick file:px-3 file:py-2 file:text-sm file:text-white"
+                      className="field-file"
                     />
                   </label>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                     <span className="text-xs text-ink-muted">
                       以 {user.username} 的身份发布。
                     </span>
-                    <button
-                      type="submit"
-                      className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brick px-5 text-sm font-medium text-white transition-colors hover:bg-brick-deep"
-                    >
+                    <button type="submit" className="btn btn-primary">
                       发表评论
                     </button>
                   </div>
                 </form>
               ) : (
-                <p className="mt-4 rounded-xl border border-line bg-card p-4 text-sm text-ink-muted">
+                <p className="notice notice-muted mt-4">
                   <Link
                     href={`/login?next=/item/${item.id}`}
-                    className="text-brick hover:underline"
+                    className="font-bold text-brick underline decoration-2 underline-offset-4"
                   >
                     登录
-                  </Link>
-                  {" "}后可以发表评论。
+                  </Link>{" "}
+                  后可以发表评论。
                 </p>
               )}
 
               {commentData.comments.length > 0 ? (
-                <ol className="mt-5 space-y-4">
-                  {commentData.comments.map((comment) => (
+                <ol className="mt-6 space-y-4">
+                  {commentData.comments.map((comment, index) => (
                     <li
                       key={comment.id}
-                      className="rounded-xl border border-line bg-card p-4"
+                      className="border-2 border-ink bg-card p-4 shadow-hard-sm"
                     >
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-ink-muted">
-                        <span className="font-medium text-ink">
-                          {comment.username}
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/20 pb-2">
+                        <span className="flex items-center gap-2 text-sm">
+                          <span
+                            className="flex h-7 w-7 items-center justify-center border-2 border-ink bg-mustard font-mono text-[10px] font-black text-ink"
+                            aria-hidden="true"
+                          >
+                            {String(index + 1).padStart(2, "0")}
+                          </span>
+                          <span className="font-bold text-ink">
+                            {comment.username}
+                          </span>
                         </span>
-                        <span className="flex items-center gap-3">
+                        <span className="flex items-center gap-3 font-mono text-[10px] text-ink-muted">
                           <time dateTime={comment.createdAt.toISOString()}>
                             {formatDate(comment.createdAt)}
                           </time>
@@ -489,7 +511,7 @@ export default async function ItemPage({
                             >
                               <button
                                 type="submit"
-                                className="min-h-8 text-xs text-ink-muted underline-offset-2 hover:text-brick hover:underline"
+                                className="inline-flex min-h-11 items-center border-b border-transparent px-1 text-[11px] font-bold text-ink-muted transition-colors hover:border-brick hover:text-brick"
                               >
                                 删除
                               </button>
@@ -498,7 +520,7 @@ export default async function ItemPage({
                         </span>
                       </div>
                       {comment.content ? (
-                        <p className="mt-2 whitespace-pre-line text-sm leading-6 text-ink">
+                        <p className="mt-3 whitespace-pre-line text-sm leading-6 text-ink">
                           {comment.content}
                         </p>
                       ) : null}
@@ -510,22 +532,22 @@ export default async function ItemPage({
                               : "grid-cols-3"
                           }`}
                         >
-                          {comment.images.map((image, index) => (
+                          {comment.images.map((image, imageIndex) => (
                             <li
                               key={image.id}
-                              className="relative aspect-square overflow-hidden rounded-lg border border-line"
+                              className="relative aspect-square overflow-hidden border-2 border-ink"
                             >
                               <a
                                 href={image.url}
                                 target="_blank"
                                 rel="noreferrer"
-                                aria-label={`查看评论图片 ${index + 1}`}
+                                aria-label={`查看评论图片 ${imageIndex + 1}`}
                                 className="block h-full w-full"
                               >
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                   src={image.url}
-                                  alt={`评论图片 ${index + 1}`}
+                                  alt={`评论图片 ${imageIndex + 1}`}
                                   loading="lazy"
                                   className="h-full w-full object-cover"
                                 />
@@ -538,7 +560,7 @@ export default async function ItemPage({
                   ))}
                 </ol>
               ) : (
-                <p className="mt-4 rounded-xl border border-dashed border-line bg-card/60 p-5 text-sm text-ink-muted">
+                <p className="mt-4 border-2 border-dashed border-ink bg-card/60 p-5 text-sm text-ink-muted">
                   还没有评论，来留下第一条记忆吧。
                 </p>
               )}
@@ -546,21 +568,26 @@ export default async function ItemPage({
               {commentData.totalPages > 1 ? (
                 <nav
                   aria-label="评论分页"
-                  className="mt-4 flex items-center justify-between text-sm"
+                  className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t-2 border-dashed border-ink/30 pt-4 text-sm"
                 >
                   {commentData.page > 1 ? (
                     <Link
                       href={`/item/${item.id}?commentPage=${
                         commentData.page - 1
                       }#comments`}
-                      className="inline-flex min-h-11 items-center text-brick hover:underline"
+                      className="btn btn-ghost"
                     >
-                      上一页
+                      ← 上一页
                     </Link>
                   ) : (
-                    <span />
+                    <span
+                      aria-disabled="true"
+                      className="btn btn-ghost cursor-not-allowed opacity-40"
+                    >
+                      ← 上一页
+                    </span>
                   )}
-                  <span className="text-ink-muted">
+                  <span className="font-mono text-[11px] font-bold text-ink-muted">
                     第 {commentData.page} / {commentData.totalPages} 页
                   </span>
                   {commentData.page < commentData.totalPages ? (
@@ -568,20 +595,25 @@ export default async function ItemPage({
                       href={`/item/${item.id}?commentPage=${
                         commentData.page + 1
                       }#comments`}
-                      className="inline-flex min-h-11 items-center text-brick hover:underline"
+                      className="btn btn-ink"
                     >
-                      下一页
+                      下一页 →
                     </Link>
                   ) : (
-                    <span />
+                    <span
+                      aria-disabled="true"
+                      className="btn btn-ghost cursor-not-allowed opacity-40"
+                    >
+                      下一页 →
+                    </span>
                   )}
                 </nav>
               ) : null}
             </section>
 
-            <p className="mt-10 rounded-xl border border-line bg-card/60 p-4 text-sm leading-6 text-ink-muted">
-              补充需管理员审核通过后公开；评论作者可以删除自己的评论。点赞、回复、@
-              与举报暂不提供。
+            <p className="mt-10 border-2 border-dashed border-ink/40 bg-card/60 p-4 text-xs leading-6 text-ink-muted">
+              补充需管理员审核通过后公开；评论作者可以删除自己的评论。
+              点赞、回复、@ 与举报暂不提供。
             </p>
           </article>
         </div>

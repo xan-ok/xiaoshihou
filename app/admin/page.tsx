@@ -13,6 +13,15 @@ function formatDate(date: Date) {
   }).format(date);
 }
 
+const statusLabels: Record<string, string> = {
+  published: "已上架",
+  offline: "已下线",
+  draft: "草稿",
+  visible: "可见",
+  hidden: "已隐藏",
+  deleted: "已删除",
+};
+
 export default async function AdminOverviewPage() {
   const [
     itemTotal,
@@ -102,6 +111,7 @@ export default async function AdminOverviewPage() {
       label: "总浏览量",
       value: Number(viewRow[0]?.total ?? 0),
       hint: "条目详情页累计",
+      tone: "bg-brick text-paper",
     },
     {
       label: "条目总数",
@@ -109,6 +119,7 @@ export default async function AdminOverviewPage() {
       hint: `上架 ${publishedTotal[0]?.total ?? 0} / 下线 ${
         offlineTotal[0]?.total ?? 0
       }`,
+      tone: "bg-navy text-paper",
     },
     {
       label: "评论",
@@ -116,93 +127,129 @@ export default async function AdminOverviewPage() {
       hint: `隐藏 ${hiddenComments[0]?.total ?? 0} / 删除 ${
         deletedComments[0]?.total ?? 0
       }`,
+      tone: "bg-mustard text-ink",
     },
     {
       label: "用户",
       value: Number(userTotal[0]?.total ?? 0),
       hint: `近 7 天新增投稿 ${newItems[0]?.total ?? 0}`,
+      tone: "bg-moss text-paper",
     },
   ];
 
   return (
     <div className="space-y-8">
+      <div>
+        <p className="eyebrow text-brick">OVERVIEW / 概览</p>
+        <h2 className="mt-2 font-serif text-3xl font-black text-ink">
+          今天的档案柜
+        </h2>
+        <p className="mt-1 text-sm text-ink-muted">
+          基础统计口径，不接入第三方分析。
+        </p>
+      </div>
+
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {cards.map((card) => (
           <div
             key={card.label}
-            className="rounded-xl border border-line bg-card p-4"
+            className="relative border-[2.5px] border-ink bg-card shadow-hard-sm"
           >
-            <p className="text-xs text-ink-muted">{card.label}</p>
-            <p className="mt-2 font-serif text-3xl text-brick">{card.value}</p>
-            <p className="mt-1 text-xs text-ink-muted">{card.hint}</p>
+            <div className={`h-2.5 border-b-2 border-ink ${card.tone}`} />
+            <div className="p-4">
+              <p className="font-mono text-[10px] font-bold tracking-[0.14em] text-ink-muted">
+                {card.label}
+              </p>
+              <p className="mt-2 font-serif text-4xl font-black leading-none text-ink">
+                {card.value}
+              </p>
+              <p className="mt-2 text-[10px] leading-4 text-ink-muted">
+                {card.hint}
+              </p>
+            </div>
           </div>
         ))}
       </section>
 
       <section className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-xl border border-line bg-card">
-          <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <h2 className="font-serif text-xl text-ink">最近条目</h2>
-            <Link href="/admin/items" className="text-sm text-brick hover:underline">
-              全部条目
+        <div className="border-[2.5px] border-ink bg-card shadow-hard-sm">
+          <div className="flex items-center justify-between border-b-2 border-ink bg-paper-deep/50 px-4 py-3">
+            <h2 className="font-serif text-xl font-black text-ink">最近条目</h2>
+            <Link
+              href="/admin/items"
+              className="inline-flex min-h-11 items-center text-sm font-bold text-brick hover:underline"
+            >
+              全部条目 →
             </Link>
           </div>
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-ink/20">
             {recentItems.map((item) => (
               <li key={item.id} className="flex items-center gap-3 px-4 py-3">
                 <div className="min-w-0 flex-1">
                   <Link
                     href={`/admin/items/${item.id}`}
-                    className="block truncate text-sm font-medium text-ink hover:text-brick"
+                    className="block truncate text-sm font-bold text-ink hover:text-brick"
                   >
                     {item.title}
                   </Link>
-                  <p className="mt-0.5 text-xs text-ink-muted">
-                    {CATEGORY_MAP[item.category].label} · {item.status} ·{" "}
+                  <p className="mt-0.5 font-mono text-[10px] text-ink-muted">
+                    {CATEGORY_MAP[item.category].label} ·{" "}
+                    {statusLabels[item.status] ?? item.status} ·{" "}
                     {item.viewCount} 次浏览
                   </p>
                 </div>
-                <time className="shrink-0 text-xs text-ink-muted">
+                <time className="shrink-0 font-mono text-[10px] text-ink-muted">
                   {formatDate(item.createdAt)}
                 </time>
               </li>
             ))}
+            {recentItems.length === 0 ? (
+              <li className="px-4 py-6 text-center text-sm text-ink-muted">
+                暂无条目。
+              </li>
+            ) : null}
           </ul>
         </div>
 
-        <div className="rounded-xl border border-line bg-card">
-          <div className="flex items-center justify-between border-b border-line px-4 py-3">
-            <h2 className="font-serif text-xl text-ink">最近评论</h2>
+        <div className="border-[2.5px] border-ink bg-card shadow-hard-sm">
+          <div className="flex items-center justify-between border-b-2 border-ink bg-paper-deep/50 px-4 py-3">
+            <h2 className="font-serif text-xl font-black text-ink">最近评论</h2>
             <Link
               href="/admin/comments"
-              className="text-sm text-brick hover:underline"
+              className="inline-flex min-h-11 items-center text-sm font-bold text-brick hover:underline"
             >
-              全部评论
+              全部评论 →
             </Link>
           </div>
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-ink/20">
             {recentComments.map((comment) => (
               <li key={comment.id} className="px-4 py-3">
                 <p className="line-clamp-2 text-sm text-ink">
                   {comment.content || "（仅图片）"}
                 </p>
-                <p className="mt-1 text-xs text-ink-muted">
-                  {comment.username} · {comment.status} ·{" "}
+                <p className="mt-1 font-mono text-[10px] text-ink-muted">
+                  {comment.username} ·{" "}
+                  {statusLabels[comment.status] ?? comment.status} ·{" "}
                   <Link
                     href={`/item/${comment.itemId}#comments`}
-                    className="hover:text-brick hover:underline"
+                    className="font-bold text-brick hover:underline"
                   >
                     {comment.itemTitle}
                   </Link>
                 </p>
               </li>
             ))}
+            {recentComments.length === 0 ? (
+              <li className="px-4 py-6 text-center text-sm text-ink-muted">
+                暂无评论。
+              </li>
+            ) : null}
           </ul>
         </div>
       </section>
 
-      <p className="text-xs text-ink-muted">
-        近 7 天新增评论：{newComments[0]?.total ?? 0} 条。统计为基础口径，不接入第三方分析。
+      <p className="border-2 border-dashed border-ink/40 bg-card/60 p-3 font-mono text-[10px] text-ink-muted">
+        近 7 天新增评论：{newComments[0]?.total ?? 0} 条。
       </p>
     </div>
   );

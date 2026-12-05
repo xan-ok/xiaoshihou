@@ -70,19 +70,22 @@ export default async function AdminSupplementsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       <div>
-        <h2 className="font-serif text-2xl text-ink">补充审核</h2>
+        <p className="eyebrow text-brick">REVIEW / 审核</p>
+        <h2 className="mt-2 font-serif text-3xl font-black text-ink">
+          补充审核
+        </h2>
         <p className="mt-1 text-sm text-ink-muted">
           新补充默认不公开，通过后出现在详情页时间线；拒绝后继续隐藏。
         </p>
       </div>
 
       <section>
-        <div className="flex items-baseline justify-between gap-2">
-          <h3 className="font-serif text-xl text-ink">待审核</h3>
-          <span className="text-xs text-ink-muted">
-            {pendingRows.length} 条
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink pb-3">
+          <h3 className="font-serif text-2xl font-black text-ink">待审核</h3>
+          <span className="border-2 border-ink bg-mustard px-2.5 py-0.5 font-mono text-[10px] font-bold">
+            {pendingRows.length} 条待处理
           </span>
         </div>
 
@@ -93,19 +96,23 @@ export default async function AdminSupplementsPage() {
               return (
                 <article
                   key={row.id}
-                  className="rounded-xl border border-line bg-card p-4"
+                  className="border-[2.5px] border-ink bg-card p-4 shadow-hard-sm"
                 >
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-ink-muted">
-                    <span>
-                      {row.username} 补充于{" "}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/20 pb-2">
+                    <span className="text-xs text-ink-muted">
+                      <span className="font-bold text-ink">{row.username}</span>{" "}
+                      补充于{" "}
                       <Link
                         href={`/item/${row.itemId}#supplements`}
-                        className="text-brick hover:underline"
+                        className="font-bold text-brick hover:underline"
                       >
                         {row.itemTitle}
                       </Link>
                     </span>
-                    <time dateTime={row.createdAt.toISOString()}>
+                    <time
+                      className="font-mono text-[10px] text-ink-muted"
+                      dateTime={row.createdAt.toISOString()}
+                    >
                       {formatDate(row.createdAt)}
                     </time>
                   </div>
@@ -119,7 +126,7 @@ export default async function AdminSupplementsPage() {
                       {images.map((image, index) => (
                         <li
                           key={image.id}
-                          className="relative aspect-square overflow-hidden rounded-lg border border-line"
+                          className="relative aspect-square overflow-hidden border-2 border-ink"
                         >
                           <a
                             href={image.url}
@@ -141,22 +148,16 @@ export default async function AdminSupplementsPage() {
                     </ul>
                   ) : null}
 
-                  <div className="mt-4 flex flex-wrap gap-3">
+                  <div className="mt-4 flex flex-wrap gap-3 border-t-2 border-dashed border-ink/25 pt-4">
                     <form action={reviewSupplementAction.bind(null, row.id)}>
                       <input type="hidden" name="decision" value="approve" />
-                      <button
-                        type="submit"
-                        className="inline-flex min-h-11 items-center rounded-lg bg-brick px-4 text-sm text-white hover:bg-brick-deep"
-                      >
+                      <button type="submit" className="btn btn-primary">
                         通过并公开
                       </button>
                     </form>
                     <form action={reviewSupplementAction.bind(null, row.id)}>
                       <input type="hidden" name="decision" value="reject" />
-                      <button
-                        type="submit"
-                        className="inline-flex min-h-11 items-center rounded-lg border border-line px-4 text-sm text-ink-muted hover:border-brick hover:text-brick"
-                      >
+                      <button type="submit" className="btn btn-ghost">
                         拒绝
                       </button>
                     </form>
@@ -166,34 +167,36 @@ export default async function AdminSupplementsPage() {
             })}
           </div>
         ) : (
-          <p className="mt-3 rounded-xl border border-dashed border-line bg-card/60 p-5 text-sm text-ink-muted">
+          <p className="mt-3 border-2 border-dashed border-ink bg-card/60 p-6 text-sm text-ink-muted">
             暂无待审核补充。
           </p>
         )}
       </section>
 
       <section>
-        <h3 className="font-serif text-xl text-ink">最近审核</h3>
+        <h3 className="border-b-2 border-ink pb-3 font-serif text-2xl font-black text-ink">
+          最近审核
+        </h3>
         {reviewedRows.length > 0 ? (
-          <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
+          <ul className="mt-3 divide-y divide-ink/20 border-2 border-ink bg-card">
             {reviewedRows.map((row) => (
               <li key={row.id} className="px-4 py-3 text-sm">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-ink">
-                    {row.username} ·{" "}
+                    <span className="font-bold">{row.username}</span> ·{" "}
                     <Link
                       href={`/item/${row.itemId}#supplements`}
-                      className="text-brick hover:underline"
+                      className="font-bold text-brick hover:underline"
                     >
                       {row.itemTitle}
                     </Link>
                   </span>
                   <span
-                    className={
+                    className={`border-2 border-ink px-2 py-0.5 text-[10px] font-bold ${
                       row.status === "visible"
-                        ? "text-green-700"
-                        : "text-ink-muted"
-                    }
+                        ? "bg-moss text-paper"
+                        : "bg-paper-deep text-ink-muted"
+                    }`}
                   >
                     {row.status === "visible" ? "已通过" : "已拒绝"}
                   </span>

@@ -22,7 +22,7 @@ export function Avatar({
         width={size}
         height={size}
         loading="lazy"
-        className={`shrink-0 rounded-full border border-line object-cover ${className}`}
+        className={`shrink-0 rounded-full border-2 border-ink object-cover ${className}`}
         style={{ width: size, height: size }}
       />
     );
@@ -32,7 +32,7 @@ export function Avatar({
     <span
       role="img"
       aria-label={`${username} 的默认头像`}
-      className={`inline-flex shrink-0 items-center justify-center rounded-full border border-line bg-brick/10 font-serif text-brick ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full border-2 border-ink bg-mustard font-serif font-black text-ink ${className}`}
       style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }}
     >
       {username.trim().slice(0, 1).toUpperCase() || "小"}

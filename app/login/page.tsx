@@ -35,34 +35,46 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     <>
       <SiteHeader />
       <main id="main" className="flex-1">
-        <div className="px-4 py-12 sm:px-6 sm:py-16">
-          <AuthCard
-            title="登录"
-            description="使用用户名和密码登录。当前版本只支持用户名，不使用邮箱。"
-            error={error}
-            footer={
-              <>
-                还没有账号？{" "}
-                <AuthFooterLink href="/register">注册一个</AuthFooterLink>
-              </>
-            }
+        <div className="relative overflow-hidden px-4 py-12 sm:px-6 sm:py-16">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -left-4 top-6 select-none font-serif text-[9rem] font-black leading-none text-ink/[0.04] sm:text-[13rem]"
           >
-            <form action="/api/v1/auth/login" method="post" className="space-y-4">
-              <input type="hidden" name="next" value={next} />
-              <AuthField
-                label="用户名"
-                name="username"
-                autoComplete="username"
-              />
-              <AuthField
-                label="密码"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-              />
-              <AuthSubmit>登录</AuthSubmit>
-            </form>
-          </AuthCard>
+            登录
+          </span>
+          <div className="relative">
+            <AuthCard
+              title="登录"
+              description="使用用户名和密码登录。当前版本只支持用户名，不使用邮箱。"
+              error={error}
+              footer={
+                <>
+                  还没有账号？{" "}
+                  <AuthFooterLink href="/register">注册一个</AuthFooterLink>
+                </>
+              }
+            >
+              <form
+                action="/api/v1/auth/login"
+                method="post"
+                className="space-y-4"
+              >
+                <input type="hidden" name="next" value={next} />
+                <AuthField
+                  label="用户名"
+                  name="username"
+                  autoComplete="username"
+                />
+                <AuthField
+                  label="密码"
+                  name="password"
+                  type="password"
+                  autoComplete="current-password"
+                />
+                <AuthSubmit>登录</AuthSubmit>
+              </form>
+            </AuthCard>
+          </div>
         </div>
       </main>
       <SiteFooter />

@@ -24,34 +24,35 @@ export function Pagination({
   return (
     <nav
       aria-label="分页"
-      className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-line pt-6 text-sm sm:flex-row"
+      className="mt-10 flex flex-col items-center justify-between gap-4 border-t-[2.5px] border-ink pt-6 text-sm sm:flex-row"
     >
-      <p className="text-ink-muted">
-        第 {page} / {totalPages} 页
+      <p className="font-mono text-xs tracking-[0.12em] text-ink-muted">
+        PAGE {String(page).padStart(2, "0")} /{" "}
+        {String(totalPages).padStart(2, "0")}
       </p>
-      <div className="flex items-center gap-2">
+      <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
         {page > 1 ? (
-          <Link
-            href={previousHref}
-            className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-4 text-ink transition-colors hover:border-brick hover:text-brick"
-          >
-            上一页
+          <Link href={previousHref} className="btn btn-ghost">
+            ← 上一页
           </Link>
         ) : (
-          <span className="inline-flex min-h-11 items-center rounded-lg border border-line px-4 text-ink-muted/60">
-            上一页
+          <span
+            aria-disabled="true"
+            className="btn btn-ghost cursor-not-allowed opacity-40"
+          >
+            ← 上一页
           </span>
         )}
         {page < totalPages ? (
-          <Link
-            href={nextHref}
-            className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-4 text-ink transition-colors hover:border-brick hover:text-brick"
-          >
-            下一页
+          <Link href={nextHref} className="btn btn-ink">
+            下一页 →
           </Link>
         ) : (
-          <span className="inline-flex min-h-11 items-center rounded-lg border border-line px-4 text-ink-muted/60">
-            下一页
+          <span
+            aria-disabled="true"
+            className="btn btn-ghost cursor-not-allowed opacity-40"
+          >
+            下一页 →
           </span>
         )}
       </div>

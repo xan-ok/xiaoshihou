@@ -65,25 +65,24 @@ export default async function AdminItemEditPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-ink pb-4">
         <div>
           <Link
             href="/admin/items"
-            className="text-sm text-ink-muted hover:text-brick"
+            className="inline-flex min-h-11 items-center font-mono text-[10px] font-bold tracking-[0.12em] text-ink-muted hover:text-brick"
           >
             ← 返回条目列表
           </Link>
-          <h2 className="mt-1 font-serif text-2xl text-ink">{item.title}</h2>
-          <p className="mt-1 text-xs text-ink-muted">
+          <h2 className="mt-1 font-serif text-3xl font-black text-ink">
+            {item.title}
+          </h2>
+          <p className="mt-1 font-mono text-[10px] text-ink-muted">
             {category?.label ?? item.category} · {item.yearStart}–
             {item.yearEnd} · {item.viewCount} 次浏览 · {item.commentCount} 条评论
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Link
-            href={`/item/${item.id}`}
-            className="inline-flex min-h-10 items-center rounded-md border border-line bg-card px-3 text-sm text-ink-muted hover:text-brick"
-          >
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href={`/item/${item.id}`} className="btn btn-ghost">
             查看前台
           </Link>
           {!item.mergedIntoId ? (
@@ -93,10 +92,7 @@ export default async function AdminItemEditPage({
                 name="status"
                 value={item.status === "published" ? "offline" : "published"}
               />
-              <button
-                type="submit"
-                className="inline-flex min-h-10 items-center rounded-md bg-brick px-4 text-sm text-white hover:bg-brick-deep"
-              >
+              <button type="submit" className="btn btn-primary">
                 {item.status === "published" ? "下线" : "上架"}
               </button>
             </form>
@@ -105,26 +101,22 @@ export default async function AdminItemEditPage({
       </div>
 
       {search.error ? (
-        <p className="rounded-lg border border-brick/30 bg-brick/5 px-3 py-2 text-sm text-brick">
-          {search.error}
-        </p>
+        <p className="notice notice-danger">{search.error}</p>
       ) : null}
       {search.saved ? (
-        <p className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
-          条目已保存。
-        </p>
+        <p className="notice notice-success">条目已保存。</p>
       ) : null}
       {search.merged ? (
-        <p className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
+        <p className="notice notice-success">
           合并完成。旧条目链接会永久跳转到当前条目。
         </p>
       ) : null}
       {item.mergedIntoId ? (
-        <p className="rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink-muted">
+        <p className="notice notice-muted">
           该条目已合并到{" "}
           <Link
             href={`/admin/items/${item.mergedIntoId}`}
-            className="text-brick hover:underline"
+            className="font-bold text-brick underline"
           >
             {item.mergedIntoId}
           </Link>
@@ -135,26 +127,31 @@ export default async function AdminItemEditPage({
       <form
         action={updateItemAction.bind(null, item.id)}
         encType="multipart/form-data"
-        className="space-y-5 rounded-xl border border-line bg-card p-4 sm:p-5"
+        className="space-y-5 border-[2.5px] border-ink bg-card p-4 shadow-hard-sm sm:p-6"
       >
+        <div className="border-b-2 border-ink pb-2">
+          <span className="font-mono text-[10px] font-bold tracking-[0.18em] text-ink-muted">
+            EDIT ITEM
+          </span>
+          <h3 className="mt-1 font-serif text-xl font-black text-ink">
+            编辑条目
+          </h3>
+        </div>
+
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block text-sm text-ink">
-            <span className="mb-1 block text-ink-muted">标题</span>
+          <label className="block">
+            <span className="field-label">标题</span>
             <input
               name="title"
               defaultValue={item.title}
               required
               maxLength={120}
-              className="min-h-11 w-full rounded-lg border border-line bg-paper px-3 text-ink focus:border-brick"
+              className="field"
             />
           </label>
-          <label className="block text-sm text-ink">
-            <span className="mb-1 block text-ink-muted">分类</span>
-            <select
-              name="category"
-              defaultValue={item.category}
-              className="min-h-11 w-full rounded-lg border border-line bg-paper px-3 text-ink focus:border-brick"
-            >
+          <label className="block">
+            <span className="field-label">分类</span>
+            <select name="category" defaultValue={item.category} className="field">
               {CATEGORY_LIST.map((option) => (
                 <option key={option.key} value={option.key}>
                   {option.label}
@@ -162,8 +159,8 @@ export default async function AdminItemEditPage({
               ))}
             </select>
           </label>
-          <label className="block text-sm text-ink">
-            <span className="mb-1 block text-ink-muted">开始年份</span>
+          <label className="block">
+            <span className="field-label">开始年份</span>
             <input
               name="yearStart"
               type="number"
@@ -171,11 +168,11 @@ export default async function AdminItemEditPage({
               max={2100}
               defaultValue={item.yearStart}
               required
-              className="min-h-11 w-full rounded-lg border border-line bg-paper px-3 text-ink focus:border-brick"
+              className="field font-mono"
             />
           </label>
-          <label className="block text-sm text-ink">
-            <span className="mb-1 block text-ink-muted">结束年份</span>
+          <label className="block">
+            <span className="field-label">结束年份</span>
             <input
               name="yearEnd"
               type="number"
@@ -183,29 +180,25 @@ export default async function AdminItemEditPage({
               max={2100}
               defaultValue={item.yearEnd}
               required
-              className="min-h-11 w-full rounded-lg border border-line bg-paper px-3 text-ink focus:border-brick"
+              className="field font-mono"
             />
           </label>
-          <label className="block text-sm text-ink">
-            <span className="mb-1 block text-ink-muted">状态</span>
-            <select
-              name="status"
-              defaultValue={item.status}
-              className="min-h-11 w-full rounded-lg border border-line bg-paper px-3 text-ink focus:border-brick"
-            >
+          <label className="block">
+            <span className="field-label">状态</span>
+            <select name="status" defaultValue={item.status} className="field">
               <option value="published">已上架</option>
               <option value="offline">已下线</option>
             </select>
           </label>
-          <label className="block text-sm text-ink">
-            <span className="mb-1 block text-ink-muted">
+          <label className="block">
+            <span className="field-label">
               封面替换（可选，jpg/png/webp，≤5MB）
             </span>
             <input
               name="cover"
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              className="block min-h-11 w-full rounded-lg border border-line bg-paper px-3 py-2.5 text-sm text-ink file:mr-3 file:rounded-md file:border-0 file:bg-brick file:px-3 file:py-2 file:text-white"
+              className="field-file"
             />
             {item.coverImageKey ? (
               <span className="mt-2 block text-xs text-ink-muted">
@@ -213,7 +206,7 @@ export default async function AdminItemEditPage({
                 <Link
                   href={publicImageUrl(item.coverImageKey)}
                   target="_blank"
-                  className="text-brick hover:underline"
+                  className="font-bold text-brick hover:underline"
                 >
                   查看
                 </Link>
@@ -222,67 +215,67 @@ export default async function AdminItemEditPage({
           </label>
         </div>
 
-        <label className="block text-sm text-ink">
-          <span className="mb-1 block text-ink-muted">摘要（≤280 字）</span>
+        <label className="block">
+          <span className="field-label">摘要（≤280 字）</span>
           <textarea
             name="summary"
             rows={2}
             maxLength={280}
             defaultValue={item.summary ?? ""}
-            className="w-full rounded-lg border border-line bg-paper px-3 py-2.5 leading-7 text-ink focus:border-brick"
+            className="field leading-7"
           />
         </label>
 
-        <label className="block text-sm text-ink">
-          <span className="mb-1 block text-ink-muted">
-            别名（每行一个，最多 10 个）
-          </span>
+        <label className="block">
+          <span className="field-label">别名（每行一个，最多 10 个）</span>
           <textarea
             name="aliases"
             rows={3}
             defaultValue={aliases.map((row) => row.alias).join("\n")}
-            className="w-full rounded-lg border border-line bg-paper px-3 py-2.5 leading-7 text-ink focus:border-brick"
+            className="field leading-7"
           />
         </label>
 
-        <label className="block text-sm text-ink">
-          <span className="mb-1 block text-ink-muted">主介绍</span>
+        <label className="block">
+          <span className="field-label">主介绍</span>
           <textarea
             name="content"
             rows={12}
             defaultValue={item.content}
             required
-            className="w-full rounded-lg border border-line bg-paper px-3 py-2.5 leading-7 text-ink focus:border-brick"
+            className="field leading-7"
           />
         </label>
 
         <div className="flex justify-end">
-          <button
-            type="submit"
-            className="inline-flex min-h-11 items-center rounded-lg bg-brick px-6 text-sm font-medium text-white hover:bg-brick-deep"
-          >
+          <button type="submit" className="btn btn-primary px-7">
             保存条目
           </button>
         </div>
       </form>
 
       {!item.mergedIntoId ? (
-        <section className="rounded-xl border border-brick/20 bg-brick/5 p-4 sm:p-5">
-          <h3 className="font-serif text-xl text-ink">合并重复条目</h3>
-          <p className="mt-1 text-sm text-ink-muted">
+        <section className="border-[2.5px] border-brick bg-brick/5 p-4 shadow-hard-sm sm:p-6">
+          <span className="font-mono text-[10px] font-bold tracking-[0.18em] text-brick">
+            DANGER ZONE
+          </span>
+          <h3 className="mt-1 font-serif text-xl font-black text-ink">
+            合并重复条目
+          </h3>
+          <p className="mt-1 text-sm leading-6 text-ink-muted">
             合并后，当前条目会下线，旧链接永久跳转到目标条目；名称与别名会保留到目标条目，评论与补充一并迁移。此操作不可在界面撤销。
           </p>
           <form
             action={mergeItemAction.bind(null, item.id)}
             className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end"
           >
-            <label className="block flex-1 text-sm text-ink">
-              <span className="mb-1 block text-ink-muted">目标条目</span>
+            <label className="block flex-1">
+              <span className="field-label">目标条目</span>
               <select
                 name="targetId"
                 required
                 defaultValue=""
-                className="min-h-11 w-full rounded-lg border border-line bg-paper px-3 text-ink focus:border-brick"
+                className="field"
               >
                 <option value="" disabled>
                   选择要合并到的条目
@@ -296,7 +289,7 @@ export default async function AdminItemEditPage({
             </label>
             <button
               type="submit"
-              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-brick px-5 text-sm font-medium text-brick hover:bg-brick hover:text-white"
+              className="inline-flex min-h-11 items-center justify-center border-2 border-brick bg-card px-5 text-sm font-bold text-brick shadow-hard-sm transition-colors hover:bg-brick hover:text-paper"
             >
               确认合并
             </button>

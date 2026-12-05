@@ -15,7 +15,7 @@ type ProfileEditorProps = {
 };
 
 const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brick/60 focus-visible:ring-offset-2 focus-visible:ring-offset-paper";
+  "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-brick";
 
 export function ProfileEditor({
   username,
@@ -24,14 +24,15 @@ export function ProfileEditor({
   initialAvatarUrl,
 }: ProfileEditorProps) {
   return (
-    <section className="rounded-2xl border border-line bg-card p-5 sm:p-7">
+    <section className="border-[2.5px] border-ink bg-card p-5 shadow-hard sm:p-7">
       <div className="flex flex-wrap items-center gap-4 sm:gap-5">
         <AvatarEditor
           username={username}
           initialAvatarUrl={initialAvatarUrl}
         />
         <div className="min-w-0">
-          <h1 className="truncate font-serif text-2xl text-ink sm:text-3xl">
+          <span className="stamp text-ink-muted">MEMBER FILE</span>
+          <h1 className="mt-2 truncate font-serif text-2xl font-black text-ink sm:text-3xl">
             {username}
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
@@ -40,7 +41,7 @@ export function ProfileEditor({
         </div>
       </div>
 
-      <div className="mt-5 border-t border-line pt-5">
+      <div className="mt-5 border-t-2 border-ink pt-5">
         <BioEditor initialBio={initialBio} />
       </div>
     </section>
@@ -321,21 +322,21 @@ function AvatarEditor({
         onClick={openDialog}
         aria-haspopup="dialog"
         aria-label="更换头像"
-        className={`group relative h-[88px] w-[88px] shrink-0 rounded-full ${focusRing}`}
+        className={`group relative h-[88px] w-[88px] shrink-0 rounded-full border-2 border-ink bg-card shadow-hard-sm ${focusRing}`}
       >
         {avatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={avatarUrl}
             alt={`${username} 的头像`}
-            className="h-full w-full rounded-full border border-line object-cover"
+            className="h-full w-full rounded-full border-2 border-ink object-cover"
           />
         ) : (
-          <span className="flex h-full w-full items-center justify-center rounded-full border border-line bg-brick/10 font-serif text-4xl text-brick">
+          <span className="flex h-full w-full items-center justify-center rounded-full border-2 border-ink bg-mustard font-serif text-4xl font-black text-ink">
             {username.trim().slice(0, 1).toUpperCase() || "小"}
           </span>
         )}
-        <span className="absolute inset-x-0 bottom-0 rounded-b-full bg-ink/65 py-0.5 text-center text-[10px] text-white">
+        <span className="absolute inset-x-0 bottom-0 rounded-b-full bg-ink/70 py-0.5 text-center text-[10px] font-bold text-white">
           更换
         </span>
       </button>
@@ -345,7 +346,7 @@ function AvatarEditor({
       </p>
 
       {status ? (
-        <p role="status" className="mt-2 text-xs text-green-700">
+        <p role="status" className="mt-2 text-xs font-bold text-moss">
           {status}
         </p>
       ) : null}
@@ -362,11 +363,11 @@ function AvatarEditor({
         onClick={(event) => {
           if (event.target === dialogRef.current) closeDialog();
         }}
-        className="m-auto w-[calc(100vw-2rem)] max-w-[420px] rounded-2xl border border-line bg-card p-4 text-ink shadow-xl backdrop:bg-ink/50 sm:p-6"
+        className="m-auto w-[calc(100vw-2rem)] max-w-[420px] border-[2.5px] border-ink bg-card p-4 text-ink shadow-hard-lg backdrop:bg-ink/60 sm:p-6"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 id="avatar-dialog-title" className="font-serif text-xl text-ink">
+            <h2 id="avatar-dialog-title" className="font-serif text-xl font-black text-ink">
               更换头像
             </h2>
             <p id="avatar-dialog-desc" className="mt-1 text-sm text-ink-muted">
@@ -378,7 +379,7 @@ function AvatarEditor({
             onClick={closeDialog}
             disabled={uploading}
             aria-label="关闭"
-            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-paper disabled:opacity-50 ${focusRing}`}
+            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-ink bg-card text-ink-muted hover:bg-paper-deep disabled:opacity-50 ${focusRing}`}
           >
             <svg
               aria-hidden="true"
@@ -401,7 +402,7 @@ function AvatarEditor({
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
               onPointerCancel={handlePointerUp}
-              className="relative mx-auto mt-4 aspect-square w-full max-w-[320px] cursor-grab touch-none overflow-hidden rounded-full border border-line bg-paper active:cursor-grabbing"
+              className="relative mx-auto mt-4 aspect-square w-full max-w-[320px] cursor-grab touch-none overflow-hidden rounded-full border-2 border-ink bg-paper active:cursor-grabbing"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -441,14 +442,14 @@ function AvatarEditor({
             </div>
           </>
         ) : (
-          <div className="mt-5 flex min-h-[220px] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-line bg-paper p-6 text-center">
+          <div className="mt-5 flex min-h-[220px] flex-col items-center justify-center gap-3 border-2 border-dashed border-ink bg-paper p-6 text-center">
             <p className="text-sm text-ink-muted">
               选择一张 jpg、png 或 webp 图片，最大 5MB。
             </p>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className={`inline-flex min-h-11 items-center rounded-lg bg-brick px-5 text-sm text-white hover:bg-brick-deep ${focusRing}`}
+              className={`btn btn-primary ${focusRing}`}
             >
               选择图片
             </button>
@@ -471,27 +472,24 @@ function AvatarEditor({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
-            className={`mt-3 inline-flex min-h-11 items-center text-sm text-brick hover:underline disabled:opacity-50 ${focusRing}`}
+            className={`mt-3 inline-flex min-h-11 items-center border-b-2 border-ink text-sm font-bold text-ink hover:border-brick hover:text-brick disabled:opacity-50 ${focusRing}`}
           >
             重新选择图片
           </button>
         ) : null}
 
         {error ? (
-          <p
-            role="alert"
-            className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-          >
+          <p role="alert" className="notice notice-danger mt-3">
             {error}
           </p>
         ) : null}
 
-        <div className="mt-5 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:justify-end">
+        <div className="mt-5 flex flex-col gap-3 border-t-2 border-ink pt-4 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={closeDialog}
             disabled={uploading}
-            className={`inline-flex min-h-11 items-center justify-center rounded-lg border border-line px-5 text-sm text-ink hover:bg-paper disabled:opacity-50 ${focusRing}`}
+            className={`btn btn-ghost ${focusRing}`}
           >
             取消
           </button>
@@ -499,7 +497,7 @@ function AvatarEditor({
             type="button"
             onClick={confirmAvatar}
             disabled={!previewUrl || uploading}
-            className={`inline-flex min-h-11 items-center justify-center rounded-lg bg-brick px-5 text-sm text-white hover:bg-brick-deep disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
+            className={`btn btn-primary ${focusRing}`}
           >
             {uploading ? "上传中…" : "确认上传"}
           </button>
@@ -595,13 +593,15 @@ function BioEditor({ initialBio }: { initialBio: string }) {
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm text-ink-muted">个人介绍</h2>
+        <h2 className="font-mono text-[10px] font-bold tracking-[0.18em] text-ink-muted">
+          个人介绍 / BIO
+        </h2>
         {!editing ? (
           <button
             ref={editButtonRef}
             type="button"
             onClick={startEditing}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm text-brick hover:bg-paper ${focusRing}`}
+            className={`inline-flex min-h-11 items-center gap-1.5 border-2 border-ink bg-card px-3 text-sm font-bold text-ink shadow-hard-sm transition-colors hover:bg-mustard ${focusRing}`}
           >
             <svg
               aria-hidden="true"
@@ -632,7 +632,7 @@ function BioEditor({ initialBio }: { initialBio: string }) {
             {savedBio || "还没有个人介绍，写几句吧。"}
           </p>
           {status ? (
-            <p role="status" className="mt-2 text-xs text-green-700">
+            <p role="status" className="mt-2 text-xs font-bold text-moss">
               {status}
             </p>
           ) : null}
@@ -659,7 +659,7 @@ function BioEditor({ initialBio }: { initialBio: string }) {
                 cancelEditing();
               }
             }}
-            className={`w-full rounded-lg border border-line bg-paper px-3 py-2.5 leading-7 text-ink placeholder:text-ink-muted/70 focus:border-brick ${focusRing}`}
+            className={`field leading-7 ${focusRing}`}
             placeholder="介绍一下你和这些老物件的故事……"
           />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
@@ -681,7 +681,7 @@ function BioEditor({ initialBio }: { initialBio: string }) {
           {error ? (
             <p
               role="alert"
-              className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+              className="notice notice-danger mt-2"
             >
               {error}
             </p>
@@ -692,7 +692,7 @@ function BioEditor({ initialBio }: { initialBio: string }) {
               type="button"
               onClick={saveBio}
               disabled={saving}
-              className={`inline-flex min-h-11 items-center rounded-lg bg-brick px-5 text-sm text-white hover:bg-brick-deep disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
+              className={`btn btn-primary ${focusRing}`}
             >
               {saving ? "保存中…" : "保存"}
             </button>
@@ -700,7 +700,7 @@ function BioEditor({ initialBio }: { initialBio: string }) {
               type="button"
               onClick={cancelEditing}
               disabled={saving}
-              className={`inline-flex min-h-11 items-center rounded-lg border border-line px-5 text-sm text-ink hover:bg-paper disabled:opacity-50 ${focusRing}`}
+              className={`btn btn-ghost ${focusRing}`}
             >
               取消
             </button>

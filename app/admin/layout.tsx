@@ -1,15 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { AdminNav } from "@/components/admin-nav";
 import { getSessionUser } from "@/lib/auth/session";
-
-const NAV = [
-  { href: "/admin", label: "概览" },
-  { href: "/admin/items", label: "条目" },
-  { href: "/admin/comments", label: "评论" },
-  { href: "/admin/supplements", label: "补充审核" },
-  { href: "/admin/users", label: "用户" },
-  { href: "/admin/settings", label: "账号" },
-];
 
 export default async function AdminLayout({
   children,
@@ -22,37 +14,44 @@ export default async function AdminLayout({
   if (user.role !== "admin") notFound();
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
-        <div>
-          <p className="text-xs tracking-[0.2em] text-ink-muted">ADMIN</p>
-          <h1 className="mt-1 font-serif text-3xl text-ink">管理后台</h1>
+    <div className="flex min-h-screen flex-col bg-paper">
+      <header className="on-dark border-b-[3px] border-ink bg-ink text-paper ink-texture">
+        <div className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
+          <h1 className="sr-only">管理后台</h1>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Link
+              href="/admin"
+              className="flex min-h-11 items-center gap-3"
+              aria-label="后台概览"
+            >
+              <span className="inline-flex -rotate-2 items-center border-2 border-paper bg-brick px-2.5 py-1 font-serif text-lg font-black tracking-[0.16em] text-paper">
+                小时候
+              </span>
+              <span className="font-mono text-[10px] font-bold tracking-[0.22em] text-mustard">
+                CONTROL ROOM / 管理后台
+              </span>
+            </Link>
+            <div className="flex flex-wrap items-center gap-3 text-xs text-paper/75">
+              <span className="font-mono">
+                管理员：<span className="text-paper">{user.username}</span>
+              </span>
+              <Link
+                href="/"
+                className="inline-flex min-h-11 items-center border-2 border-paper/35 px-3 font-bold text-paper/80 transition-colors hover:border-mustard hover:text-mustard"
+              >
+                返回站点 →
+              </Link>
+            </div>
+          </div>
+          <AdminNav />
         </div>
-        <p className="text-sm text-ink-muted">
-          管理员：{user.username}
-        </p>
-      </div>
-      <nav
-        aria-label="后台导航"
-        className="mt-4 flex flex-wrap gap-2 border-b border-line pb-4 text-sm"
-      >
-        {NAV.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="inline-flex min-h-10 items-center rounded-full border border-line bg-card px-4 text-ink-muted transition-colors hover:border-brick/40 hover:text-brick"
-          >
-            {item.label}
-          </Link>
-        ))}
-        <Link
-          href="/"
-          className="ml-auto inline-flex min-h-10 items-center px-2 text-ink-muted transition-colors hover:text-brick"
-        >
-          返回站点
-        </Link>
-      </nav>
-      <div className="mt-6">{children}</div>
+      </header>
+
+      <main id="main" className="flex-1">
+        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+          {children}
+        </div>
+      </main>
     </div>
   );
 }

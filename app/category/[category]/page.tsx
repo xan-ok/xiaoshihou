@@ -67,26 +67,65 @@ export default async function CategoryPage({
     <>
       <SiteHeader />
       <main id="main" className="flex-1">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-          <nav aria-label="面包屑" className="text-sm text-ink-muted">
-            <Link href="/" className="hover:text-brick">
-              首页
-            </Link>
-            <span className="mx-2">/</span>
-            <span>{meta.label}</span>
-          </nav>
+        <header
+          className={`relative overflow-hidden border-b-[3px] border-ink ${meta.soft}`}
+        >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-4 -top-8 select-none font-serif text-[10rem] font-black leading-none text-ink/[0.06] sm:text-[14rem]"
+          >
+            {meta.char}
+          </span>
+          <div className="relative mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+            <nav
+              aria-label="面包屑"
+              className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold tracking-[0.12em] text-ink-muted"
+            >
+              <Link
+                href="/"
+                className="inline-flex min-h-11 items-center hover:text-brick"
+              >
+                首页
+              </Link>
+              <span aria-hidden="true">/</span>
+              <span className="text-ink">{meta.label}</span>
+            </nav>
 
-          <header className="mt-5">
-            <p className="text-xs tracking-[0.3em] text-brick">CATEGORY</p>
-            <h1 className="mt-3 font-serif text-3xl text-ink sm:text-4xl">
-              {meta.label}
-            </h1>
-            <p className="mt-3 max-w-2xl text-base leading-7 text-ink-muted">
-              {meta.description}。共 {result.pagination.total} 条已收录内容。
-            </p>
-          </header>
+            <div className="mt-3 flex flex-wrap items-end justify-between gap-5">
+              <div>
+                <span className={`stamp ${meta.tone}`}>CATEGORY</span>
+                <h1 className="mt-3 font-serif text-5xl font-black leading-none text-ink sm:text-6xl">
+                  {meta.label}
+                </h1>
+                <p className="mt-3 max-w-2xl text-base leading-7 text-ink-muted">
+                  {meta.description}。共 {result.pagination.total} 条已收录内容。
+                </p>
+              </div>
+              <div className="hidden h-24 w-24 rotate-3 items-center justify-center border-[3px] border-ink bg-card shadow-hard sm:flex">
+                <span className="font-serif text-5xl font-black text-ink">
+                  {meta.char}
+                </span>
+              </div>
+            </div>
+          </div>
+        </header>
 
-          <div className="mt-7">
+        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-mono text-[11px] font-bold tracking-[0.2em] text-ink-muted">
+              按年代筛选 / DECADE
+            </h2>
+            {decade ? (
+              <Link
+                href={`/category/${category}`}
+                className="inline-flex min-h-11 items-center font-mono text-[11px] font-bold text-brick underline decoration-2 underline-offset-4"
+              >
+                清除筛选
+              </Link>
+            ) : null}
+          </div>
+
+          <div className="mt-3">
             <YearFilter
               basePath={`/category/${category}`}
               query={query}
@@ -94,17 +133,24 @@ export default async function CategoryPage({
             />
           </div>
 
-          <div className="mt-8">
+          <div className="mt-7">
             {result.items.length > 0 ? (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {result.items.map((item) => (
-                  <ItemCard key={item.id} item={item} />
+                {result.items.map((item, index) => (
+                  <ItemCard
+                    key={item.id}
+                    item={item}
+                    index={(page - 1) * 12 + index}
+                  />
                 ))}
               </div>
             ) : (
               <EmptyState
                 title="这个筛选下还没有条目"
-                description="换一个年代或分类看看，演示数据可用 pnpm db:seed:demo 写入。"
+                description="换一个年代，或者回到全部年代看看。档案还在继续补。"
+                actionHref={`/category/${category}`}
+                actionLabel="查看全部年代"
+                tone="search"
               />
             )}
           </div>
