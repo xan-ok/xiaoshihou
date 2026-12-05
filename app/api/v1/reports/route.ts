@@ -152,11 +152,5 @@ export async function POST(request: Request) {
     return ok({ report: { id: created.id } });
   }
 
-  return backWithMessage(
-    request,
-    next,
-    anchor,
-    "report",
-    "举报已提交，管理员会尽快处理",
-  );
+  return backWithMessage(request, next, anchor, "report", "ok");
 }
