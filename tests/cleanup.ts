@@ -90,7 +90,11 @@ export async function cleanupTestData() {
          or content like 'E2E %'
     `;
 
-    await sql`delete from user_messages where user_id = any(${userIds}::uuid[])`;
+    await sql`
+      delete from user_messages
+      where user_id = any(${userIds}::uuid[])
+         or title like 'E2E %'
+    `;
     await sql`
       delete from post_likes
       where user_id = any(${userIds}::uuid[])
