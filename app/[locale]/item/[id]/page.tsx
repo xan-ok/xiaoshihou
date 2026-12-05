@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { LocaleLink } from "@/components/locale-link";
 import { FavoriteButton } from "@/components/favorite-button";
 import { ItemMedia } from "@/components/item-media";
+import { ItemShareCard } from "@/components/item-share-card";
 import { RatingStars } from "@/components/rating-stars";
 import { ReportForm } from "@/components/report-form";
 import { SiteFooter } from "@/components/site-footer";
@@ -453,6 +454,16 @@ export default async function ItemPage({
                         initialFavorited={favorited}
                         isLoggedIn={Boolean(user)}
                         loginHref={`/login?next=/item/${item.id}`}
+                      />
+                      <ItemShareCard
+                        itemId={item.id}
+                        title={item.title}
+                        category={item.category}
+                        region={item.region}
+                        yearStart={item.yearStart}
+                        yearEnd={item.yearEnd}
+                        coverUrl={item.coverImageUrl}
+                        coverIsAiGenerated={item.coverIsAiGenerated}
                       />
                       <span className="font-mono text-[10px] tracking-[0.1em] text-ink-muted">
                         {copy.favoriteHint}
