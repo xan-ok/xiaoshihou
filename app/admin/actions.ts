@@ -70,8 +70,12 @@ export async function updateItemAction(itemId: string, formData: FormData) {
   if (!content) {
     backWithError(path, "主介绍不能为空");
   }
-  if (status !== "published" && status !== "offline") {
-    backWithError(path, "状态仅支持上架或下线");
+  if (
+    status !== "pending" &&
+    status !== "published" &&
+    status !== "offline"
+  ) {
+    backWithError(path, "状态仅支持待审核、上架或下线");
   }
   if (aliases.some((alias) => alias.length > 120)) {
     backWithError(path, "单个别名不能超过 120 字");
@@ -115,6 +119,7 @@ export async function updateItemAction(itemId: string, formData: FormData) {
   revalidatePath("/");
   revalidatePath(`/item/${itemId}`);
   revalidatePath("/admin/items");
+  revalidatePath("/me");
   redirect(`${path}?saved=1`);
 }
 
@@ -131,6 +136,7 @@ export async function setItemStatusAction(itemId: string, formData: FormData) {
   revalidatePath("/");
   revalidatePath(`/item/${itemId}`);
   revalidatePath("/admin/items");
+  revalidatePath("/me");
   redirect(`/admin/items?updated=${status === "published" ? "online" : "offline"}`);
 }
 

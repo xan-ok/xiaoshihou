@@ -1,4 +1,5 @@
 import { CATEGORY_LIST, DECADES, type CategoryKey } from "@/lib/categories";
+import { FilterSelect } from "@/components/filter-select";
 
 type SearchFormProps = {
   keyword?: string;
@@ -60,39 +61,31 @@ export function SearchForm({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="sr-only" htmlFor="hero-search-category">
-            分类
-          </label>
-          <select
-            id="hero-search-category"
+          <FilterSelect
             name="category"
+            label="分类"
+            placeholder="全部分类"
             defaultValue={category ?? ""}
-            className="h-11 min-w-0 border-2 border-paper/45 bg-ink px-3 text-sm font-semibold text-paper focus:border-mustard focus:outline-none"
-          >
-            <option value="">全部分类</option>
-            {CATEGORY_LIST.map((item) => (
-              <option key={item.key} value={item.key}>
-                {item.label}
-              </option>
-            ))}
-          </select>
+            options={CATEGORY_LIST.map((item) => ({
+              value: item.key,
+              label: item.label,
+            }))}
+            dark
+            className="w-32"
+          />
 
-          <label className="sr-only" htmlFor="hero-search-decade">
-            年代
-          </label>
-          <select
-            id="hero-search-decade"
+          <FilterSelect
             name="decade"
+            label="年代"
+            placeholder="全部年代"
             defaultValue={decade ? String(decade) : ""}
-            className="h-11 min-w-0 border-2 border-paper/45 bg-ink px-3 font-mono text-sm font-semibold text-paper focus:border-mustard focus:outline-none"
-          >
-            <option value="">全部年代</option>
-            {DECADES.map((value) => (
-              <option key={value} value={value}>
-                {value}s
-              </option>
-            ))}
-          </select>
+            options={DECADES.map((value) => ({
+              value: String(value),
+              label: `${value}s`,
+            }))}
+            dark
+            className="w-32"
+          />
 
           <span className="font-mono text-[10px] tracking-[0.14em] text-paper/70">
             也可以只选分类或年代

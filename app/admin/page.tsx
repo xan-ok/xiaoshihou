@@ -26,6 +26,7 @@ export default async function AdminOverviewPage() {
   const [
     itemTotal,
     publishedTotal,
+    pendingTotal,
     offlineTotal,
     userTotal,
     visibleComments,
@@ -42,6 +43,10 @@ export default async function AdminOverviewPage() {
       .select({ total: count() })
       .from(items)
       .where(eq(items.status, "published")),
+    db
+      .select({ total: count() })
+      .from(items)
+      .where(eq(items.status, "pending")),
     db
       .select({ total: count() })
       .from(items)
@@ -116,9 +121,9 @@ export default async function AdminOverviewPage() {
     {
       label: "条目总数",
       value: Number(itemTotal[0]?.total ?? 0),
-      hint: `上架 ${publishedTotal[0]?.total ?? 0} / 下线 ${
-        offlineTotal[0]?.total ?? 0
-      }`,
+      hint: `上架 ${publishedTotal[0]?.total ?? 0} / 待审 ${
+        pendingTotal[0]?.total ?? 0
+      } / 下线 ${offlineTotal[0]?.total ?? 0}`,
       tone: "bg-navy text-paper",
     },
     {

@@ -25,6 +25,7 @@ export const itemCategory = pgEnum("item_category", [
 
 export const itemStatus = pgEnum("item_status", [
   "draft",
+  "pending",
   "published",
   "offline",
 ]);
@@ -277,6 +278,49 @@ export const commentImages = pgTable(
   },
   (t) => [
     index("comment_images_comment_sort_idx").on(t.commentId, t.sortOrder),
+  ],
+);
+
+export const itemRatings = pgTable(
+  "item_ratings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => items.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    score: integer("score").notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("item_ratings_item_user_idx").on(t.itemId, t.userId),
+    index("item_ratings_item_idx").on(t.itemId),
+    check(
+      "item_ratings_score_check",
+      sql`${t.score} >= 1 and ${t.score} <= 10`,
+    ),
+  ],
+);
+
+export const itemFavorites = pgTable(
+  "item_favorites",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => items.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("item_favorites_item_user_idx").on(t.itemId, t.userId),
+    index("item_favorites_user_created_idx").on(t.userId, t.createdAt),
   ],
 );
 

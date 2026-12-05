@@ -29,6 +29,13 @@
       "when": 1796442505638,
       "tag": "0003_lonely_sentinels",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796450582916,
+      "tag": "0004_hot_baron_zemo",
+      "breakpoints": true
     }
   ]
 }

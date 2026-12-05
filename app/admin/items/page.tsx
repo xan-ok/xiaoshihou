@@ -4,11 +4,13 @@ import { db } from "@/db";
 import { items, users } from "@/db/schema";
 import { setItemStatusAction } from "@/app/admin/actions";
 import { CATEGORY_MAP } from "@/lib/categories";
+import { getRatingSummaries } from "@/lib/ratings";
 
 export const dynamic = "force-dynamic";
 
 const STATUS_LABELS: Record<string, string> = {
   draft: "草稿",
+  pending: "待审核",
   published: "已上架",
   offline: "已下线",
 };
@@ -16,6 +18,7 @@ const STATUS_LABELS: Record<string, string> = {
 function statusTone(status: string) {
   if (status === "published") return "bg-moss text-paper";
   if (status === "offline") return "bg-brick text-paper";
+  if (status === "pending") return "bg-mustard text-ink";
   return "bg-paper-deep text-ink-muted";
 }
 
@@ -26,7 +29,9 @@ export default async function AdminItemsPage({
 }) {
   const params = await searchParams;
   const statusFilter =
-    params.status === "published" || params.status === "offline"
+    params.status === "pending" ||
+    params.status === "published" ||
+    params.status === "offline"
       ? params.status
       : undefined;
 
@@ -49,6 +54,8 @@ export default async function AdminItemsPage({
     .orderBy(desc(items.createdAt))
     .limit(200);
 
+  const ratingMap = await getRatingSummaries(rows.map((row) => row.id));
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -64,6 +71,7 @@ export default async function AdminItemsPage({
         <div className="flex flex-wrap gap-2 text-sm">
           {[
             ["全部", "/admin/items"],
+            ["待审核", "/admin/items?status=pending"],
             ["已上架", "/admin/items?status=published"],
             ["已下线", "/admin/items?status=offline"],
           ].map(([label, href]) => {
@@ -111,6 +119,11 @@ export default async function AdminItemsPage({
             <p className="mt-1 font-mono text-[10px] text-ink-muted">
               {CATEGORY_MAP[item.category].label} · {item.yearStart}–
               {item.yearEnd} · {item.viewCount} 浏览 / {item.commentCount} 评论
+              {" · "}
+              怀旧指数{" "}
+              {ratingMap.get(item.id)?.count
+                ? `${ratingMap.get(item.id)?.average.toFixed(1)}（${ratingMap.get(item.id)?.count} 人）`
+                : "暂无评分"}
             </p>
             <p className="mt-0.5 font-mono text-[10px] text-ink-muted">
               {item.creator ?? "未知"}
@@ -123,7 +136,29 @@ export default async function AdminItemsPage({
               >
                 编辑
               </Link>
-              {!item.mergedIntoId ? (
+              {!item.mergedIntoId && item.status === "pending" ? (
+                <>
+                  <form action={setItemStatusAction.bind(null, item.id)}>
+                    <input type="hidden" name="status" value="published" />
+                    <button
+                      type="submit"
+                      className="inline-flex min-h-11 items-center border-2 border-brick bg-brick px-3 text-xs font-bold text-paper hover:bg-brick-deep"
+                    >
+                      通过
+                    </button>
+                  </form>
+                  <form action={setItemStatusAction.bind(null, item.id)}>
+                    <input type="hidden" name="status" value="offline" />
+                    <button
+                      type="submit"
+                      className="inline-flex min-h-11 items-center border-2 border-ink px-3 text-xs font-bold text-ink-muted hover:bg-mustard hover:text-ink"
+                    >
+                      驳回
+                    </button>
+                  </form>
+                </>
+              ) : null}
+              {!item.mergedIntoId && item.status !== "pending" ? (
                 <form action={setItemStatusAction.bind(null, item.id)}>
                   <input
                     type="hidden"
@@ -158,6 +193,7 @@ export default async function AdminItemsPage({
               <th>分类 / 年代</th>
               <th>状态</th>
               <th>浏览 / 评论</th>
+              <th>怀旧指数</th>
               <th>操作</th>
             </tr>
           </thead>
@@ -194,6 +230,11 @@ export default async function AdminItemsPage({
                 <td className="font-mono text-ink-muted">
                   {item.viewCount} / {item.commentCount}
                 </td>
+                <td className="font-mono text-ink-muted">
+                  {ratingMap.get(item.id)?.count
+                    ? `${ratingMap.get(item.id)?.average.toFixed(1)} / ${ratingMap.get(item.id)?.count} 人`
+                    : "—"}
+                </td>
                 <td>
                   <div className="flex flex-wrap items-center gap-2">
                     <Link
@@ -202,7 +243,29 @@ export default async function AdminItemsPage({
                     >
                       编辑
                     </Link>
-                    {!item.mergedIntoId ? (
+                    {!item.mergedIntoId && item.status === "pending" ? (
+                      <>
+                        <form action={setItemStatusAction.bind(null, item.id)}>
+                          <input type="hidden" name="status" value="published" />
+                          <button
+                            type="submit"
+                            className="inline-flex min-h-11 items-center border-2 border-brick bg-brick px-3 text-xs font-bold text-paper hover:bg-brick-deep"
+                          >
+                            通过
+                          </button>
+                        </form>
+                        <form action={setItemStatusAction.bind(null, item.id)}>
+                          <input type="hidden" name="status" value="offline" />
+                          <button
+                            type="submit"
+                            className="inline-flex min-h-11 items-center border-2 border-ink px-3 text-xs font-bold text-ink-muted hover:bg-mustard hover:text-ink"
+                          >
+                            驳回
+                          </button>
+                        </form>
+                      </>
+                    ) : null}
+                    {!item.mergedIntoId && item.status !== "pending" ? (
                       <form action={setItemStatusAction.bind(null, item.id)}>
                         <input
                           type="hidden"

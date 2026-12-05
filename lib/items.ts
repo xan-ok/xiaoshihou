@@ -111,6 +111,18 @@ export async function listItems(params: ListItemsParams) {
             ),
           ),
       ),
+      exists(
+        db
+          .select({ one: sql`1` })
+          .from(itemTags)
+          .innerJoin(tags, eq(itemTags.tagId, tags.id))
+          .where(
+            and(
+              eq(itemTags.itemId, items.id),
+              ilike(tags.name, pattern),
+            ),
+          ),
+      ),
     );
     if (keywordCondition) conditions.push(keywordCondition);
   }

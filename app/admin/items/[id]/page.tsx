@@ -9,6 +9,7 @@ import {
   updateItemAction,
 } from "@/app/admin/actions";
 import { CATEGORY_LIST, CATEGORY_MAP, isCategoryKey } from "@/lib/categories";
+import { getItemRatingSummary } from "@/lib/ratings";
 import { publicImageUrl } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -58,6 +59,7 @@ export default async function AdminItemEditPage({
       .orderBy(asc(items.title))
       .limit(200),
   ]);
+  const rating = await getItemRatingSummary(id);
 
   const category = isCategoryKey(item.category)
     ? CATEGORY_MAP[item.category]
@@ -79,13 +81,32 @@ export default async function AdminItemEditPage({
           <p className="mt-1 font-mono text-[10px] text-ink-muted">
             {category?.label ?? item.category} · {item.yearStart}–
             {item.yearEnd} · {item.viewCount} 次浏览 · {item.commentCount} 条评论
+            {" · "}
+            怀旧指数{" "}
+            {rating.count ? `${rating.average.toFixed(1)}（${rating.count} 人）` : "暂无评分"}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link href={`/item/${item.id}`} className="btn btn-ghost">
             查看前台
           </Link>
-          {!item.mergedIntoId ? (
+          {!item.mergedIntoId && item.status === "pending" ? (
+            <>
+              <form action={setItemStatusAction.bind(null, item.id)}>
+                <input type="hidden" name="status" value="published" />
+                <button type="submit" className="btn btn-primary">
+                  通过
+                </button>
+              </form>
+              <form action={setItemStatusAction.bind(null, item.id)}>
+                <input type="hidden" name="status" value="offline" />
+                <button type="submit" className="btn btn-ghost">
+                  驳回
+                </button>
+              </form>
+            </>
+          ) : null}
+          {!item.mergedIntoId && item.status !== "pending" ? (
             <form action={setItemStatusAction.bind(null, item.id)}>
               <input
                 type="hidden"
@@ -186,6 +207,7 @@ export default async function AdminItemEditPage({
           <label className="block">
             <span className="field-label">状态</span>
             <select name="status" defaultValue={item.status} className="field">
+              <option value="pending">待审核</option>
               <option value="published">已上架</option>
               <option value="offline">已下线</option>
             </select>

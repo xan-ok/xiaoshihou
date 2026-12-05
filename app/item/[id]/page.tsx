@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { connection } from "next/server";
+import { FavoriteButton } from "@/components/favorite-button";
+import { ItemMedia } from "@/components/item-media";
+import { RatingStars } from "@/components/rating-stars";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getSessionUser } from "@/lib/auth/session";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { listComments } from "@/lib/comments";
+import { isItemFavorited } from "@/lib/favorites";
 import { getItemDetail, incrementItemView } from "@/lib/items";
+import { getItemRatingSummary, getUserRating } from "@/lib/ratings";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -34,6 +38,9 @@ export async function generateMetadata({
 
   const item = await getItemDetail(id);
   if (!item) return {};
+
+  const user = await getSessionUser();
+  if (item.status !== "published" && user?.role !== "admin") return {};
 
   return {
     title: `${item.title} · 小时候`,
@@ -74,6 +81,12 @@ export default async function ItemPage({
   if (item.status === "published" && user?.role !== "admin") {
     await incrementItemView(item.id);
   }
+
+  const [ratingSummary, userRating, favorited] = await Promise.all([
+    getItemRatingSummary(item.id),
+    user ? getUserRating(item.id, user.id) : Promise.resolve(null),
+    user ? isItemFavorited(item.id, user.id) : Promise.resolve(false),
+  ]);
 
   const error = Array.isArray(search.error) ? search.error[0] : search.error;
   const commentError = Array.isArray(search.commentError)
@@ -119,35 +132,13 @@ export default async function ItemPage({
           </nav>
 
           <article className="mt-4">
-            <div className="grid gap-7 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start">
-              <div className="relative border-[2.5px] border-ink bg-[linear-gradient(135deg,#f7ebdd,#e5d3b3)] shadow-hard">
-                <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden">
-                  {item.coverImageUrl ? (
-                    <Image
-                      src={item.coverImageUrl}
-                      alt={item.title}
-                      fill
-                      priority
-                      sizes="(max-width: 1024px) 100vw, 45vw"
-                      className="object-cover"
-                    />
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      className="font-serif text-8xl font-black text-brick/60"
-                    >
-                      {category.char}
-                    </span>
-                  )}
-                </div>
-                <span className="absolute bottom-0 right-0 border-l-2 border-t-2 border-ink bg-card px-3 py-1 font-mono text-sm font-black">
-                  {yearLabel}
-                </span>
-                <span className="absolute left-3 top-3 border-2 border-ink bg-card px-2 py-0.5 font-mono text-[10px] font-bold tracking-[0.14em]">
-                  主图 / COVER
-                </span>
-              </div>
-
+            <ItemMedia
+              title={item.title}
+              categoryChar={category.char}
+              coverUrl={item.coverImageUrl}
+              images={item.images}
+              yearLabel={yearLabel}
+            >
               <header className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
@@ -165,6 +156,11 @@ export default async function ItemPage({
                     </span>
                   ) : null}
                 </div>
+                {item.status === "pending" ? (
+                  <p className="mt-2 font-mono text-[10px] font-bold tracking-[0.08em] text-brick">
+                    当前为管理员预览，待审核通过后才会公开。
+                  </p>
+                ) : null}
 
                 <h1 className="mt-4 font-serif text-4xl font-black leading-[1.08] text-ink sm:text-5xl">
                   {item.title}
@@ -197,48 +193,37 @@ export default async function ItemPage({
                     ))}
                   </ul>
                 ) : null}
-              </header>
-            </div>
 
-            {item.images.length > 0 ? (
-              <section aria-labelledby="gallery-title" className="mt-10">
-                <div className="flex flex-wrap items-end justify-between gap-2">
-                  <h2
-                    id="gallery-title"
-                    className="font-serif text-2xl font-black text-ink sm:text-3xl"
-                  >
-                    更多图片
-                  </h2>
-                  <span className="font-mono text-[10px] font-bold tracking-[0.16em] text-ink-muted">
-                    {item.images.length} 张附属图
-                  </span>
-                </div>
-                <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  {item.images.map((image, index) => (
-                    <li
-                      key={image.id}
-                      className="relative aspect-square overflow-hidden border-2 border-ink bg-card shadow-hard-sm"
-                    >
-                      <a
-                        href={image.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`查看附属图 ${index + 1}`}
-                        className="block h-full w-full"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={image.url}
-                          alt={`${item.title} 附属图 ${index + 1}`}
-                          loading="lazy"
-                          className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-                        />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
+                {item.status === "published" ? (
+                  <>
+                    <div className="mt-5 flex flex-wrap items-center gap-3">
+                      <FavoriteButton
+                        itemId={item.id}
+                        initialFavorited={favorited}
+                        isLoggedIn={Boolean(user)}
+                        loginHref={`/login?next=/item/${item.id}`}
+                      />
+                      <span className="font-mono text-[10px] tracking-[0.1em] text-ink-muted">
+                        收进旧藏 · 随时回看
+                      </span>
+                    </div>
+
+                    <RatingStars
+                      itemId={item.id}
+                      initialAverage={ratingSummary.average}
+                      initialCount={ratingSummary.count}
+                      initialUserScore={userRating}
+                      isLoggedIn={Boolean(user)}
+                      loginHref={`/login?next=/item/${item.id}`}
+                    />
+                  </>
+                ) : (
+                  <p className="notice notice-muted mt-5">
+                    待审核条目通过后开放收藏与评分。
+                  </p>
+                )}
+              </header>
+            </ItemMedia>
 
             <section aria-labelledby="intro-title" className="mt-10">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink pb-3">

@@ -53,8 +53,7 @@ export default async function SubmitPage({ searchParams }: SubmitPageProps) {
               添加一个老物件
             </h1>
             <p className="mt-3 max-w-2xl text-base leading-7 text-ink-muted">
-              发布前请先搜索已有条目，同一物品只保留一条主条目。
-              当前版本发布后直接可见，暂不做人工审核。
+              提交后进入待审核状态，管理员通过后才会公开。发布前请先搜索已有条目，同一物品只保留一条主条目。
             </p>
             <Link href="/search" className="btn btn-ghost mt-5">
               先去搜索已有条目 →
@@ -269,10 +268,10 @@ export default async function SubmitPage({ searchParams }: SubmitPageProps) {
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t-[2.5px] border-ink bg-paper-deep/40 p-5 sm:p-6">
                 <span className="text-xs text-ink-muted">
-                  发布后立即公开；重复条目请先搜索再补充。
+                  提交后进入待审核，管理员通过后公开；重复条目请先搜索再补充。
                 </span>
                 <button type="submit" className="btn btn-primary px-7">
-                  发布条目
+                  提交待审核
                 </button>
               </div>
             </form>

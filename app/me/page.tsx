@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { and, desc, eq, ne } from "drizzle-orm";
 import { ProfileEditor } from "@/components/profile-editor";
+import { ItemCard } from "@/components/item-card";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { db } from "@/db";
 import { comments, items, supplements } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth/session";
+import { listFavoriteItems } from "@/lib/favorites";
 import { publicImageUrl } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +25,7 @@ function formatDate(date: Date) {
 
 const itemStatusLabels: Record<string, string> = {
   draft: "草稿",
+  pending: "待审核",
   published: "已发布",
   offline: "已下线",
 };
@@ -30,6 +33,7 @@ const itemStatusLabels: Record<string, string> = {
 function itemStatusClass(status: string) {
   if (status === "published") return "bg-moss text-paper";
   if (status === "offline") return "bg-brick text-paper";
+  if (status === "pending") return "bg-mustard text-ink";
   return "bg-paper-deep text-ink-muted";
 }
 
@@ -86,8 +90,13 @@ function EmptyLine({ children }: { children: React.ReactNode }) {
   );
 }
 
-export default async function ProfilePage() {
+export default async function ProfilePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ submitted?: string }>;
+}) {
   const user = await getSessionUser();
+  const search = await searchParams;
 
   if (!user) {
     return (
@@ -114,7 +123,8 @@ export default async function ProfilePage() {
     );
   }
 
-  const [itemRows, supplementRows, commentRows] = await Promise.all([
+  const [itemRows, favoriteRows, supplementRows, commentRows] =
+    await Promise.all([
     db
       .select({
         id: items.id,
@@ -127,6 +137,7 @@ export default async function ProfilePage() {
       .from(items)
       .where(eq(items.createdBy, user.id))
       .orderBy(desc(items.createdAt)),
+    listFavoriteItems(user.id),
     db
       .select({
         id: supplements.id,
@@ -169,6 +180,12 @@ export default async function ProfilePage() {
               user.avatarKey ? publicImageUrl(user.avatarKey) : null
             }
           />
+
+          {search.submitted === "pending" ? (
+            <p role="status" className="notice notice-muted">
+              投稿已提交，管理员审核通过后才会公开。可以在下方「我的投稿」查看状态。
+            </p>
+          ) : null}
 
           <section aria-labelledby="my-items">
             <SectionHeading
@@ -232,10 +249,37 @@ export default async function ProfilePage() {
             )}
           </section>
 
+          <section aria-labelledby="my-favorites">
+            <SectionHeading
+              id="my-favorites"
+              index="02"
+              title="我的旧藏"
+              count={favoriteRows.length}
+            />
+            {favoriteRows.length > 0 ? (
+              <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {favoriteRows.map((item, index) => (
+                  <ItemCard key={item.id} item={item} index={index} />
+                ))}
+              </div>
+            ) : (
+              <EmptyLine>
+                还没有收进旧藏。去{" "}
+                <Link
+                  href="/"
+                  className="font-bold text-brick underline decoration-2 underline-offset-4"
+                >
+                  首页翻翻
+                </Link>
+                ，在详情页点「收进旧藏」。
+              </EmptyLine>
+            )}
+          </section>
+
           <section aria-labelledby="my-supplements">
             <SectionHeading
               id="my-supplements"
-              index="02"
+              index="03"
               title="我的补充"
               count={supplementRows.length}
             />
@@ -276,7 +320,7 @@ export default async function ProfilePage() {
           <section aria-labelledby="my-comments">
             <SectionHeading
               id="my-comments"
-              index="03"
+              index="04"
               title="我的评论"
               count={commentRows.length}
             />
