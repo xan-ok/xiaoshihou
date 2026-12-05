@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   date,
   index,
@@ -58,6 +59,10 @@ export const users = pgTable(
     avatarKey: text("avatar_key"),
     // 仅用于生成年代标签，不对外公开具体生日
     birthday: date("birthday"),
+    // 注册时同意的协议版本与时间
+    termsVersion: varchar("terms_version", { length: 20 }),
+    privacyVersion: varchar("privacy_version", { length: 20 }),
+    consentAt: timestamp("consent_at", { withTimezone: true }),
     ...timestamps,
   },
   (t) => [
@@ -100,6 +105,8 @@ export const items = pgTable(
     content: text("content").notNull().default(""),
     // 列名保留历史命名，实际存 OSS object key
     coverImageKey: text("cover_image_url"),
+    // 种子条目的 AI 生成封面标识；用户上传内容保持 false
+    coverIsAiGenerated: boolean("cover_is_ai_generated").notNull().default(false),
     status: itemStatus("status").notNull().default("draft"),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
     createdBy: uuid("created_by")

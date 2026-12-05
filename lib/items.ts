@@ -58,6 +58,7 @@ export type ItemDetail = {
   summary: string | null;
   content: string;
   coverImageUrl: string | null;
+  coverIsAiGenerated: boolean;
   status: string;
   mergedIntoId: string | null;
   aliases: string[];
@@ -302,6 +303,7 @@ export async function getItemDetail(id: string): Promise<ItemDetail | null> {
     coverImageUrl: item.coverImageKey
       ? publicImageUrl(item.coverImageKey)
       : null,
+    coverIsAiGenerated: item.coverIsAiGenerated,
     status: item.status,
     mergedIntoId: item.mergedIntoId,
     aliases: aliasRows.map((row) => row.alias),

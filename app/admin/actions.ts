@@ -48,6 +48,7 @@ export async function updateItemAction(itemId: string, formData: FormData) {
   const content = String(formData.get("content") ?? "").trim();
   const aliases = parseAliases(formData.get("aliases"));
   const cover = formData.get("cover");
+  const coverIsAiGenerated = formData.get("coverIsAiGenerated") === "on";
 
   if (!title || title.length > 120) {
     backWithError(path, "标题需为 1–120 字");
@@ -104,6 +105,7 @@ export async function updateItemAction(itemId: string, formData: FormData) {
         yearEnd,
         summary: summary || null,
         content,
+        coverIsAiGenerated,
         ...(coverImageKey ? { coverImageKey } : {}),
         ...(status === "published"
           ? { approvedAt: sql`coalesce(${items.approvedAt}, now())` }

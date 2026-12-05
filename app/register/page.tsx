@@ -3,10 +3,12 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import {
   AuthCard,
+  AuthCheck,
   AuthField,
   AuthFooterLink,
   AuthSubmit,
 } from "@/components/auth-card";
+import { LEGAL_VERSION } from "@/lib/legal";
 import { getSessionUser } from "@/lib/auth/session";
 
 type RegisterPageProps = {
@@ -47,7 +49,7 @@ export default async function RegisterPage({
           <div className="relative">
             <AuthCard
               title="注册"
-              description="创建一个用户名即可参与投稿和补充。邮箱暂不采集，留作后续版本。"
+              description="创建一个用户名即可参与投稿和补充。邮箱暂不采集，留作后续版本。注册前请阅读并同意站内协议。"
               error={error}
               footer={
                 <>
@@ -81,6 +83,38 @@ export default async function RegisterPage({
                   type="password"
                   autoComplete="new-password"
                 />
+
+                <div className="space-y-2.5">
+                  <AuthCheck id="agreeTerms" name="agreeTerms">
+                    我已阅读并同意{" "}
+                    <a
+                      href="/terms"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-bold text-brick underline decoration-2 underline-offset-4"
+                    >
+                      《用户协议》
+                    </a>{" "}
+                    与{" "}
+                    <a
+                      href="/privacy"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-bold text-brick underline decoration-2 underline-offset-4"
+                    >
+                      《隐私政策》
+                    </a>
+                    ，同意本站按协议处理我主动提交的内容与资料。
+                  </AuthCheck>
+                  <AuthCheck id="ageConfirmed" name="ageConfirmed">
+                    我确认已满 14 周岁；未满 18 周岁时，已在监护人同意和指导下使用本站。
+                  </AuthCheck>
+                </div>
+
+                <p className="font-mono text-[10px] leading-5 tracking-[0.08em] text-ink-muted">
+                  同意记录版本：{LEGAL_VERSION} · 提交注册时记录同意时间
+                </p>
+
                 <AuthSubmit>注册并登录</AuthSubmit>
               </form>
             </AuthCard>

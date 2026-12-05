@@ -79,6 +79,32 @@ export function AuthField({
   );
 }
 
+export function AuthCheck({
+  id,
+  name,
+  children,
+}: {
+  id: string;
+  name: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-3 border-2 border-ink bg-card p-3">
+      <input
+        id={id}
+        name={name}
+        type="checkbox"
+        value="yes"
+        required
+        className="mt-1 h-5 w-5 shrink-0 cursor-pointer accent-[#b02a1c]"
+      />
+      <label htmlFor={id} className="cursor-pointer text-xs leading-6 text-ink-muted">
+        {children}
+      </label>
+    </div>
+  );
+}
+
 export function AuthSubmit({ children }: { children: React.ReactNode }) {
   return (
     <button type="submit" className="btn btn-primary w-full text-base">

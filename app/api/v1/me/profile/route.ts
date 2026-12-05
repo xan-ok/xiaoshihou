@@ -5,6 +5,10 @@ import { users } from "@/db/schema";
 import { fail, ok } from "@/lib/api/response";
 import { isSameOrigin } from "@/lib/auth/http";
 import { getSessionUser } from "@/lib/auth/session";
+import {
+  hasSensitiveContent,
+  SENSITIVE_CONTENT_MESSAGE,
+} from "@/lib/content-filter";
 
 const MAX_BIO_LENGTH = 500;
 
@@ -59,6 +63,9 @@ export async function PATCH(request: Request) {
     const bio = payload.bio.trim();
     if (bio.length > MAX_BIO_LENGTH) {
       return fail(400, "BAD_REQUEST", `个人介绍不能超过 ${MAX_BIO_LENGTH} 字`);
+    }
+    if (hasSensitiveContent(bio)) {
+      return fail(400, "BAD_REQUEST", SENSITIVE_CONTENT_MESSAGE);
     }
     updates.bio = bio || null;
   }

@@ -50,6 +50,13 @@
       "when": 1796454023619,
       "tag": "0006_vengeful_tana_nile",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796466648169,
+      "tag": "0007_closed_killer_shrike",
+      "breakpoints": true
     }
   ]
 }

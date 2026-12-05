@@ -13,6 +13,11 @@ import {
 } from "@/lib/auth/http";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { fail, ok } from "@/lib/api/response";
+import { findSensitiveTerm } from "@/lib/content-filter";
+import {
+  LEGAL_PRIVACY_VERSION,
+  LEGAL_TERMS_VERSION,
+} from "@/lib/legal";
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9_\u4e00-\u9fa5]{3,20}$/;
 
@@ -40,6 +45,20 @@ export async function POST(request: Request) {
   const password = payload.password ?? "";
   const confirm = payload.confirm ?? "";
   const next = safeNext(payload.next);
+  const agreedToTerms = payload.agreeTerms === "yes";
+  const confirmedAge = payload.ageConfirmed === "yes";
+
+  if (!agreedToTerms) {
+    return formError(
+      request,
+      "/register",
+      "请先阅读并同意《用户协议》和《隐私政策》",
+    );
+  }
+
+  if (!confirmedAge) {
+    return formError(request, "/register", "请确认已满 14 周岁后再注册");
+  }
 
   if (!USERNAME_PATTERN.test(username)) {
     return formError(
@@ -47,6 +66,10 @@ export async function POST(request: Request) {
       "/register",
       "用户名需为 3–20 位中文、字母、数字或下划线",
     );
+  }
+
+  if (findSensitiveTerm(username)) {
+    return formError(request, "/register", "用户名包含不适宜的词，请更换");
   }
 
   if (
@@ -79,7 +102,13 @@ export async function POST(request: Request) {
   try {
     const [created] = await db
       .insert(users)
-      .values({ username, passwordHash })
+      .values({
+        username,
+        passwordHash,
+        termsVersion: LEGAL_TERMS_VERSION,
+        privacyVersion: LEGAL_PRIVACY_VERSION,
+        consentAt: new Date(),
+      })
       .returning({ id: users.id, username: users.username });
 
     await createSession(created.id, {

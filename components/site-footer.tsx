@@ -59,7 +59,37 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-paper/20 pt-5 font-mono text-[10px] tracking-[0.12em] text-paper/70">
+        <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-paper/20 pt-4 text-xs font-bold">
+          <span className="font-mono text-[10px] tracking-[0.16em] text-paper/55">
+            规则与协议
+          </span>
+          <Link
+            href="/terms"
+            className="inline-flex min-h-11 items-center text-paper/80 transition-colors hover:text-mustard"
+          >
+            用户协议
+          </Link>
+          <Link
+            href="/privacy"
+            className="inline-flex min-h-11 items-center text-paper/80 transition-colors hover:text-mustard"
+          >
+            隐私政策
+          </Link>
+          <Link
+            href="/guidelines"
+            className="inline-flex min-h-11 items-center text-paper/80 transition-colors hover:text-mustard"
+          >
+            社区公约
+          </Link>
+          <Link
+            href="/takedown"
+            className="inline-flex min-h-11 items-center text-paper/80 transition-colors hover:text-mustard"
+          >
+            侵权投诉
+          </Link>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-paper/20 pt-5 font-mono text-[10px] tracking-[0.12em] text-paper/70">
           <span>小时候 · 怀旧档案</span>
           <span>1900—2005</span>
           <span>持续收录中</span>

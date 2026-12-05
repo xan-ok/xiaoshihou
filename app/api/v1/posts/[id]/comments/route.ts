@@ -9,6 +9,10 @@ import {
 } from "@/lib/auth/http";
 import { getSessionUser } from "@/lib/auth/session";
 import { addPostComment } from "@/lib/posts";
+import {
+  hasSensitiveContent,
+  SENSITIVE_CONTENT_MESSAGE,
+} from "@/lib/content-filter";
 import { rateLimit } from "@/lib/rate-limit";
 
 const UUID_PATTERN =
@@ -63,6 +67,10 @@ export async function POST(
 
   if (content.length < 1 || content.length > 1000) {
     return commentError(request, id, "评论长度需为 1–1000 字");
+  }
+
+  if (hasSensitiveContent(content)) {
+    return commentError(request, id, SENSITIVE_CONTENT_MESSAGE);
   }
 
   await addPostComment(id, user.id, content);

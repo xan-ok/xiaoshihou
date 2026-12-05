@@ -21,6 +21,10 @@ import { getSessionUser } from "@/lib/auth/session";
 import { DECADES, isCategoryKey } from "@/lib/categories";
 import { listItems } from "@/lib/items";
 import { rateLimit } from "@/lib/rate-limit";
+import {
+  hasSensitiveContent,
+  SENSITIVE_CONTENT_MESSAGE,
+} from "@/lib/content-filter";
 import { saveImage, deleteStoredImage } from "@/lib/storage";
 
 const querySchema = z.object({
@@ -160,6 +164,10 @@ export async function POST(request: Request) {
 
   if (tagNames.some((tag) => tag.length > 40)) {
     return formError(request, "/submit", "单个标签不能超过 40 字");
+  }
+
+  if (hasSensitiveContent(title, summary, content, ...aliases, ...tagNames)) {
+    return formError(request, "/submit", SENSITIVE_CONTENT_MESSAGE);
   }
 
   const [duplicateTitle] = await db

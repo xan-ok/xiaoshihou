@@ -12,6 +12,10 @@ import {
 } from "@/lib/auth/http";
 import { getSessionUser } from "@/lib/auth/session";
 import { rateLimit } from "@/lib/rate-limit";
+import {
+  hasSensitiveContent,
+  SENSITIVE_CONTENT_MESSAGE,
+} from "@/lib/content-filter";
 import { deleteStoredImage, saveImage } from "@/lib/storage";
 
 const UUID_PATTERN =
@@ -58,6 +62,10 @@ export async function POST(
 
   if (content.length < 1 || content.length > 1000) {
     return formError(request, `/item/${id}`, "补充内容需为 1–1000 字");
+  }
+
+  if (hasSensitiveContent(content)) {
+    return formError(request, `/item/${id}`, SENSITIVE_CONTENT_MESSAGE);
   }
 
   if (imageFiles.length > 6) {

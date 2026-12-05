@@ -12,6 +12,7 @@ export function ItemMedia({
   title,
   categoryChar,
   coverUrl,
+  coverIsAiGenerated = false,
   images,
   yearLabel,
   children,
@@ -19,6 +20,7 @@ export function ItemMedia({
   title: string;
   categoryChar: string;
   coverUrl: string | null;
+  coverIsAiGenerated?: boolean;
   images: MediaImage[];
   yearLabel: string;
   children: React.ReactNode;
@@ -132,6 +134,11 @@ export function ItemMedia({
           <span className="pointer-events-none absolute left-3 top-3 border-2 border-ink bg-card px-2 py-0.5 font-mono text-[10px] font-bold tracking-[0.14em]">
             主图 / COVER
           </span>
+          {coverIsAiGenerated ? (
+            <span className="pointer-events-none absolute right-3 top-3 border-2 border-ink bg-mustard px-2 py-1 font-mono text-[10px] font-black tracking-[0.1em] text-ink">
+              AI 生成示意图
+            </span>
+          ) : null}
           {media.length > 0 ? (
             <span className="pointer-events-none absolute bottom-2 left-3 bg-ink/80 px-2 py-1 font-mono text-[10px] font-bold text-paper">
               点击看大图
@@ -193,8 +200,13 @@ export function ItemMedia({
             onTouchEnd={onTouchEnd}
           >
             <div className="flex items-center justify-between gap-3 border-2 border-paper/30 bg-ink px-3 py-2 text-paper">
-              <span className="font-mono text-xs font-bold tracking-[0.12em] text-paper/80">
+              <span className="flex flex-wrap items-center gap-2 font-mono text-xs font-bold tracking-[0.12em] text-paper/80">
                 {viewerIndex! + 1} / {media.length}
+                {coverIsAiGenerated && viewerIndex === 0 ? (
+                  <span className="border border-mustard px-1.5 py-0.5 text-[10px] font-black tracking-[0.08em] text-mustard">
+                    AI 生成示意图
+                  </span>
+                ) : null}
               </span>
               <button
                 ref={closeRef}

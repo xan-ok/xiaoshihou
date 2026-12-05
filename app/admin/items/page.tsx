@@ -43,6 +43,7 @@ export default async function AdminItemsPage({
       yearStart: items.yearStart,
       yearEnd: items.yearEnd,
       status: items.status,
+      coverIsAiGenerated: items.coverIsAiGenerated,
       viewCount: items.viewCount,
       commentCount: items.commentCount,
       mergedIntoId: items.mergedIntoId,
@@ -128,6 +129,7 @@ export default async function AdminItemsPage({
             <p className="mt-0.5 font-mono text-[10px] text-ink-muted">
               {item.creator ?? "未知"}
               {item.mergedIntoId ? " · 已合并" : ""}
+              {item.coverIsAiGenerated ? " · 封面 AI 生成" : ""}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Link
@@ -211,6 +213,11 @@ export default async function AdminItemsPage({
                     {item.creator ?? "未知"} · {item.id.slice(0, 8)}
                     {item.mergedIntoId ? " · 已合并" : ""}
                   </p>
+                  {item.coverIsAiGenerated ? (
+                    <span className="mt-1 inline-flex border-2 border-ink bg-mustard px-1.5 py-0.5 text-[10px] font-black text-ink">
+                      AI 生成示意图
+                    </span>
+                  ) : null}
                 </td>
                 <td className="text-ink-muted">
                   {CATEGORY_MAP[item.category].label}

@@ -78,6 +78,16 @@ export default async function AdminItemEditPage({
           <h2 className="mt-1 font-serif text-3xl font-black text-ink">
             {item.title}
           </h2>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {item.coverIsAiGenerated ? (
+              <span className="inline-flex min-h-8 items-center border-2 border-ink bg-mustard px-2 font-mono text-[10px] font-black tracking-[0.1em] text-ink">
+                封面：AI 生成示意图
+              </span>
+            ) : null}
+            <span className="inline-flex min-h-8 items-center border-2 border-ink bg-card px-2 font-mono text-[10px] font-bold tracking-[0.1em] text-ink-muted">
+              {item.status === "published" ? "已上架" : "未上架"}
+            </span>
+          </div>
           <p className="mt-1 font-mono text-[10px] text-ink-muted">
             {category?.label ?? item.category} · {item.yearStart}–
             {item.yearEnd} · {item.viewCount} 次浏览 · {item.commentCount} 条评论
@@ -234,6 +244,20 @@ export default async function AdminItemEditPage({
                 </Link>
               </span>
             ) : null}
+          </label>
+          <label className="flex items-start gap-3 border-2 border-ink bg-paper-deep/40 p-3 sm:col-span-2">
+            <input
+              name="coverIsAiGenerated"
+              type="checkbox"
+              defaultChecked={item.coverIsAiGenerated}
+              className="mt-1 h-5 w-5 shrink-0 cursor-pointer accent-[#b02a1c]"
+            />
+            <span className="text-xs leading-6 text-ink-muted">
+              <span className="block font-bold text-ink">
+                封面为 AI 生成示意图
+              </span>
+              勾选后详情页封面与后台列表显示「AI 生成示意图」标识。用户上传的封面保持不勾选。
+            </span>
           </label>
         </div>
 

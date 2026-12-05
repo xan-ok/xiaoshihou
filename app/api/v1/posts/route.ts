@@ -7,6 +7,10 @@ import {
   wantsJson,
 } from "@/lib/auth/http";
 import { getSessionUser } from "@/lib/auth/session";
+import {
+  hasSensitiveContent,
+  SENSITIVE_CONTENT_MESSAGE,
+} from "@/lib/content-filter";
 import { rateLimit } from "@/lib/rate-limit";
 import { deleteStoredImage, saveImage } from "@/lib/storage";
 
@@ -52,6 +56,9 @@ export async function POST(request: Request) {
   }
   if (files.length > 9) {
     return postError(request, "图片最多 9 张");
+  }
+  if (hasSensitiveContent(title, content)) {
+    return postError(request, SENSITIVE_CONTENT_MESSAGE);
   }
 
   const now = new Date();

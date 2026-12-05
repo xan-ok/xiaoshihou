@@ -9,6 +9,10 @@ import {
 } from "@/lib/auth/http";
 import { getSessionUser } from "@/lib/auth/session";
 import { adjustCommentCount } from "@/lib/comments";
+import {
+  hasSensitiveContent,
+  SENSITIVE_CONTENT_MESSAGE,
+} from "@/lib/content-filter";
 import { rateLimit } from "@/lib/rate-limit";
 import { deleteStoredImage, saveImage } from "@/lib/storage";
 
@@ -74,6 +78,10 @@ export async function POST(
 
   if (content.length > 2000) {
     return commentError(request, id, "评论不能超过 2000 字");
+  }
+
+  if (hasSensitiveContent(content)) {
+    return commentError(request, id, SENSITIVE_CONTENT_MESSAGE);
   }
 
   if (files.length > 9) {

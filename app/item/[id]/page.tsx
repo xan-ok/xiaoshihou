@@ -145,6 +145,7 @@ export default async function ItemPage({
               title={item.title}
               categoryChar={category.char}
               coverUrl={item.coverImageUrl}
+              coverIsAiGenerated={item.coverIsAiGenerated}
               images={item.images}
               yearLabel={yearLabel}
             >

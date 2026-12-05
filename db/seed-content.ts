@@ -958,6 +958,7 @@ async function seedContent() {
           summary: item.summary,
           content: item.content,
           coverImageKey: item.coverImageKey ?? null,
+          coverIsAiGenerated: Boolean(item.coverImageKey),
           status: "published",
           approvedAt: new Date(now - index * 86_400_000),
           createdBy: curator.id,

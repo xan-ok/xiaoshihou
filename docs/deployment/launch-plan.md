@@ -126,7 +126,7 @@ Cloudflare / 云负载均衡
 
 ### 3.2 邮箱
 
-首版没有站内发信功能，但需要一个可用的 `{{CONTACT_EMAIL}}`：
+首版没有站内发信功能，但需要一个可用的 `hello@xiaoshihou.com`：
 
 - 推荐 Cloudflare Email Routing：免费，把 `hello@domain` 转发到运营者常用邮箱。
 - 或 Zoho Mail 免费版 / Google Workspace（US$6/用户/月起）。
@@ -867,7 +867,7 @@ curl -fsS https://example.com/api/v1/health
 ### 12.4 滥用与内容处置
 
 - 云厂商 abuse 邮箱加入联系人；收到投诉 24 小时内响应。
-- 建立 `abuse@domain` 或复用 `{{CONTACT_EMAIL}}`。
+- 建立 `abuse@domain` 或复用 `hello@xiaoshihou.com`。
 - 对违法内容：先隐藏/删除，保留证据（截图、URL、时间、上传者 ID），必要时报告主管机关。
 - 对 CSAM：立即删除、保留最小必要证据、按当地法律报告（美国可报 NCMEC；其他地区报当地警方）；不要自行传播。
 - 对重复侵权：按[侵权流程](../legal/copyright-takedown.md)执行，记录次数。
@@ -887,17 +887,17 @@ curl -fsS https://example.com/api/v1/health
 
 ### A. 法律与合规
 
-- [ ] `{{OPERATOR_NAME}}`、`{{CONTACT_EMAIL}}`、`{{EFFECTIVE_DATE}}`、`{{GOVERNING_LAW}}`、`{{JURISDICTION}}` 全部替换。
-- [ ] 用户协议、隐私政策、社区公约、侵权流程已发布到 `/terms`、`/privacy`、`/guidelines`、`/copyright`。
-- [ ] 页脚、注册页、登录页、投稿页、发帖页均有法律文本入口。
-- [ ] 注册页有「已阅读并同意用户协议与隐私政策」勾选，未勾选不能注册。
-- [ ] 注册页有「已满 13 周岁」声明。
+- [x] 法律文本中的运营主体、联系邮箱、生效日期、适用法律、争议管辖已全部替换。
+- [x] 用户协议、隐私政策、社区公约、侵权流程已发布到 `/terms`、`/privacy`、`/guidelines`、`/takedown`。
+- [x] 页脚已提供四份法律文本入口；注册页已链接用户协议与隐私政策。
+- [x] 注册页有「已阅读并同意用户协议与隐私政策」勾选，未勾选不能注册。
+- [x] 注册页有「已满 14 周岁」声明。
 - [ ] 隐私政策与数据库字段逐项核对，无多写、无漏写。
 - [ ] Cookie 清单与实际一致；没有未披露的第三方脚本。
 - [ ] 运营主体、域名注册人、云账号实名一致。
 - [ ] 「小时候」商标初查完成，未发现明显冲突。
 - [ ] 如面向美国用户，评估并注册 DMCA designated agent。
-- [ ] AI 生成配图已加标识或已替换。
+- [x] AI 生成配图已加标识或已替换。
 - [ ] 跨境数据、未成年人、牌照问题已做律师复核。
 
 ### B. 域名与 DNS
@@ -906,7 +906,7 @@ curl -fsS https://example.com/api/v1/health
 - [ ] DNS A/AAAA/CNAME 正确，`www` 正常跳转。
 - [ ] DNSSEC 已开启。
 - [ ] CAA 记录已设置。
-- [ ] `{{CONTACT_EMAIL}}` 可收信，转发规则测试通过。
+- [ ] `hello@xiaoshihou.com` 可收信，转发规则测试通过。
 - [ ] 如启用发信，SPF/DKIM/DMARC 已配置。
 
 ### C. 主机
