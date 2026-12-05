@@ -4,7 +4,9 @@ import { posts } from "@/db/schema";
 import { fail, ok } from "@/lib/api/response";
 import { isSameOrigin, readPayload } from "@/lib/auth/http";
 import { getSessionUser } from "@/lib/auth/session";
+import { getLocale } from "@/lib/i18n/server";
 import { setPostLike } from "@/lib/posts";
+import { postApiMessage } from "@/lib/posts-messages";
 import { rateLimit } from "@/lib/rate-limit";
 
 const UUID_PATTERN =
@@ -15,25 +17,40 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const locale = await getLocale();
 
   if (!UUID_PATTERN.test(id)) {
-    return fail(400, "BAD_REQUEST", "帖子 ID 格式不合法");
+    return fail(
+      400,
+      "BAD_REQUEST",
+      postApiMessage(locale, "invalidPostId"),
+    );
   }
   if (!isSameOrigin(request)) {
-    return fail(403, "FORBIDDEN", "请求来源不合法");
+    return fail(403, "FORBIDDEN", postApiMessage(locale, "badOrigin"));
   }
 
   const user = await getSessionUser();
-  if (!user) return fail(401, "UNAUTHORIZED", "请先登录");
+  if (!user) {
+    return fail(401, "UNAUTHORIZED", postApiMessage(locale, "loginRequired"));
+  }
 
   const limited = rateLimit(`post-like:${user.id}`, 240, 60 * 60 * 1000);
   if (!limited.ok) {
-    return fail(429, "RATE_LIMITED", "操作过于频繁，请稍后再试");
+    return fail(
+      429,
+      "RATE_LIMITED",
+      postApiMessage(locale, "actionRateLimited"),
+    );
   }
 
   const payload = await readPayload(request);
   if (payload.action !== "add" && payload.action !== "remove") {
-    return fail(400, "BAD_REQUEST", "点赞操作不合法");
+    return fail(
+      400,
+      "BAD_REQUEST",
+      postApiMessage(locale, "likeActionInvalid"),
+    );
   }
 
   const [post] = await db
@@ -42,7 +59,9 @@ export async function POST(
     .where(and(eq(posts.id, id), eq(posts.status, "visible")))
     .limit(1);
 
-  if (!post) return fail(404, "NOT_FOUND", "帖子不存在");
+  if (!post) {
+    return fail(404, "NOT_FOUND", postApiMessage(locale, "postNotFound"));
+  }
 
   const result = await setPostLike(id, user.id, payload.action === "add");
   return ok(result);

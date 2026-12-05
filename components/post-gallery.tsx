@@ -1,6 +1,40 @@
 "use client";
 
+import { useCopy } from "@/lib/i18n/client";
 import { useEffect, useRef, useState } from "react";
+
+const COPY = {
+  "zh-cn": {
+    openImage: "查看帖子图片 {index} 大图",
+    imageAlt: "{title} 图片 {index}",
+    dialog: "帖子图片查看",
+    close: "关闭 ×",
+    previous: "上一张",
+    next: "下一张",
+  },
+  "zh-tw": {
+    openImage: "檢視貼文圖片 {index} 大圖",
+    imageAlt: "{title} 圖片 {index}",
+    dialog: "貼文圖片檢視",
+    close: "關閉 ×",
+    previous: "上一張",
+    next: "下一張",
+  },
+  en: {
+    openImage: "View post image {index} full size",
+    imageAlt: "{title} image {index}",
+    dialog: "Post image viewer",
+    close: "Close ×",
+    previous: "Previous image",
+    next: "Next image",
+  },
+} as const;
+
+function format(template: string, values: Record<string, string | number>) {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) =>
+    String(values[key] ?? ""),
+  );
+}
 
 type GalleryImage = {
   id: string;
@@ -14,6 +48,7 @@ export function PostGallery({
   title: string;
   images: GalleryImage[];
 }) {
+  const copy = useCopy(COPY);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
@@ -87,13 +122,16 @@ export function PostGallery({
             <button
               type="button"
               onClick={() => setViewerIndex(index)}
-              aria-label={`查看帖子图片 ${index + 1} 大图`}
+              aria-label={format(copy.openImage, { index: index + 1 })}
               className="relative block aspect-[4/3] w-full overflow-hidden border-2 border-ink bg-card shadow-hard-sm"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={image.url}
-                alt={`${title} 图片 ${index + 1}`}
+                alt={format(copy.imageAlt, {
+                  title,
+                  index: index + 1,
+                })}
                 loading="lazy"
                 className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
               />
@@ -106,7 +144,7 @@ export function PostGallery({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="帖子图片查看"
+          aria-label={copy.dialog}
           className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/95 p-3 sm:p-6"
           onClick={() => setViewerIndex(null)}
         >
@@ -116,7 +154,7 @@ export function PostGallery({
             onClick={() => setViewerIndex(null)}
             className="absolute right-3 top-3 z-10 inline-flex min-h-11 items-center border-2 border-paper bg-ink px-3 text-sm font-bold text-paper hover:bg-brick sm:right-6 sm:top-6"
           >
-            关闭 ×
+            {copy.close}
           </button>
           <button
             type="button"
@@ -124,7 +162,7 @@ export function PostGallery({
               event.stopPropagation();
               step(-1);
             }}
-            aria-label="上一张"
+            aria-label={copy.previous}
             className="absolute left-2 z-10 inline-flex h-12 w-12 items-center justify-center border-2 border-paper bg-ink text-2xl font-bold text-paper hover:bg-brick sm:left-6"
           >
             ←
@@ -138,7 +176,10 @@ export function PostGallery({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={current.url}
-              alt={`${title} 图片 ${viewerIndex + 1}`}
+              alt={format(copy.imageAlt, {
+                title,
+                index: viewerIndex + 1,
+              })}
               className="max-h-[82vh] w-auto max-w-full border-2 border-paper object-contain"
             />
           </div>
@@ -148,7 +189,7 @@ export function PostGallery({
               event.stopPropagation();
               step(1);
             }}
-            aria-label="下一张"
+            aria-label={copy.next}
             className="absolute right-2 z-10 inline-flex h-12 w-12 items-center justify-center border-2 border-paper bg-ink text-2xl font-bold text-paper hover:bg-brick sm:right-6"
           >
             →

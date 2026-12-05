@@ -1,37 +1,85 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LocaleLink } from "@/components/locale-link";
+import { useCopy, useLocale } from "@/lib/i18n/client";
+
+const COPY = {
+  "zh-cn": {
+    navLabel: "后台导航",
+    overview: "概览",
+    items: "条目",
+    posts: "广场帖子",
+    comments: "评论",
+    supplements: "补充审核",
+    reports: "举报",
+    feedback: "反馈",
+    messages: "站内信",
+    users: "用户",
+    settings: "账号",
+  },
+  "zh-tw": {
+    navLabel: "後台導覽",
+    overview: "總覽",
+    items: "條目",
+    posts: "廣場貼文",
+    comments: "評論",
+    supplements: "補充審核",
+    reports: "檢舉",
+    feedback: "回饋",
+    messages: "站內信",
+    users: "使用者",
+    settings: "帳號",
+  },
+  en: {
+    navLabel: "Admin navigation",
+    overview: "Overview",
+    items: "Entries",
+    posts: "Plaza posts",
+    comments: "Comments",
+    supplements: "Supplements",
+    reports: "Reports",
+    feedback: "Feedback",
+    messages: "Messages",
+    users: "Users",
+    settings: "Account",
+  },
+} as const;
 
 const NAV = [
-  { href: "/admin", label: "概览" },
-  { href: "/admin/items", label: "条目" },
-  { href: "/admin/posts", label: "广场帖子" },
-  { href: "/admin/comments", label: "评论" },
-  { href: "/admin/supplements", label: "补充审核" },
-  { href: "/admin/reports", label: "举报" },
-  { href: "/admin/feedback", label: "反馈" },
-  { href: "/admin/messages", label: "站内信" },
-  { href: "/admin/users", label: "用户" },
-  { href: "/admin/settings", label: "账号" },
-];
+  { href: "/admin", key: "overview" },
+  { href: "/admin/items", key: "items" },
+  { href: "/admin/posts", key: "posts" },
+  { href: "/admin/comments", key: "comments" },
+  { href: "/admin/supplements", key: "supplements" },
+  { href: "/admin/reports", key: "reports" },
+  { href: "/admin/feedback", key: "feedback" },
+  { href: "/admin/messages", key: "messages" },
+  { href: "/admin/users", key: "users" },
+  { href: "/admin/settings", key: "settings" },
+] as const;
 
 export function AdminNav() {
   const pathname = usePathname();
+  const locale = useLocale();
+  const copy = useCopy(COPY);
+  const path = pathname.startsWith(`/${locale}`)
+    ? pathname.slice(locale.length + 1) || "/"
+    : pathname;
 
   return (
     <nav
-      aria-label="后台导航"
+      aria-label={copy.navLabel}
       className="-mx-4 mt-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
     >
       <div className="flex w-max min-w-full items-center gap-2">
         {NAV.map((item) => {
           const active =
             item.href === "/admin"
-              ? pathname === "/admin"
-              : pathname.startsWith(item.href);
+              ? path === "/admin"
+              : path.startsWith(item.href);
           return (
-            <Link
+            <LocaleLink
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
@@ -41,8 +89,8 @@ export function AdminNav() {
                   : "border-paper/35 text-paper/70 hover:border-mustard hover:text-mustard"
               }`}
             >
-              {item.label}
-            </Link>
+              {copy[item.key]}
+            </LocaleLink>
           );
         })}
       </div>

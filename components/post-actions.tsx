@@ -1,7 +1,41 @@
 "use client";
 
-import Link from "next/link";
+import { LocaleLink } from "@/components/locale-link";
+import { useCopy } from "@/lib/i18n/client";
 import { useState } from "react";
+
+const COPY = {
+  "zh-cn": {
+    loginLike: "登录后说「我也记得」",
+    loginFavorite: "登录后收进旧藏",
+    pending: "处理中…",
+    liked: "已记得",
+    like: "我也记得",
+    favorited: "已收进旧藏",
+    favorite: "收进旧藏",
+    failed: "操作失败，请稍后再试",
+  },
+  "zh-tw": {
+    loginLike: "登入後說「我也記得」",
+    loginFavorite: "登入後收進舊藏",
+    pending: "處理中…",
+    liked: "已記得",
+    like: "我也記得",
+    favorited: "已收進舊藏",
+    favorite: "收進舊藏",
+    failed: "操作失敗，請稍後再試",
+  },
+  en: {
+    loginLike: "Log in to say “I remember”",
+    loginFavorite: "Log in to save",
+    pending: "Working…",
+    liked: "Remembered",
+    like: "I remember",
+    favorited: "Saved",
+    favorite: "Save to collection",
+    failed: "Something went wrong. Please try again.",
+  },
+} as const;
 
 export function PostActions({
   postId,
@@ -20,6 +54,7 @@ export function PostActions({
   isLoggedIn: boolean;
   loginHref: string;
 }) {
+  const copy = useCopy(COPY);
   const [liked, setLiked] = useState(initialLiked);
   const [favorited, setFavorited] = useState(initialFavorited);
   const [likeCount, setLikeCount] = useState(initialLikeCount);
@@ -47,7 +82,7 @@ export function PostActions({
       const payload = await response.json();
 
       if (!response.ok) {
-        throw new Error(payload?.error?.message ?? "操作失败");
+        throw new Error(payload?.error?.message ?? copy.failed);
       }
 
       if (kind === "like") {
@@ -61,9 +96,7 @@ export function PostActions({
       }
     } catch (submitError) {
       setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "操作失败，请稍后再试",
+        submitError instanceof Error ? submitError.message : copy.failed,
       );
     } finally {
       setPending(null);
@@ -73,12 +106,12 @@ export function PostActions({
   if (!isLoggedIn) {
     return (
       <div className="flex flex-wrap items-center gap-2">
-        <Link href={loginHref} className="btn btn-primary">
-          登录后说「我也记得」
-        </Link>
-        <Link href={loginHref} className="btn btn-ghost">
-          登录后收进旧藏
-        </Link>
+        <LocaleLink href={loginHref} className="btn btn-primary">
+          {copy.loginLike}
+        </LocaleLink>
+        <LocaleLink href={loginHref} className="btn btn-ghost">
+          {copy.loginFavorite}
+        </LocaleLink>
       </div>
     );
   }
@@ -94,7 +127,7 @@ export function PostActions({
           className={`btn ${liked ? "btn-ink" : "btn-primary"}`}
         >
           <span aria-hidden="true">{liked ? "♥" : "♡"}</span>
-          {pending === "like" ? "处理中…" : liked ? "已记得" : "我也记得"}
+          {pending === "like" ? copy.pending : liked ? copy.liked : copy.like}
           <span className="font-mono text-xs opacity-80">{likeCount}</span>
         </button>
         <button
@@ -106,10 +139,10 @@ export function PostActions({
         >
           <span aria-hidden="true">{favorited ? "★" : "☆"}</span>
           {pending === "favorite"
-            ? "处理中…"
+            ? copy.pending
             : favorited
-              ? "已收进旧藏"
-              : "收进旧藏"}
+              ? copy.favorited
+              : copy.favorite}
           <span className="font-mono text-xs opacity-80">{favoriteCount}</span>
         </button>
       </div>

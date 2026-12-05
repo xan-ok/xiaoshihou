@@ -3,10 +3,183 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getDecadeTag } from "@/lib/user-badges";
+import { useCopy, useLocale } from "@/lib/i18n/client";
+import { translateApiMessage } from "@/lib/i18n/api";
 
 const MAX_BIO_LENGTH = 500;
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+const COPY = {
+  "zh-cn": {
+    stamp: "MEMBER FILE",
+    roleAdmin: "管理员",
+    roleUser: "普通用户",
+    registered: "注册于小时候",
+    change: "更换",
+    changeAvatar: "更换头像",
+    clickHint: "点击头像更换",
+    avatarAlt: "{name} 的头像",
+    fallbackAvatar: "小",
+    onlyTypes: "仅支持 jpg、png、webp 图片",
+    tooLarge: "图片不能超过 5MB",
+    readFailed: "图片读取失败，请换一张试试",
+    cropperUnsupported: "浏览器不支持图片裁剪",
+    processFailed: "图片处理失败，请重试",
+    uploadFailed: "头像上传失败，请重试",
+    updated: "头像已更新",
+    dialogTitle: "更换头像",
+    dialogDesc: "拖动图片调整位置，滑动缩放，圆形区域为最终头像。",
+    close: "关闭",
+    pendingAvatarAlt: "待裁剪的头像",
+    zoom: "缩放",
+    pickHint: "选择一张 jpg、png 或 webp 图片，最大 5MB。",
+    chooseImage: "选择图片",
+    reselect: "重新选择图片",
+    cancel: "取消",
+    uploading: "上传中…",
+    confirm: "确认上传",
+    birthdayLabel: "生日 / BIRTHDAY",
+    birthdayHint: "只取出生年份生成年代标签，具体生日不会公开。",
+    editBirthday: "修改生日",
+    addBirthday: "填写生日",
+    decade: "年代 · {label}",
+    noBirthday: "还没有填写生日，填写后会生成专属年代标签。",
+    birthdayField: "出生日期",
+    decadePreview: "将生成年代标签「{label}」：{note}。",
+    decadePreviewEmpty: "选择出生日期后，会按出生年份生成年代标签。",
+    saveBirthday: "保存生日",
+    saving: "保存中…",
+    birthdaySaved: "生日已保存，年代标签已更新",
+    birthdaySaveFailed: "生日保存失败，请重试",
+    bioLabel: "个人介绍 / BIO",
+    edit: "编辑",
+    addBio: "添加介绍",
+    emptyBio: "还没有个人介绍，写几句吧。",
+    bioAria: "个人介绍",
+    bioPlaceholder: "介绍一下你和这些老物件的故事……",
+    bioHint: "支持换行，⌘/Ctrl + Enter 保存，Esc 取消",
+    save: "保存",
+    bioSaved: "个人介绍已保存",
+    saveFailed: "保存失败，请重试",
+    discardConfirm: "有未保存的修改，确定放弃吗？",
+  },
+  "zh-tw": {
+    stamp: "MEMBER FILE",
+    roleAdmin: "管理員",
+    roleUser: "一般使用者",
+    registered: "註冊於小時候",
+    change: "更換",
+    changeAvatar: "更換頭像",
+    clickHint: "點擊頭像更換",
+    avatarAlt: "{name} 的頭像",
+    fallbackAvatar: "小",
+    onlyTypes: "僅支援 jpg、png、webp 圖片",
+    tooLarge: "圖片不能超過 5MB",
+    readFailed: "圖片讀取失敗，請換一張試試",
+    cropperUnsupported: "瀏覽器不支援圖片裁剪",
+    processFailed: "圖片處理失敗，請重試",
+    uploadFailed: "頭像上傳失敗，請重試",
+    updated: "頭像已更新",
+    dialogTitle: "更換頭像",
+    dialogDesc: "拖曳圖片調整位置，滑動縮放，圓形區域為最終頭像。",
+    close: "關閉",
+    pendingAvatarAlt: "待裁剪的頭像",
+    zoom: "縮放",
+    pickHint: "選擇一張 jpg、png 或 webp 圖片，最大 5MB。",
+    chooseImage: "選擇圖片",
+    reselect: "重新選擇圖片",
+    cancel: "取消",
+    uploading: "上傳中…",
+    confirm: "確認上傳",
+    birthdayLabel: "生日 / BIRTHDAY",
+    birthdayHint: "只取出生年份產生年代標籤，具體生日不會公開。",
+    editBirthday: "修改生日",
+    addBirthday: "填寫生日",
+    decade: "年代 · {label}",
+    noBirthday: "還沒有填寫生日，填寫後會產生專屬年代標籤。",
+    birthdayField: "出生日期",
+    decadePreview: "將產生年代標籤「{label}」：{note}。",
+    decadePreviewEmpty: "選擇出生日期後，會依出生年份產生年代標籤。",
+    saveBirthday: "儲存生日",
+    saving: "儲存中…",
+    birthdaySaved: "生日已儲存，年代標籤已更新",
+    birthdaySaveFailed: "生日儲存失敗，請重試",
+    bioLabel: "個人介紹 / BIO",
+    edit: "編輯",
+    addBio: "新增介紹",
+    emptyBio: "還沒有個人介紹，寫幾句吧。",
+    bioAria: "個人介紹",
+    bioPlaceholder: "介紹一下你和這些老物件的回憶……",
+    bioHint: "支援換行，⌘/Ctrl + Enter 儲存，Esc 取消",
+    save: "儲存",
+    bioSaved: "個人介紹已儲存",
+    saveFailed: "儲存失敗，請重試",
+    discardConfirm: "有尚未儲存的修改，確定要放棄嗎？",
+  },
+  en: {
+    stamp: "MEMBER FILE",
+    roleAdmin: "Admin",
+    roleUser: "Member",
+    registered: "Registered at Childhood",
+    change: "Change",
+    changeAvatar: "Change avatar",
+    clickHint: "Tap the avatar to change",
+    avatarAlt: "{name}'s avatar",
+    fallbackAvatar: "?",
+    onlyTypes: "Only JPG, PNG, or WebP images are supported",
+    tooLarge: "Image must be 5MB or smaller",
+    readFailed: "Could not read the image. Try another one.",
+    cropperUnsupported: "This browser cannot crop images",
+    processFailed: "Could not process the image. Please try again.",
+    uploadFailed: "Avatar upload failed. Please try again.",
+    updated: "Avatar updated",
+    dialogTitle: "Change avatar",
+    dialogDesc:
+      "Drag to reposition and zoom; the circle is the final avatar.",
+    close: "Close",
+    pendingAvatarAlt: "Avatar to crop",
+    zoom: "Zoom",
+    pickHint: "Choose a JPG, PNG, or WebP image, up to 5MB.",
+    chooseImage: "Choose image",
+    reselect: "Choose another image",
+    cancel: "Cancel",
+    uploading: "Uploading…",
+    confirm: "Upload",
+    birthdayLabel: "BIRTHDAY",
+    birthdayHint:
+      "Only the birth year is used for the decade badge; the exact date is never shown.",
+    editBirthday: "Edit birthday",
+    addBirthday: "Add birthday",
+    decade: "Decade · {label}",
+    noBirthday: "No birthday yet. Add one to get your decade badge.",
+    birthdayField: "Date of birth",
+    decadePreview: "This creates the decade badge “{label}”: {note}.",
+    decadePreviewEmpty:
+      "Pick your birth date and we will create a decade badge from the year.",
+    saveBirthday: "Save birthday",
+    saving: "Saving…",
+    birthdaySaved: "Birthday saved. Your decade badge is updated.",
+    birthdaySaveFailed: "Could not save your birthday. Please try again.",
+    bioLabel: "BIO",
+    edit: "Edit",
+    addBio: "Add bio",
+    emptyBio: "No bio yet. Write a few lines.",
+    bioAria: "Bio",
+    bioPlaceholder: "Tell us about you and these old objects…",
+    bioHint: "Line breaks allowed. ⌘/Ctrl + Enter to save, Esc to cancel.",
+    save: "Save",
+    bioSaved: "Bio saved",
+    saveFailed: "Could not save. Please try again.",
+    discardConfirm: "You have unsaved changes. Discard them?",
+  },
+} as const;
+
+function format(template: string, values: Record<string, string | number>) {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) =>
+    String(values[key] ?? ""),
+  );
+}
 
 type ProfileEditorProps = {
   username: string;
@@ -26,6 +199,8 @@ export function ProfileEditor({
   initialAvatarUrl,
   initialBirthday,
 }: ProfileEditorProps) {
+  const copy = useCopy(COPY);
+
   return (
     <section className="border-[2.5px] border-ink bg-card p-5 shadow-hard sm:p-7">
       <div className="flex flex-wrap items-center gap-4 sm:gap-5">
@@ -34,12 +209,13 @@ export function ProfileEditor({
           initialAvatarUrl={initialAvatarUrl}
         />
         <div className="min-w-0">
-          <span className="stamp text-ink-muted">MEMBER FILE</span>
+          <span className="stamp text-ink-muted">{copy.stamp}</span>
           <h1 className="mt-2 truncate font-serif text-2xl font-black text-ink sm:text-3xl">
             {username}
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
-            {role === "admin" ? "管理员" : "普通用户"} · 注册于小时候
+            {role === "admin" ? copy.roleAdmin : copy.roleUser} ·{" "}
+            {copy.registered}
           </p>
         </div>
       </div>
@@ -62,6 +238,8 @@ function AvatarEditor({
   username: string;
   initialAvatarUrl: string | null;
 }) {
+  const copy = useCopy(COPY);
+  const locale = useLocale();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -180,11 +358,11 @@ function AvatarEditor({
     if (!file) return;
 
     if (!ALLOWED_TYPES.includes(file.type)) {
-      setError("仅支持 jpg、png、webp 图片");
+      setError(copy.onlyTypes);
       return;
     }
     if (file.size > MAX_AVATAR_BYTES) {
-      setError("图片不能超过 5MB");
+      setError(copy.tooLarge);
       return;
     }
 
@@ -208,7 +386,7 @@ function AvatarEditor({
       if (viewportRef.current > 0) centerImage(imageSize, viewportRef.current);
     };
     image.onerror = () => {
-      setError("图片读取失败，请换一张试试");
+      setError(copy.readFailed);
     };
     image.src = url;
   }
@@ -269,7 +447,7 @@ function AvatarEditor({
       canvas.width = size;
       canvas.height = size;
       const context = canvas.getContext("2d");
-      if (!context) throw new Error("浏览器不支持图片裁剪");
+      if (!context) throw new Error(copy.cropperUnsupported);
 
       const sourceX = -offset.x / scale;
       const sourceY = -offset.y / scale;
@@ -289,7 +467,7 @@ function AvatarEditor({
       const blob = await new Promise<Blob | null>((resolve) => {
         canvas.toBlob(resolve, "image/jpeg", 0.9);
       });
-      if (!blob) throw new Error("图片处理失败，请重试");
+      if (!blob) throw new Error(copy.processFailed);
 
       const formData = new FormData();
       formData.append(
@@ -304,18 +482,19 @@ function AvatarEditor({
       const result = await response.json().catch(() => null);
 
       if (!response.ok) {
-        throw new Error(result?.error?.message ?? "头像上传失败，请重试");
+        const message = result?.error?.message as string | undefined;
+        throw new Error(
+          message ? translateApiMessage(locale, message) : copy.uploadFailed,
+        );
       }
 
       setAvatarUrl(result.data.avatarUrl);
-      setStatus("头像已更新");
+      setStatus(copy.updated);
       dialogRef.current?.close();
       router.refresh();
     } catch (uploadError) {
       setError(
-        uploadError instanceof Error
-          ? uploadError.message
-          : "头像上传失败，请重试",
+        uploadError instanceof Error ? uploadError.message : copy.uploadFailed,
       );
     } finally {
       setUploading(false);
@@ -328,28 +507,28 @@ function AvatarEditor({
         type="button"
         onClick={openDialog}
         aria-haspopup="dialog"
-        aria-label="更换头像"
+        aria-label={copy.changeAvatar}
         className={`group relative h-[88px] w-[88px] shrink-0 rounded-full border-2 border-ink bg-card shadow-hard-sm ${focusRing}`}
       >
         {avatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={avatarUrl}
-            alt={`${username} 的头像`}
+            alt={format(copy.avatarAlt, { name: username })}
             className="h-full w-full rounded-full border-2 border-ink object-cover"
           />
         ) : (
           <span className="flex h-full w-full items-center justify-center rounded-full border-2 border-ink bg-mustard font-serif text-4xl font-black text-ink">
-            {username.trim().slice(0, 1).toUpperCase() || "小"}
+            {username.trim().slice(0, 1).toUpperCase() || copy.fallbackAvatar}
           </span>
         )}
         <span className="absolute inset-x-0 bottom-0 rounded-b-full bg-ink/70 py-0.5 text-center text-[10px] font-bold text-white">
-          更换
+          {copy.change}
         </span>
       </button>
 
       <p className="mt-2 max-w-[88px] text-center text-xs leading-5 text-ink-muted">
-        点击头像更换
+        {copy.clickHint}
       </p>
 
       {status ? (
@@ -375,17 +554,17 @@ function AvatarEditor({
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id="avatar-dialog-title" className="font-serif text-xl font-black text-ink">
-              更换头像
+              {copy.dialogTitle}
             </h2>
             <p id="avatar-dialog-desc" className="mt-1 text-sm text-ink-muted">
-              拖动图片调整位置，滑动缩放，圆形区域为最终头像。
+              {copy.dialogDesc}
             </p>
           </div>
           <button
             type="button"
             onClick={closeDialog}
             disabled={uploading}
-            aria-label="关闭"
+            aria-label={copy.close}
             className={`inline-flex h-11 w-11 shrink-0 items-center justify-center border-2 border-ink bg-card text-ink-muted hover:bg-paper-deep disabled:opacity-50 ${focusRing}`}
           >
             <svg
@@ -415,7 +594,7 @@ function AvatarEditor({
               <img
                 ref={imageRef}
                 src={previewUrl}
-                alt="待裁剪的头像"
+                alt={copy.pendingAvatarAlt}
                 draggable={false}
                 className="pointer-events-none absolute left-0 top-0 max-w-none select-none"
                 style={{
@@ -432,7 +611,7 @@ function AvatarEditor({
 
             <div className="mt-4">
               <div className="flex items-center justify-between text-sm text-ink-muted">
-                <label htmlFor="avatar-zoom">缩放</label>
+                <label htmlFor="avatar-zoom">{copy.zoom}</label>
                 <span>{Math.round(zoom * 100)}%</span>
               </div>
               <input
@@ -450,15 +629,13 @@ function AvatarEditor({
           </>
         ) : (
           <div className="mt-5 flex min-h-[220px] flex-col items-center justify-center gap-3 border-2 border-dashed border-ink bg-paper p-6 text-center">
-            <p className="text-sm text-ink-muted">
-              选择一张 jpg、png 或 webp 图片，最大 5MB。
-            </p>
+            <p className="text-sm text-ink-muted">{copy.pickHint}</p>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               className={`btn btn-primary ${focusRing}`}
             >
-              选择图片
+              {copy.chooseImage}
             </button>
           </div>
         )}
@@ -481,7 +658,7 @@ function AvatarEditor({
             disabled={uploading}
             className={`mt-3 inline-flex min-h-11 items-center border-b-2 border-ink text-sm font-bold text-ink hover:border-brick hover:text-brick disabled:opacity-50 ${focusRing}`}
           >
-            重新选择图片
+            {copy.reselect}
           </button>
         ) : null}
 
@@ -498,7 +675,7 @@ function AvatarEditor({
             disabled={uploading}
             className={`btn btn-ghost ${focusRing}`}
           >
-            取消
+            {copy.cancel}
           </button>
           <button
             type="button"
@@ -506,7 +683,7 @@ function AvatarEditor({
             disabled={!previewUrl || uploading}
             className={`btn btn-primary ${focusRing}`}
           >
-            {uploading ? "上传中…" : "确认上传"}
+            {uploading ? copy.uploading : copy.confirm}
           </button>
         </div>
       </dialog>
@@ -519,6 +696,8 @@ function BirthdayEditor({
 }: {
   initialBirthday: string | null;
 }) {
+  const copy = useCopy(COPY);
+  const locale = useLocale();
   const router = useRouter();
   const [saved, setSaved] = useState(initialBirthday);
   const [draft, setDraft] = useState(initialBirthday ?? "");
@@ -526,7 +705,7 @@ function BirthdayEditor({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
-  const decade = getDecadeTag(editing ? draft : saved);
+  const decade = getDecadeTag(editing ? draft : saved, locale);
 
   async function saveBirthday() {
     if (saving) return;
@@ -543,18 +722,23 @@ function BirthdayEditor({
       const result = await response.json().catch(() => null);
 
       if (!response.ok) {
-        throw new Error(result?.error?.message ?? "生日保存失败，请重试");
+        const message = result?.error?.message as string | undefined;
+        throw new Error(
+          message
+            ? translateApiMessage(locale, message)
+            : copy.birthdaySaveFailed,
+        );
       }
 
       const next = (result?.data?.birthday ?? null) as string | null;
       setSaved(next);
       setDraft(next ?? "");
       setEditing(false);
-      setStatus("生日已保存，年代标签已更新");
+      setStatus(copy.birthdaySaved);
       router.refresh();
     } catch (saveError) {
       setError(
-        saveError instanceof Error ? saveError.message : "生日保存失败，请重试",
+        saveError instanceof Error ? saveError.message : copy.birthdaySaveFailed,
       );
     } finally {
       setSaving(false);
@@ -566,10 +750,10 @@ function BirthdayEditor({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-mono text-[10px] font-bold tracking-[0.18em] text-ink-muted">
-            生日 / BIRTHDAY
+            {copy.birthdayLabel}
           </h2>
           <p className="mt-1 text-xs leading-5 text-ink-muted">
-            只取出生年份生成年代标签，具体生日不会公开。
+            {copy.birthdayHint}
           </p>
         </div>
         {!editing ? (
@@ -583,7 +767,7 @@ function BirthdayEditor({
             }}
             className={`inline-flex min-h-11 items-center gap-1.5 border-2 border-ink bg-card px-3 text-sm font-bold text-ink shadow-hard-sm transition-colors hover:bg-mustard ${focusRing}`}
           >
-            {saved ? "修改生日" : "填写生日"}
+            {saved ? copy.editBirthday : copy.addBirthday}
           </button>
         ) : null}
       </div>
@@ -593,7 +777,7 @@ function BirthdayEditor({
           {decade ? (
             <>
               <span className="inline-flex min-h-9 items-center border-2 border-ink bg-mustard px-2.5 text-[11px] font-bold text-ink shadow-hard-sm">
-                年代 · {decade.label}
+                {format(copy.decade, { label: decade.label })}
               </span>
               <span className="text-xs text-ink-muted">
                 {decade.range} · {decade.note}
@@ -601,7 +785,7 @@ function BirthdayEditor({
             </>
           ) : (
             <span className="border-2 border-dashed border-ink/40 bg-paper/60 px-3 py-2 text-xs text-ink-muted">
-              还没有填写生日，填写后会生成专属年代标签。
+              {copy.noBirthday}
             </span>
           )}
           {status ? (
@@ -613,7 +797,7 @@ function BirthdayEditor({
       ) : (
         <div className="mt-3">
           <label htmlFor="profile-birthday" className="field-label">
-            出生日期
+            {copy.birthdayField}
           </label>
           <input
             id="profile-birthday"
@@ -625,8 +809,11 @@ function BirthdayEditor({
           />
           <p className="mt-2 text-xs text-ink-muted">
             {decade
-              ? `将生成年代标签「${decade.label}」：${decade.note}。`
-              : "选择出生日期后，会按出生年份生成年代标签。"}
+              ? format(copy.decadePreview, {
+                  label: decade.label,
+                  note: decade.note,
+                })
+              : copy.decadePreviewEmpty}
           </p>
 
           {error ? (
@@ -642,7 +829,7 @@ function BirthdayEditor({
               disabled={saving}
               className={`btn btn-primary ${focusRing}`}
             >
-              {saving ? "保存中…" : "保存生日"}
+              {saving ? copy.saving : copy.saveBirthday}
             </button>
             <button
               type="button"
@@ -654,7 +841,7 @@ function BirthdayEditor({
               disabled={saving}
               className={`btn btn-ghost ${focusRing}`}
             >
-              取消
+              {copy.cancel}
             </button>
           </div>
         </div>
@@ -664,6 +851,8 @@ function BirthdayEditor({
 }
 
 function BioEditor({ initialBio }: { initialBio: string }) {
+  const copy = useCopy(COPY);
+  const locale = useLocale();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const editButtonRef = useRef<HTMLButtonElement>(null);
   const [savedBio, setSavedBio] = useState(initialBio);
@@ -699,7 +888,7 @@ function BioEditor({ initialBio }: { initialBio: string }) {
   }
 
   function cancelEditing() {
-    if (dirty && !window.confirm("有未保存的修改，确定放弃吗？")) return;
+    if (dirty && !window.confirm(copy.discardConfirm)) return;
     setDraft(savedBio);
     setError(null);
     setEditing(false);
@@ -729,17 +918,20 @@ function BioEditor({ initialBio }: { initialBio: string }) {
       const result = await response.json().catch(() => null);
 
       if (!response.ok) {
-        throw new Error(result?.error?.message ?? "保存失败，请重试");
+        const message = result?.error?.message as string | undefined;
+        throw new Error(
+          message ? translateApiMessage(locale, message) : copy.saveFailed,
+        );
       }
 
       setSavedBio(nextBio);
       setDraft(nextBio);
-      setStatus("个人介绍已保存");
+      setStatus(copy.bioSaved);
       setEditing(false);
       requestAnimationFrame(() => editButtonRef.current?.focus());
     } catch (saveError) {
       setError(
-        saveError instanceof Error ? saveError.message : "保存失败，请重试",
+        saveError instanceof Error ? saveError.message : copy.saveFailed,
       );
     } finally {
       setSaving(false);
@@ -750,7 +942,7 @@ function BioEditor({ initialBio }: { initialBio: string }) {
     <div>
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-mono text-[10px] font-bold tracking-[0.18em] text-ink-muted">
-          个人介绍 / BIO
+          {copy.bioLabel}
         </h2>
         {!editing ? (
           <button
@@ -773,7 +965,7 @@ function BioEditor({ initialBio }: { initialBio: string }) {
                 strokeLinejoin="round"
               />
             </svg>
-            {savedBio ? "编辑" : "添加介绍"}
+            {savedBio ? copy.edit : copy.addBio}
           </button>
         ) : null}
       </div>
@@ -785,7 +977,7 @@ function BioEditor({ initialBio }: { initialBio: string }) {
               savedBio ? "text-ink" : "text-ink-muted"
             }`}
           >
-            {savedBio || "还没有个人介绍，写几句吧。"}
+            {savedBio || copy.emptyBio}
           </p>
           {status ? (
             <p role="status" className="mt-2 text-xs font-bold text-moss">
@@ -796,7 +988,7 @@ function BioEditor({ initialBio }: { initialBio: string }) {
       ) : (
         <div className="mt-2">
           <label htmlFor="profile-bio" className="sr-only">
-            个人介绍
+            {copy.bioAria}
           </label>
           <textarea
             id="profile-bio"
@@ -816,12 +1008,10 @@ function BioEditor({ initialBio }: { initialBio: string }) {
               }
             }}
             className={`field leading-7 ${focusRing}`}
-            placeholder="介绍一下你和这些老物件的故事……"
+            placeholder={copy.bioPlaceholder}
           />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-ink-muted">
-              支持换行，⌘/Ctrl + Enter 保存，Esc 取消
-            </p>
+            <p className="text-xs text-ink-muted">{copy.bioHint}</p>
             <span
               id="profile-bio-count"
               className={`text-xs tabular-nums ${
@@ -850,7 +1040,7 @@ function BioEditor({ initialBio }: { initialBio: string }) {
               disabled={saving}
               className={`btn btn-primary ${focusRing}`}
             >
-              {saving ? "保存中…" : "保存"}
+              {saving ? copy.saving : copy.save}
             </button>
             <button
               type="button"
@@ -858,7 +1048,7 @@ function BioEditor({ initialBio }: { initialBio: string }) {
               disabled={saving}
               className={`btn btn-ghost ${focusRing}`}
             >
-              取消
+              {copy.cancel}
             </button>
           </div>
         </div>

@@ -7,38 +7,45 @@ import {
   wantsJson,
 } from "@/lib/auth/http";
 import { getSessionUser } from "@/lib/auth/session";
-import {
-  hasSensitiveContent,
-  SENSITIVE_CONTENT_MESSAGE,
-} from "@/lib/content-filter";
+import { hasSensitiveContent } from "@/lib/content-filter";
+import { getLocale } from "@/lib/i18n/server";
+import type { Locale } from "@/lib/i18n/config";
+import { postApiMessage } from "@/lib/posts-messages";
 import { rateLimit } from "@/lib/rate-limit";
 import { deleteStoredImage, saveImage } from "@/lib/storage";
 
-function postError(request: Request, message: string) {
+function postError(request: Request, locale: Locale, message: string) {
   if (wantsJson(request)) {
     return fail(400, "BAD_REQUEST", message);
   }
   return redirectTo(
     request,
-    `/plaza/new?error=${encodeURIComponent(message)}`,
+    `/${locale}/plaza/new?error=${encodeURIComponent(message)}`,
   );
 }
 
 export async function POST(request: Request) {
+  const locale = await getLocale();
+
   if (!isSameOrigin(request)) {
-    return fail(403, "FORBIDDEN", "请求来源不合法");
+    return fail(403, "FORBIDDEN", postApiMessage(locale, "badOrigin"));
   }
 
   if (wantsJson(request)) {
-    return fail(400, "BAD_REQUEST", "发帖暂仅支持表单提交");
+    return fail(400, "BAD_REQUEST", postApiMessage(locale, "formOnly"));
   }
 
   const user = await getSessionUser();
-  if (!user) return redirectTo(request, "/login?next=/plaza/new");
+  if (!user) {
+    return redirectTo(
+      request,
+      `/${locale}/login?next=${encodeURIComponent(`/${locale}/plaza/new`)}`,
+    );
+  }
 
   const limited = rateLimit(`post:${user.id}`, 6, 60 * 60 * 1000);
   if (!limited.ok) {
-    return postError(request, "发帖过于频繁，请稍后再试");
+    return postError(request, locale, postApiMessage(locale, "postRateLimited"));
   }
 
   const formData = await request.formData();
@@ -49,16 +56,16 @@ export async function POST(request: Request) {
     .filter((value): value is File => value instanceof File && value.size > 0);
 
   if (title.length < 2 || title.length > 120) {
-    return postError(request, "标题长度需为 2–120 字");
+    return postError(request, locale, postApiMessage(locale, "titleLength"));
   }
   if (content.length < 1 || content.length > 5000) {
-    return postError(request, "正文长度需为 1–5000 字");
+    return postError(request, locale, postApiMessage(locale, "contentLength"));
   }
   if (files.length > 9) {
-    return postError(request, "图片最多 9 张");
+    return postError(request, locale, postApiMessage(locale, "imageLimit"));
   }
   if (hasSensitiveContent(title, content)) {
-    return postError(request, SENSITIVE_CONTENT_MESSAGE);
+    return postError(request, locale, postApiMessage(locale, "sensitiveContent"));
   }
 
   const now = new Date();
@@ -76,7 +83,10 @@ export async function POST(request: Request) {
     await Promise.all(savedKeys.map((key) => deleteStoredImage(key)));
     return postError(
       request,
-      error instanceof Error ? error.message : "图片上传失败",
+      locale,
+      locale === "zh-cn" && error instanceof Error
+        ? error.message
+        : postApiMessage(locale, "imageUploadFailed"),
     );
   }
 
@@ -105,10 +115,10 @@ export async function POST(request: Request) {
       return post;
     });
 
-    return redirectTo(request, `/plaza/${created.id}?published=1`);
+    return redirectTo(request, `/${locale}/plaza/${created.id}?published=1`);
   } catch (error) {
     await Promise.all(savedKeys.map((key) => deleteStoredImage(key)));
     console.error("[api/posts] 发布失败", error);
-    return postError(request, "发布失败，请稍后重试");
+    return postError(request, locale, postApiMessage(locale, "publishFailed"));
   }
 }

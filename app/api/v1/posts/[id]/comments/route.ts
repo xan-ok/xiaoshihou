@@ -8,21 +8,26 @@ import {
   wantsJson,
 } from "@/lib/auth/http";
 import { getSessionUser } from "@/lib/auth/session";
+import { hasSensitiveContent } from "@/lib/content-filter";
+import { getLocale } from "@/lib/i18n/server";
+import type { Locale } from "@/lib/i18n/config";
 import { addPostComment } from "@/lib/posts";
-import {
-  hasSensitiveContent,
-  SENSITIVE_CONTENT_MESSAGE,
-} from "@/lib/content-filter";
+import { postApiMessage } from "@/lib/posts-messages";
 import { rateLimit } from "@/lib/rate-limit";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function commentError(request: Request, postId: string, message: string) {
+function commentError(
+  request: Request,
+  locale: Locale,
+  postId: string,
+  message: string,
+) {
   if (wantsJson(request)) return fail(400, "BAD_REQUEST", message);
   return redirectTo(
     request,
-    `/plaza/${postId}?commentError=${encodeURIComponent(message)}#comments`,
+    `/${locale}/plaza/${postId}?commentError=${encodeURIComponent(message)}#comments`,
   );
 }
 
@@ -31,27 +36,42 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const locale = await getLocale();
 
   if (!UUID_PATTERN.test(id)) {
-    return fail(400, "BAD_REQUEST", "帖子 ID 格式不合法");
+    return fail(
+      400,
+      "BAD_REQUEST",
+      postApiMessage(locale, "invalidPostId"),
+    );
   }
   if (!isSameOrigin(request)) {
-    return fail(403, "FORBIDDEN", "请求来源不合法");
+    return fail(403, "FORBIDDEN", postApiMessage(locale, "badOrigin"));
   }
 
   const user = await getSessionUser();
   if (!user) {
-    if (wantsJson(request)) return fail(401, "UNAUTHORIZED", "请先登录");
-    return redirectTo(request, `/login?next=/plaza/${id}`);
+    if (wantsJson(request)) {
+      return fail(401, "UNAUTHORIZED", postApiMessage(locale, "loginRequired"));
+    }
+    return redirectTo(
+      request,
+      `/${locale}/login?next=${encodeURIComponent(`/${locale}/plaza/${id}`)}`,
+    );
   }
 
   const limited = rateLimit(`post-comment:${user.id}`, 12, 10 * 60 * 1000);
   if (!limited.ok) {
-    return commentError(request, id, "评论过于频繁，请稍后再试");
+    return commentError(
+      request,
+      locale,
+      id,
+      postApiMessage(locale, "commentRateLimited"),
+    );
   }
 
   if (wantsJson(request)) {
-    return fail(400, "BAD_REQUEST", "评论暂仅支持表单提交");
+    return fail(400, "BAD_REQUEST", postApiMessage(locale, "commentFormOnly"));
   }
 
   const [post] = await db
@@ -60,19 +80,31 @@ export async function POST(
     .where(and(eq(posts.id, id), eq(posts.status, "visible")))
     .limit(1);
 
-  if (!post) return fail(404, "NOT_FOUND", "帖子不存在");
+  if (!post) {
+    return fail(404, "NOT_FOUND", postApiMessage(locale, "postNotFound"));
+  }
 
   const formData = await request.formData();
   const content = String(formData.get("content") ?? "").trim();
 
   if (content.length < 1 || content.length > 1000) {
-    return commentError(request, id, "评论长度需为 1–1000 字");
+    return commentError(
+      request,
+      locale,
+      id,
+      postApiMessage(locale, "commentLength"),
+    );
   }
 
   if (hasSensitiveContent(content)) {
-    return commentError(request, id, SENSITIVE_CONTENT_MESSAGE);
+    return commentError(
+      request,
+      locale,
+      id,
+      postApiMessage(locale, "sensitiveContent"),
+    );
   }
 
   await addPostComment(id, user.id, content);
-  return redirectTo(request, `/plaza/${id}#comments`);
+  return redirectTo(request, `/${locale}/plaza/${id}#comments`);
 }
