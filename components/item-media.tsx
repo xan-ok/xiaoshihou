@@ -101,7 +101,10 @@ export function ItemMedia({
         <div className="relative border-[2.5px] border-ink bg-[linear-gradient(135deg,#f7ebdd,#e5d3b3)] shadow-hard">
           <button
             type="button"
-            onClick={() => (media.length > 0 ? setViewerIndex(0) : undefined)}
+            onClick={(event) => {
+              event.preventDefault();
+              if (media.length > 0) setViewerIndex(0);
+            }}
             aria-label="查看主图大图"
             className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden"
           >

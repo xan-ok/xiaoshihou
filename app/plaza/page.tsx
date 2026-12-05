@@ -21,23 +21,29 @@ function readParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
+type PlazaView = "recommend" | "latest" | "hot";
+
 export default async function PlazaPage({ searchParams }: PlazaPageProps) {
   const search = await searchParams;
-  const sort = readParam(search.sort) === "hot" ? "hot" : "latest";
+  const rawView = readParam(search.view);
+  const view: PlazaView =
+    rawView === "latest" || rawView === "hot" ? rawView : "recommend";
   const requestPage = Number(readParam(search.page));
   const page =
     Number.isFinite(requestPage) && requestPage > 0
       ? Math.floor(requestPage)
       : 1;
 
-  const [user, postData, recommended] = await Promise.all([
-    getSessionUser(),
-    listPosts({ sort, page, pageSize: 12 }),
-    listRecommendedPosts(),
-  ]);
+  const user = await getSessionUser();
+  const recommended =
+    view === "recommend" ? await listRecommendedPosts() : null;
+  const postData =
+    view === "recommend"
+      ? null
+      : await listPosts({ sort: view, page, pageSize: 12 });
 
-  const sortHref = (value: "latest" | "hot") =>
-    `/plaza?sort=${value}${page > 1 ? `&page=${page}` : ""}`;
+  const viewHref = (value: PlazaView) => `/plaza?view=${value}`;
+  const publishHref = user ? "/plaza/new" : "/login?next=/plaza/new";
 
   return (
     <>
@@ -56,10 +62,7 @@ export default async function PlazaPage({ searchParams }: PlazaPageProps) {
                 </p>
               </div>
               <div className="flex flex-col gap-2">
-                <Link
-                  href={user ? "/plaza/new" : "/login?next=/plaza/new"}
-                  className="btn btn-primary"
-                >
+                <Link href={publishHref} className="btn btn-primary">
                   {user ? "发一条往事 →" : "登录后发一条往事 →"}
                 </Link>
                 <span className="font-mono text-[10px] font-bold tracking-[0.1em] text-ink-muted">
@@ -78,139 +81,148 @@ export default async function PlazaPage({ searchParams }: PlazaPageProps) {
             </div>
           </header>
 
-          <section aria-labelledby="recommended-title">
-            <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-ink pb-3">
-              <div>
-                <h2
-                  id="recommended-title"
-                  className="font-serif text-2xl font-black text-ink sm:text-3xl"
-                >
-                  最近大家都在看
-                </h2>
-                <p className="mt-1 text-xs text-ink-muted">
-                  取近 14 天内按热度公式计算的前 3 条；不足时用全站高热补足。
-                </p>
-              </div>
-              <span className="border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-[10px] font-bold">
-                {recommended.isFallback ? "近期 + 全站高热" : "近 14 天高热"}
-              </span>
-            </div>
-            {recommended.posts.length > 0 ? (
-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {recommended.posts.map((post, index) => (
-                  <PostCard key={post.id} post={post} index={index} />
-                ))}
-              </div>
-            ) : (
-              <p className="mt-4 border-2 border-dashed border-ink bg-card/60 p-6 text-sm text-ink-muted">
-                最近还没有新帖子。第一条往事，可以从你开始。
-              </p>
-            )}
-          </section>
-
-          <section aria-labelledby="post-list-title">
-            <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-ink pb-3">
-              <div>
-                <h2
-                  id="post-list-title"
-                  className="font-serif text-2xl font-black text-ink sm:text-3xl"
-                >
-                  全部往事
-                </h2>
-                <p className="mt-1 text-xs text-ink-muted">
-                  共 {postData.pagination.total} 条公开帖子。
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  href={sortHref("latest")}
-                  aria-current={sort === "latest" ? "page" : undefined}
-                  className={`inline-flex min-h-11 items-center border-2 border-ink px-4 text-sm font-bold ${
-                    sort === "latest"
-                      ? "bg-ink text-paper"
-                      : "bg-card text-ink hover:bg-mustard"
-                  }`}
-                >
-                  最新
-                </Link>
-                <Link
-                  href={sortHref("hot")}
-                  aria-current={sort === "hot" ? "page" : undefined}
-                  className={`inline-flex min-h-11 items-center border-2 border-ink px-4 text-sm font-bold ${
-                    sort === "hot"
-                      ? "bg-ink text-paper"
-                      : "bg-card text-ink hover:bg-mustard"
-                  }`}
-                >
-                  最热
-                </Link>
-                <Link
-                  href={user ? "/plaza/new" : "/login?next=/plaza/new"}
-                  className="inline-flex min-h-11 items-center border-2 border-ink bg-brick px-4 text-sm font-bold text-paper transition-colors hover:bg-brick-deep"
-                >
-                  发布
-                </Link>
-              </div>
-            </div>
-
-            {postData.posts.length > 0 ? (
-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {postData.posts.map((post, index) => (
-                  <PostCard key={post.id} post={post} index={index} />
-                ))}
-              </div>
-            ) : (
-              <div className="mt-4 border-[2.5px] border-dashed border-ink bg-card/60 p-8 text-center">
-                <p className="font-serif text-xl font-black text-ink">
-                  广场还是空的
-                </p>
-                <p className="mt-2 text-sm text-ink-muted">
-                  发第一条往事，让旧时光有个落脚的地方。
-                </p>
-                <Link
-                  href={user ? "/plaza/new" : "/login?next=/plaza/new"}
-                  className="btn btn-primary mt-5"
-                >
-                  去发布
-                </Link>
-              </div>
-            )}
-
-            {postData.pagination.totalPages > 1 ? (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <nav
-                aria-label="帖子分页"
-                className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t-2 border-dashed border-ink/30 pt-4"
+                aria-label="广场内容切换"
+                className="flex flex-wrap items-center gap-2"
               >
-                {page > 1 ? (
+                {(
+                  [
+                    { value: "recommend", label: "推荐" },
+                    { value: "latest", label: "最新" },
+                    { value: "hot", label: "最热" },
+                  ] as const
+                ).map((tab) => (
                   <Link
-                    href={`/plaza?sort=${sort}&page=${page - 1}`}
-                    className="btn btn-ghost"
+                    key={tab.value}
+                    href={viewHref(tab.value)}
+                    aria-current={view === tab.value ? "page" : undefined}
+                    className={`inline-flex min-h-11 items-center border-2 border-ink px-4 text-sm font-bold transition-colors ${
+                      view === tab.value
+                        ? "bg-ink text-paper"
+                        : "bg-card text-ink hover:bg-mustard"
+                    }`}
                   >
-                    ← 上一页
+                    {tab.label}
                   </Link>
-                ) : (
-                  <span className="btn btn-ghost cursor-not-allowed opacity-40">
-                    ← 上一页
-                  </span>
-                )}
-                <span className="font-mono text-[11px] font-bold text-ink-muted">
-                  第 {page} / {postData.pagination.totalPages} 页
-                </span>
-                {page < postData.pagination.totalPages ? (
-                  <Link
-                    href={`/plaza?sort=${sort}&page=${page + 1}`}
-                    className="btn btn-ink"
-                  >
-                    下一页 →
-                  </Link>
-                ) : (
-                  <span className="btn btn-ghost cursor-not-allowed opacity-40">
-                    下一页 →
-                  </span>
-                )}
+                ))}
               </nav>
+              <Link
+                href={publishHref}
+                className="inline-flex min-h-11 items-center border-2 border-ink bg-brick px-4 text-sm font-bold text-paper transition-colors hover:bg-brick-deep"
+              >
+                {user ? "发一条往事" : "登录后发布"}
+              </Link>
+            </div>
+
+            {view === "recommend" && recommended ? (
+              <section aria-labelledby="recommended-title">
+                <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-ink pb-3">
+                  <div>
+                    <h2
+                      id="recommended-title"
+                      className="font-serif text-2xl font-black text-ink sm:text-3xl"
+                    >
+                      最近大家都在看
+                    </h2>
+                    <p className="mt-1 text-xs text-ink-muted">
+                      取近 14 天内按热度公式计算的前 3 条；不足时用全站高热补足。
+                    </p>
+                  </div>
+                  <span className="border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-[10px] font-bold">
+                    {recommended.isFallback ? "近期 + 全站高热" : "近 14 天高热"}
+                  </span>
+                </div>
+                {recommended.posts.length > 0 ? (
+                  <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {recommended.posts.map((post, index) => (
+                      <PostCard key={post.id} post={post} index={index} />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-4 border-2 border-dashed border-ink bg-card/60 p-6 text-sm text-ink-muted">
+                    最近还没有新帖子。第一条往事，可以从你开始。
+                  </p>
+                )}
+              </section>
             ) : null}
-          </section>
+
+            {view !== "recommend" && postData ? (
+              <section aria-labelledby="post-list-title">
+                <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-ink pb-3">
+                  <div>
+                    <h2
+                      id="post-list-title"
+                      className="font-serif text-2xl font-black text-ink sm:text-3xl"
+                    >
+                      {view === "hot" ? "最热往事" : "最新往事"}
+                    </h2>
+                    <p className="mt-1 text-xs text-ink-muted">
+                      {view === "hot"
+                        ? `按热度公式排序，共 ${postData.pagination.total} 条公开帖子。`
+                        : `按发布时间倒序，共 ${postData.pagination.total} 条公开帖子。`}
+                    </p>
+                  </div>
+                </div>
+
+                {postData.posts.length > 0 ? (
+                  <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {postData.posts.map((post, index) => (
+                      <PostCard key={post.id} post={post} index={index} />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="mt-4 border-[2.5px] border-dashed border-ink bg-card/60 p-8 text-center">
+                    <p className="font-serif text-xl font-black text-ink">
+                      广场还是空的
+                    </p>
+                    <p className="mt-2 text-sm text-ink-muted">
+                      发第一条往事，让旧时光有个落脚的地方。
+                    </p>
+                    <Link href={publishHref} className="btn btn-primary mt-5">
+                      去发布
+                    </Link>
+                  </div>
+                )}
+
+                {postData.pagination.totalPages > 1 ? (
+                  <nav
+                    aria-label="帖子分页"
+                    className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t-2 border-dashed border-ink/30 pt-4"
+                  >
+                    {page > 1 ? (
+                      <Link
+                        href={`/plaza?view=${view}&page=${page - 1}`}
+                        className="btn btn-ghost"
+                      >
+                        ← 上一页
+                      </Link>
+                    ) : (
+                      <span className="btn btn-ghost cursor-not-allowed opacity-40">
+                        ← 上一页
+                      </span>
+                    )}
+                    <span className="font-mono text-[11px] font-bold text-ink-muted">
+                      第 {page} / {postData.pagination.totalPages} 页
+                    </span>
+                    {page < postData.pagination.totalPages ? (
+                      <Link
+                        href={`/plaza?view=${view}&page=${page + 1}`}
+                        className="btn btn-ink"
+                      >
+                        下一页 →
+                      </Link>
+                    ) : (
+                      <span className="btn btn-ghost cursor-not-allowed opacity-40">
+                        下一页 →
+                      </span>
+                    )}
+                  </nav>
+                ) : null}
+              </section>
+            ) : null}
+          </div>
         </div>
       </main>
       <SiteFooter />

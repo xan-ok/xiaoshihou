@@ -352,9 +352,9 @@ M6（多图投稿、补充带图与审核、个人中心、评论自删、年代
 
 | 功能 | 实现 |
 | --- | --- |
-| 广场首页 | 新增 [page.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/plaza/page.tsx)：发布入口、推荐区、帖子列表、「最新 / 最热」排序，默认最新 |
+| 广场首页 | 新增 [page.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/plaza/page.tsx)：发布入口与「推荐 / 最新 / 最热」同层分段切换，默认推荐，三个区块不再上下堆叠 |
 | 发布 | 新增 [page.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/plaza/new/page.tsx) 与 `POST /api/v1/posts`：标题 + 正文 + 0–9 图，纯文字可发，发布即公开 |
-| 详情与互动 | 新增 [page.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/plaza/%5Bid%5D/page.tsx)、[post-actions.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/components/post-actions.tsx)、[post-gallery.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/components/post-gallery.tsx)；点赞「我也记得」、收藏「收进旧藏」、文字评论；图片灯箱 |
+| 详情与互动 | 新增 [page.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/plaza/%5Bid%5D/page.tsx)、[post-actions.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/components/post-actions.tsx)、[post-gallery.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/components/post-gallery.tsx)；点赞「我也记得」使用心形 ♡ / ♥，收藏「收进旧藏」、文字评论；图片灯箱 |
 | 热度与推荐 | [posts.ts](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/lib/posts.ts) 统一计算热度；推荐区取近 14 天高热前 3，不足用全站高热补齐 |
 | 个人中心 | 新增「我的帖子」与「帖子旧藏」；帖子状态显示已公开/已隐藏/已删除 |
 | 后台 | 新增 [posts/page.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/app/admin/posts/page.tsx) 与 `postStatusAction`：公开/隐藏/删除，软删除可恢复 |
@@ -390,6 +390,15 @@ M6（多图投稿、补充带图与审核、个人中心、评论自删、年代
 | 11 | 键盘可访问性 | 通过 | 广场页连续 10 次 Tab 命中 10 个不同元素，焦点环全部可见，包含「怀旧广场」导航、发布入口和帖子卡片 |
 | 12 | 移动端 | 通过 | 375 宽广场/详情/发布页无横向溢出；主要按钮均 ≥44×44，帖子标题等文本链接为 25px 高（符合 24px AA 目标） |
 | 13 | 数据清理 | 通过 | 测试帖子、图片、点赞、收藏、评论已全部删除 |
+
+### 本轮三项修改（2026-12-05）
+
+| # | 修改 | 实现与验证 |
+| --- | --- | --- |
+| 1 | 物品详情主图当前页灯箱 | [item-media.tsx](file:///Users/pb/Documents/aiaiaiai/xiaoshihou/components/item-media.tsx) 主图本身为 `<button type="button">`，外层无 `<a>` / `<Link>`；点击时调用 `preventDefault()` 再打开灯箱。CDP 实测点击主图后 URL 不变，`[role="dialog"][aria-label="图片查看"]` 正常出现 |
+| 2 | 「我也记得」心形图标 | 未点赞 `♡`、已点赞 `♥`；实测按钮文字由「♡我也记得」切换为「♥已记得」，`aria-pressed` 同步 true / false；收藏按钮仍保留星形 |
+| 3 | 广场同层分段切换 | `/plaza?view=recommend` / `latest` / `hot`，默认 `recommend`；三选一只渲染当前区块。实测默认仅出现「最近大家都在看」，切到最新 / 最热时分别出现「最新往事」「最热往事」，推荐区与列表不再上下同时堆叠 |
+| 4 | 四端与构建 | 375 / 768 / 1024 / 1440 下广场最新页与物品详情 `scrollWidth === innerWidth`，无横向溢出；`tsc --noEmit`、`eslint`、`next build` 均通过 |
 
 ### 限制
 

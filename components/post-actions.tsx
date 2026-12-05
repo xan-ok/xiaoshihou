@@ -93,7 +93,7 @@ export function PostActions({
           aria-pressed={liked}
           className={`btn ${liked ? "btn-ink" : "btn-primary"}`}
         >
-          <span aria-hidden="true">{liked ? "★" : "☆"}</span>
+          <span aria-hidden="true">{liked ? "♥" : "♡"}</span>
           {pending === "like" ? "处理中…" : liked ? "已记得" : "我也记得"}
           <span className="font-mono text-xs opacity-80">{likeCount}</span>
         </button>
