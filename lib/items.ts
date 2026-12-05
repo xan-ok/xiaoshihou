@@ -28,11 +28,13 @@ import {
   users,
 } from "@/db/schema";
 import type { CategoryKey } from "./categories";
+import { matchRegionKeys, type RegionKey } from "./regions";
 import { publicImageUrl } from "./storage";
 
 export type ListItemsParams = {
   keyword?: string;
   category?: CategoryKey;
+  region?: RegionKey;
   decade?: number;
   createdBy?: string;
   page?: number;
@@ -44,6 +46,7 @@ export type ItemListItem = {
   id: string;
   title: string;
   category: CategoryKey;
+  region: RegionKey;
   yearStart: number;
   yearEnd: number;
   summary: string | null;
@@ -55,6 +58,7 @@ export type ItemDetail = {
   id: string;
   title: string;
   category: CategoryKey;
+  region: RegionKey;
   yearStart: number;
   yearEnd: number;
   summary: string | null;
@@ -113,6 +117,10 @@ export async function listItems(params: ListItemsParams) {
     conditions.push(eq(items.category, params.category));
   }
 
+  if (params.region) {
+    conditions.push(eq(items.region, params.region));
+  }
+
   if (params.createdBy) {
     conditions.push(eq(items.createdBy, params.createdBy));
   }
@@ -126,8 +134,12 @@ export async function listItems(params: ListItemsParams) {
 
   if (keyword) {
     const pattern = `%${escapeLike(keyword)}%`;
+    const regionKeys = matchRegionKeys(keyword);
     const keywordCondition = or(
       ilike(items.title, pattern),
+      regionKeys.length > 0
+        ? inArray(items.region, regionKeys)
+        : undefined,
       exists(
         db
           .select({ one: sql`1` })
@@ -172,6 +184,7 @@ export async function listItems(params: ListItemsParams) {
       id: items.id,
       title: items.title,
       category: items.category,
+      region: items.region,
       yearStart: items.yearStart,
       yearEnd: items.yearEnd,
       summary: items.summary,
@@ -207,6 +220,7 @@ export async function listItems(params: ListItemsParams) {
   const result: ItemListItem[] = rows.map(({ coverImageKey, ...row }) => ({
     ...row,
     category: row.category as CategoryKey,
+    region: row.region as RegionKey,
     coverImageUrl: coverImageKey ? publicImageUrl(coverImageKey) : null,
     tags: tagsByItem.get(row.id) ?? [],
   }));
@@ -316,6 +330,7 @@ export async function getItemDetail(id: string): Promise<ItemDetail | null> {
     id: item.id,
     title: item.title,
     category: item.category as CategoryKey,
+    region: item.region as RegionKey,
     yearStart: item.yearStart,
     yearEnd: item.yearEnd,
     summary: item.summary,

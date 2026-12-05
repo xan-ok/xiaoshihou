@@ -20,6 +20,7 @@ import {
 import { getSessionUser } from "@/lib/auth/session";
 import { DECADES, isCategoryKey } from "@/lib/categories";
 import { listItems } from "@/lib/items";
+import { isRegionKey, REGION_KEYS, type RegionKey } from "@/lib/regions";
 import { rateLimit } from "@/lib/rate-limit";
 import {
   hasSensitiveContent,
@@ -30,6 +31,7 @@ import { saveImage, deleteStoredImage } from "@/lib/storage";
 const querySchema = z.object({
   keyword: z.string().trim().max(60).optional(),
   category: z.enum(["used", "play", "eat", "watch"]).optional(),
+  region: z.enum([...REGION_KEYS] as [RegionKey, ...RegionKey[]]).optional(),
   decade: z.coerce.number().int().optional(),
   page: z.coerce.number().int().min(1).max(999).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(12),
@@ -70,6 +72,7 @@ export async function GET(request: Request) {
     const result = await listItems({
       keyword: parsed.data.keyword,
       category: parsed.data.category,
+      region: parsed.data.region,
       decade: parsed.data.decade,
       page: parsed.data.page,
       pageSize: parsed.data.pageSize,
@@ -125,6 +128,7 @@ export async function POST(request: Request) {
   const formData = await request.formData();
   const title = String(formData.get("title") ?? "").trim();
   const category = String(formData.get("category") ?? "");
+  const region = String(formData.get("region") ?? "mainland") || "mainland";
   const yearStart = Number(formData.get("yearStart"));
   const yearEnd = Number(formData.get("yearEnd"));
   const summary = String(formData.get("summary") ?? "").trim();
@@ -138,6 +142,10 @@ export async function POST(request: Request) {
 
   if (!isCategoryKey(category)) {
     return formError(request, "/submit", "请选择正确的分类");
+  }
+
+  if (!isRegionKey(region)) {
+    return formError(request, "/submit", "请选择正确的地区");
   }
 
   if (
@@ -242,6 +250,7 @@ export async function POST(request: Request) {
       .values({
         title,
         category,
+        region,
         yearStart,
         yearEnd,
         summary: summary || null,

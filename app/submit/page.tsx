@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { CATEGORY_LIST } from "@/lib/categories";
+import { REGION_LIST } from "@/lib/regions";
 import { getSessionUser } from "@/lib/auth/session";
 
 type SubmitPageProps = {
@@ -130,14 +131,25 @@ export default async function SubmitPage({ searchParams }: SubmitPageProps) {
                       </label>
 
                       <label className="block">
-                        <span className="field-label">别名</span>
-                        <input
-                          name="aliases"
-                          placeholder="用逗号分隔，例如：搪瓷杯、茶缸"
-                          className="field"
-                        />
+                        <span className="field-label">地区</span>
+                        <select name="region" defaultValue="mainland" className="field">
+                          {REGION_LIST.map((region) => (
+                            <option key={region.key} value={region.key}>
+                              {region.label}
+                            </option>
+                          ))}
+                        </select>
                       </label>
                     </div>
+
+                    <label className="block">
+                      <span className="field-label">别名</span>
+                      <input
+                        name="aliases"
+                        placeholder="用逗号分隔，例如：搪瓷杯、茶缸"
+                        className="field"
+                      />
+                    </label>
                   </div>
                 </section>
 

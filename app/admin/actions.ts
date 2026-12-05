@@ -18,6 +18,7 @@ import {
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { getSessionUser } from "@/lib/auth/session";
 import { isCategoryKey } from "@/lib/categories";
+import { isRegionKey } from "@/lib/regions";
 import { softDeleteComment, updateCommentStatus } from "@/lib/comments";
 import { loadReportTargets, reportTargetKey } from "@/lib/reports";
 import { saveImage } from "@/lib/storage";
@@ -52,6 +53,7 @@ export async function updateItemAction(itemId: string, formData: FormData) {
   const path = `/admin/items/${itemId}`;
   const title = String(formData.get("title") ?? "").trim();
   const category = String(formData.get("category") ?? "");
+  const region = String(formData.get("region") ?? "mainland");
   const status = String(formData.get("status") ?? "");
   const yearStart = Number(formData.get("yearStart"));
   const yearEnd = Number(formData.get("yearEnd"));
@@ -66,6 +68,9 @@ export async function updateItemAction(itemId: string, formData: FormData) {
   }
   if (!isCategoryKey(category)) {
     backWithError(path, "分类不合法");
+  }
+  if (!isRegionKey(region)) {
+    backWithError(path, "地区不合法");
   }
   if (
     !Number.isInteger(yearStart) ||
@@ -111,6 +116,7 @@ export async function updateItemAction(itemId: string, formData: FormData) {
       .set({
         title,
         category,
+        region,
         status,
         yearStart,
         yearEnd,

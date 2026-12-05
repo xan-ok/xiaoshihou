@@ -2,12 +2,14 @@ import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { itemFavorites, itemTags, items, tags } from "@/db/schema";
 import type { CategoryKey } from "@/lib/categories";
+import type { RegionKey } from "@/lib/regions";
 import { publicImageUrl } from "@/lib/storage";
 
 export type FavoriteItem = {
   id: string;
   title: string;
   category: CategoryKey;
+  region: RegionKey;
   yearStart: number;
   yearEnd: number;
   summary: string | null;
@@ -60,6 +62,7 @@ export async function listFavoriteItems(
       id: items.id,
       title: items.title,
       category: items.category,
+      region: items.region,
       yearStart: items.yearStart,
       yearEnd: items.yearEnd,
       summary: items.summary,
@@ -98,6 +101,7 @@ export async function listFavoriteItems(
     id: row.id,
     title: row.title,
     category: row.category as CategoryKey,
+    region: row.region as RegionKey,
     yearStart: row.yearStart,
     yearEnd: row.yearEnd,
     summary: row.summary,

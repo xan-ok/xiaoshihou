@@ -10,6 +10,7 @@ import {
 } from "@/app/admin/actions";
 import { CATEGORY_LIST, CATEGORY_MAP, isCategoryKey } from "@/lib/categories";
 import { getItemRatingSummary } from "@/lib/ratings";
+import { REGION_LIST, REGION_MAP } from "@/lib/regions";
 import { publicImageUrl } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -89,7 +90,8 @@ export default async function AdminItemEditPage({
             </span>
           </div>
           <p className="mt-1 font-mono text-[10px] text-ink-muted">
-            {category?.label ?? item.category} · {item.yearStart}–
+            {category?.label ?? item.category} ·{" "}
+            {REGION_MAP[item.region].label} · {item.yearStart}–
             {item.yearEnd} · {item.viewCount} 次浏览 · {item.commentCount} 条评论
             {" · "}
             怀旧指数{" "}
@@ -184,6 +186,16 @@ export default async function AdminItemEditPage({
             <span className="field-label">分类</span>
             <select name="category" defaultValue={item.category} className="field">
               {CATEGORY_LIST.map((option) => (
+                <option key={option.key} value={option.key}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="field-label">地区</span>
+            <select name="region" defaultValue={item.region} className="field">
+              {REGION_LIST.map((option) => (
                 <option key={option.key} value={option.key}>
                   {option.label}
                 </option>

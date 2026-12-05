@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { items, users } from "@/db/schema";
 import { setItemStatusAction } from "@/app/admin/actions";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { getRatingSummaries } from "@/lib/ratings";
+import { parseRegion, REGION_LIST, REGION_MAP } from "@/lib/regions";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ function statusTone(status: string) {
 export default async function AdminItemsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; updated?: string }>;
+  searchParams: Promise<{ status?: string; region?: string; updated?: string }>;
 }) {
   const params = await searchParams;
   const statusFilter =
@@ -34,12 +35,19 @@ export default async function AdminItemsPage({
     params.status === "offline"
       ? params.status
       : undefined;
+  const regionFilter = parseRegion(params.region);
+
+  const conditions = [
+    statusFilter ? eq(items.status, statusFilter) : undefined,
+    regionFilter ? eq(items.region, regionFilter) : undefined,
+  ].filter((condition) => condition !== undefined);
 
   const rows = await db
     .select({
       id: items.id,
       title: items.title,
       category: items.category,
+      region: items.region,
       yearStart: items.yearStart,
       yearEnd: items.yearEnd,
       status: items.status,
@@ -51,7 +59,7 @@ export default async function AdminItemsPage({
     })
     .from(items)
     .leftJoin(users, eq(items.createdBy, users.id))
-    .where(statusFilter ? eq(items.status, statusFilter) : undefined)
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(desc(items.createdAt))
     .limit(200);
 
@@ -92,6 +100,36 @@ export default async function AdminItemsPage({
         </div>
       </div>
 
+      <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+        <span className="shrink-0 font-mono text-[10px] font-bold tracking-[0.14em] text-ink-muted">
+          地区
+        </span>
+        <Link
+          href={statusFilter ? `/admin/items?status=${statusFilter}` : "/admin/items"}
+          aria-current={!regionFilter ? "true" : undefined}
+          className={`chip shrink-0 ${!regionFilter ? "chip-active" : ""}`}
+        >
+          全部
+        </Link>
+        {REGION_LIST.map((region) => {
+          const regionQuery = new URLSearchParams();
+          if (statusFilter) regionQuery.set("status", statusFilter);
+          regionQuery.set("region", region.key);
+          return (
+            <Link
+              key={region.key}
+              href={`/admin/items?${regionQuery.toString()}`}
+              aria-current={regionFilter === region.key ? "true" : undefined}
+              className={`chip shrink-0 ${
+                regionFilter === region.key ? "chip-active" : ""
+              }`}
+            >
+              {region.label}
+            </Link>
+          );
+        })}
+      </div>
+
       {params.updated ? (
         <p className="notice notice-success">条目状态已更新。</p>
       ) : null}
@@ -118,7 +156,8 @@ export default async function AdminItemsPage({
               </span>
             </div>
             <p className="mt-1 font-mono text-[10px] text-ink-muted">
-              {CATEGORY_MAP[item.category].label} · {item.yearStart}–
+              {CATEGORY_MAP[item.category].label} ·{" "}
+              {REGION_MAP[item.region].label} · {item.yearStart}–
               {item.yearEnd} · {item.viewCount} 浏览 / {item.commentCount} 评论
               {" · "}
               怀旧指数{" "}
@@ -192,7 +231,7 @@ export default async function AdminItemsPage({
           <thead>
             <tr>
               <th>条目</th>
-              <th>分类 / 年代</th>
+              <th>分类 / 地区 / 年代</th>
               <th>状态</th>
               <th>浏览 / 评论</th>
               <th>怀旧指数</th>
@@ -220,7 +259,8 @@ export default async function AdminItemsPage({
                   ) : null}
                 </td>
                 <td className="text-ink-muted">
-                  {CATEGORY_MAP[item.category].label}
+                  {CATEGORY_MAP[item.category].label} ·{" "}
+                  {REGION_MAP[item.region].label}
                   <p className="font-mono text-[10px]">
                     {item.yearStart}–{item.yearEnd}
                   </p>

@@ -14,6 +14,7 @@ import {
   type CategoryKey,
 } from "@/lib/categories";
 import { listItems } from "@/lib/items";
+import { parseRegion } from "@/lib/regions";
 
 export const metadata: Metadata = {
   title: "搜索 · 小时候",
@@ -41,14 +42,16 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     categoryParam && isCategoryKey(categoryParam)
       ? (categoryParam as CategoryKey)
       : undefined;
+  const region = parseRegion(readParam(search.region));
   const decade = parseDecade(readParam(search.decade));
   const pageValue = Number(readParam(search.page) ?? "1");
   const page = Number.isFinite(pageValue) && pageValue > 0 ? pageValue : 1;
 
-  const hasQuery = Boolean(keyword || category || decade);
+  const hasQuery = Boolean(keyword || category || region || decade);
   const query = {
     q: keyword || undefined,
     category,
+    region,
     decade: decade ? String(decade) : undefined,
   };
 
@@ -57,6 +60,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     ? await listItems({
         keyword,
         category,
+        region,
         decade,
         page,
         pageSize: 12,
@@ -74,7 +78,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               翻箱倒柜找一找
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-paper/65 sm:text-base">
-              输入物品名称或旧称呼，也可以只挑一个分类和年代。
+              输入物品名称、旧称呼或地区，也可以只挑一个分类、地区和年代。
             </p>
           </div>
         </header>
@@ -83,6 +87,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
           <SearchForm
             keyword={keyword}
             category={category}
+            region={region}
             decade={decade}
           />
 
@@ -112,7 +117,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                 <div className="mt-5">
                   <EmptyState
                     title="没有找到匹配的条目"
-                    description="试试更短的关键词或旧称呼，也可以切换分类与年代。"
+                    description="试试更短的关键词、旧称呼或地区名，也可以切换分类与年代。"
                     actionHref="/search"
                     actionLabel="清空条件重新找"
                     tone="search"
@@ -172,7 +177,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
 
               <EmptyState
                 title="输入关键词开始搜索"
-                description="例如「搪瓷缸」「红白机」「冰棍」；只选分类或年代也能直接翻。"
+                description="例如「搪瓷缸」「红白机」「冰棍」；只选分类、地区或年代也能直接翻。"
                 actionHref="/#categories"
                 actionLabel="先去逛分类"
                 tone="search"

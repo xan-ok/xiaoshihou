@@ -12,6 +12,7 @@ import { UserChip } from "@/components/user-badges";
 import { getSessionUser } from "@/lib/auth/session";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { listComments } from "@/lib/comments";
+import { REGION_MAP } from "@/lib/regions";
 import { isItemFavorited } from "@/lib/favorites";
 import { getItemDetail, incrementItemView } from "@/lib/items";
 import { getApprovedCounts } from "@/lib/public-users";
@@ -177,6 +178,12 @@ export default async function ItemPage({
                     className={`inline-flex min-h-11 items-center border-2 border-ink px-3 text-xs font-bold ${category.tone}`}
                   >
                     {category.label}
+                  </Link>
+                  <Link
+                    href={`/search?region=${item.region}`}
+                    className="inline-flex min-h-11 items-center border-2 border-ink bg-card px-3 text-xs font-bold text-ink-muted transition-colors hover:bg-mustard hover:text-ink"
+                  >
+                    {REGION_MAP[item.region].label}
                   </Link>
                   <span className="inline-flex min-h-11 items-center border-2 border-ink bg-card px-3 font-mono text-xs font-bold text-ink-muted">
                     {yearLabel}

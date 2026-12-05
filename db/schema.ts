@@ -32,6 +32,18 @@ export const itemStatus = pgEnum("item_status", [
   "offline",
 ]);
 
+export const itemRegion = pgEnum("item_region", [
+  "mainland",
+  "hong_kong",
+  "taiwan",
+  "usa",
+  "japan",
+  "uk",
+  "korea",
+  "southeast_asia",
+  "other",
+]);
+
 export const contentStatus = pgEnum("content_status", [
   "visible",
   "hidden",
@@ -118,6 +130,7 @@ export const items = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     title: varchar("title", { length: 120 }).notNull(),
     category: itemCategory("category").notNull(),
+    region: itemRegion("region").notNull().default("mainland"),
     yearStart: integer("year_start").notNull(),
     yearEnd: integer("year_end").notNull(),
     summary: varchar("summary", { length: 280 }),
@@ -143,6 +156,11 @@ export const items = pgTable(
     index("items_status_category_year_idx").on(
       t.status,
       t.category,
+      t.yearStart,
+    ),
+    index("items_status_region_year_idx").on(
+      t.status,
+      t.region,
       t.yearStart,
     ),
     index("items_merged_into_idx").on(t.mergedIntoId),

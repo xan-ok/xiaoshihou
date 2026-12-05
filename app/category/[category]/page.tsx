@@ -15,6 +15,8 @@ import {
   type CategoryKey,
 } from "@/lib/categories";
 import { listItems } from "@/lib/items";
+import { parseRegion, REGION_LIST } from "@/lib/regions";
+import { buildHref } from "@/lib/url";
 
 type PageProps = {
   params: Promise<{ category: string }>;
@@ -48,6 +50,7 @@ export default async function CategoryPage({
   if (!isCategoryKey(category)) notFound();
 
   const search = await searchParams;
+  const region = parseRegion(readParam(search.region));
   const decade = parseDecade(readParam(search.decade));
   const pageValue = Number(readParam(search.page) ?? "1");
   const page = Number.isFinite(pageValue) && pageValue > 0 ? pageValue : 1;
@@ -56,12 +59,17 @@ export default async function CategoryPage({
   const meta = CATEGORY_MAP[category as CategoryKey];
   const result = await listItems({
     category: category as CategoryKey,
+    region,
     decade,
     page,
     pageSize: 12,
   });
 
-  const query = { decade: decade ? String(decade) : undefined };
+  const query = {
+    region,
+    decade: decade ? String(decade) : undefined,
+  };
+  const basePath = `/category/${category}`;
 
   return (
     <>
@@ -113,11 +121,11 @@ export default async function CategoryPage({
         <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-mono text-[11px] font-bold tracking-[0.2em] text-ink-muted">
-              按年代筛选 / DECADE
+              按地区筛选 / REGION
             </h2>
-            {decade ? (
+            {region || decade ? (
               <Link
-                href={`/category/${category}`}
+                href={basePath}
                 className="inline-flex min-h-11 items-center font-mono text-[11px] font-bold text-brick underline decoration-2 underline-offset-4"
               >
                 清除筛选
@@ -125,9 +133,48 @@ export default async function CategoryPage({
             ) : null}
           </div>
 
+          <div className="mt-3 -mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+            <div
+              className="flex w-max min-w-full items-center gap-2"
+              aria-label="按地区筛选"
+            >
+              <Link
+                href={buildHref(basePath, query, {
+                  region: undefined,
+                  page: undefined,
+                })}
+                aria-current={!region ? "true" : undefined}
+                className={`chip shrink-0 ${!region ? "chip-active" : ""}`}
+              >
+                全部地区
+              </Link>
+              {REGION_LIST.map((item) => (
+                <Link
+                  key={item.key}
+                  href={buildHref(basePath, query, {
+                    region: item.key,
+                    page: undefined,
+                  })}
+                  aria-current={region === item.key ? "true" : undefined}
+                  className={`chip shrink-0 ${
+                    region === item.key ? "chip-active" : ""
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-mono text-[11px] font-bold tracking-[0.2em] text-ink-muted">
+              按年代筛选 / DECADE
+            </h2>
+          </div>
+
           <div className="mt-3">
             <YearFilter
-              basePath={`/category/${category}`}
+              basePath={basePath}
               query={query}
               selected={decade}
             />

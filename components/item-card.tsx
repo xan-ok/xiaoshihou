@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { CATEGORY_MAP } from "@/lib/categories";
 import type { ItemListItem } from "@/lib/items";
+import { REGION_MAP } from "@/lib/regions";
 
 function yearLabel(yearStart: number, yearEnd: number) {
   return yearStart === yearEnd ? `${yearStart}` : `${yearStart}–${yearEnd}`;
@@ -51,6 +52,9 @@ export function ItemCard({
           </span>
         ) : null}
 
+        <span className="absolute bottom-0 left-0 border-r-2 border-t-2 border-ink bg-card px-2 py-1 font-mono text-[10px] font-bold tracking-wide text-ink-muted">
+          {REGION_MAP[item.region].label}
+        </span>
         <span className="absolute bottom-0 right-0 border-l-2 border-t-2 border-ink bg-card px-2.5 py-1 font-mono text-xs font-bold tracking-tight text-ink">
           {yearLabel(item.yearStart, item.yearEnd)}
         </span>

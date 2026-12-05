@@ -1,9 +1,11 @@
 import { CATEGORY_LIST, DECADES, type CategoryKey } from "@/lib/categories";
 import { FilterSelect } from "@/components/filter-select";
+import { REGION_LIST, type RegionKey } from "@/lib/regions";
 
 type SearchFormProps = {
   keyword?: string;
   category?: CategoryKey;
+  region?: RegionKey;
   decade?: number;
   variant?: "hero" | "panel";
 };
@@ -11,6 +13,7 @@ type SearchFormProps = {
 export function SearchForm({
   keyword = "",
   category,
+  region,
   decade,
   variant = "panel",
 }: SearchFormProps) {
@@ -75,6 +78,19 @@ export function SearchForm({
           />
 
           <FilterSelect
+            name="region"
+            label="地区"
+            placeholder="全部地区"
+            defaultValue={region ?? ""}
+            options={REGION_LIST.map((item) => ({
+              value: item.key,
+              label: item.label,
+            }))}
+            dark
+            className="w-32"
+          />
+
+          <FilterSelect
             name="decade"
             label="年代"
             placeholder="全部年代"
@@ -88,7 +104,7 @@ export function SearchForm({
           />
 
           <span className="font-mono text-[10px] tracking-[0.14em] text-paper/70">
-            也可以只选分类或年代
+            也可以只选分类、地区或年代
           </span>
         </div>
       </form>
@@ -103,7 +119,7 @@ export function SearchForm({
       aria-label="搜索老物件"
       className="hard-frame p-4 sm:p-5"
     >
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_9rem_8rem_auto] lg:items-end">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_9rem_9rem_8rem_auto] lg:items-end">
         <label className="block min-w-0">
           <span className="field-label">关键词</span>
           <input
@@ -119,6 +135,17 @@ export function SearchForm({
           <select name="category" defaultValue={category ?? ""} className="field">
             <option value="">全部分类</option>
             {CATEGORY_LIST.map((item) => (
+              <option key={item.key} value={item.key}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block min-w-0">
+          <span className="field-label">地区</span>
+          <select name="region" defaultValue={region ?? ""} className="field">
+            <option value="">全部地区</option>
+            {REGION_LIST.map((item) => (
               <option key={item.key} value={item.key}>
                 {item.label}
               </option>
