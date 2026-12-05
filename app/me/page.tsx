@@ -10,6 +10,7 @@ import { db } from "@/db";
 import { comments, items, supplements } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth/session";
 import { listFavoriteItems } from "@/lib/favorites";
+import { listFavoritePosts, listUserPosts } from "@/lib/posts";
 import { getUserApprovedCount } from "@/lib/public-users";
 import { publicImageUrl } from "@/lib/storage";
 
@@ -58,6 +59,18 @@ function categoryLabel(category: string) {
       watch: "看的听的",
     }[category] ?? category
   );
+}
+
+const postStatusLabels: Record<string, string> = {
+  visible: "已公开",
+  hidden: "已隐藏",
+  deleted: "已删除",
+};
+
+function postStatusClass(status: string) {
+  if (status === "visible") return "bg-moss text-paper";
+  if (status === "hidden") return "bg-mustard text-ink";
+  return "bg-brick text-paper";
 }
 
 function SectionHeading({
@@ -125,8 +138,15 @@ export default async function ProfilePage({
     );
   }
 
-  const [itemRows, favoriteRows, supplementRows, commentRows, approvedCount] =
-    await Promise.all([
+  const [
+    itemRows,
+    favoriteRows,
+    supplementRows,
+    commentRows,
+    postRows,
+    favoritePostRows,
+    approvedCount,
+  ] = await Promise.all([
     db
       .select({
         id: items.id,
@@ -167,6 +187,8 @@ export default async function ProfilePage({
       .innerJoin(items, eq(comments.itemId, items.id))
       .where(and(eq(comments.userId, user.id), ne(comments.status, "deleted")))
       .orderBy(desc(comments.createdAt)),
+    listUserPosts(user.id),
+    listFavoritePosts(user.id),
     getUserApprovedCount(user.id),
   ]);
 
@@ -281,10 +303,64 @@ export default async function ProfilePage({
             )}
           </section>
 
+          <section aria-labelledby="my-posts">
+            <SectionHeading
+              id="my-posts"
+              index="02"
+              title="我的帖子"
+              count={postRows.length}
+            />
+            {postRows.length > 0 ? (
+              <ul className="mt-3 space-y-3">
+                {postRows.map((post) => (
+                  <li key={post.id} className="ledger-row">
+                    <div className="min-w-0 flex-1">
+                      {post.status === "visible" ? (
+                        <Link
+                          href={`/plaza/${post.id}`}
+                          className="block truncate font-bold text-ink hover:text-brick"
+                        >
+                          {post.title}
+                        </Link>
+                      ) : (
+                        <span className="block truncate font-bold text-ink-muted">
+                          {post.title}
+                        </span>
+                      )}
+                      <p className="mt-0.5 font-mono text-[10px] text-ink-muted">
+                        广场 · {formatDate(post.createdAt)} · 看过{" "}
+                        {post.viewCount} · 记得 {post.likeCount} · 回应{" "}
+                        {post.commentCount}
+                      </p>
+                    </div>
+                    <span
+                      className={`shrink-0 border-2 border-ink px-2 py-0.5 text-[10px] font-bold ${postStatusClass(
+                        post.status,
+                      )}`}
+                    >
+                      {postStatusLabels[post.status] ?? post.status}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyLine>
+                还没有在广场发过帖子，去{" "}
+                <Link
+                  href="/plaza/new"
+                  className="font-bold text-brick underline decoration-2 underline-offset-4"
+                >
+                  发一条往事
+                </Link>
+                。
+              </EmptyLine>
+            )}
+          </section>
+
           <section aria-labelledby="my-favorites">
             <SectionHeading
               id="my-favorites"
-              index="02"
+              index="03"
               title="我的旧藏"
               count={favoriteRows.length}
             />
@@ -308,10 +384,54 @@ export default async function ProfilePage({
             )}
           </section>
 
+          <section aria-labelledby="my-post-favorites">
+            <SectionHeading
+              id="my-post-favorites"
+              index="04"
+              title="帖子旧藏"
+              count={favoritePostRows.length}
+            />
+            {favoritePostRows.length > 0 ? (
+              <ul className="mt-3 space-y-3">
+                {favoritePostRows.map((post) => (
+                  <li key={post.id} className="ledger-row">
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        href={`/plaza/${post.id}`}
+                        className="block truncate font-bold text-ink hover:text-brick"
+                      >
+                        {post.title}
+                      </Link>
+                      <p className="mt-0.5 font-mono text-[10px] text-ink-muted">
+                        发帖人 {post.username} · 收于{" "}
+                        {formatDate(post.favoritedAt)} · 记得 {post.likeCount} ·
+                        回应 {post.commentCount}
+                      </p>
+                    </div>
+                    <span className="shrink-0 border-2 border-ink bg-mustard px-2 py-0.5 text-[10px] font-bold text-ink">
+                      已收进旧藏
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyLine>
+                还没有收进旧藏的帖子。去{" "}
+                <Link
+                  href="/plaza"
+                  className="font-bold text-brick underline decoration-2 underline-offset-4"
+                >
+                  怀旧广场
+                </Link>
+                逛逛，在帖子详情页点「收进旧藏」。
+              </EmptyLine>
+            )}
+          </section>
+
           <section aria-labelledby="my-supplements">
             <SectionHeading
               id="my-supplements"
-              index="03"
+              index="05"
               title="我的补充"
               count={supplementRows.length}
             />
@@ -352,7 +472,7 @@ export default async function ProfilePage({
           <section aria-labelledby="my-comments">
             <SectionHeading
               id="my-comments"
-              index="04"
+              index="06"
               title="我的评论"
               count={commentRows.length}
             />

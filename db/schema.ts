@@ -328,6 +328,110 @@ export const itemFavorites = pgTable(
   ],
 );
 
+export const posts = pgTable(
+  "posts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    title: varchar("title", { length: 120 }).notNull(),
+    content: text("content").notNull().default(""),
+    status: contentStatus("status").notNull().default("visible"),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    viewCount: integer("view_count").notNull().default(0),
+    likeCount: integer("like_count").notNull().default(0),
+    favoriteCount: integer("favorite_count").notNull().default(0),
+    commentCount: integer("comment_count").notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [
+    index("posts_status_created_idx").on(t.status, t.createdAt),
+    index("posts_author_created_idx").on(t.authorId, t.createdAt),
+    check("posts_view_count_check", sql`${t.viewCount} >= 0`),
+    check("posts_like_count_check", sql`${t.likeCount} >= 0`),
+    check("posts_favorite_count_check", sql`${t.favoriteCount} >= 0`),
+    check("posts_comment_count_check", sql`${t.commentCount} >= 0`),
+  ],
+);
+
+export const postImages = pgTable(
+  "post_images",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    key: text("url").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("post_images_post_sort_idx").on(t.postId, t.sortOrder)],
+);
+
+export const postLikes = pgTable(
+  "post_likes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("post_likes_post_user_idx").on(t.postId, t.userId),
+    index("post_likes_post_created_idx").on(t.postId, t.createdAt),
+  ],
+);
+
+export const postFavorites = pgTable(
+  "post_favorites",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("post_favorites_post_user_idx").on(t.postId, t.userId),
+    index("post_favorites_user_created_idx").on(t.userId, t.createdAt),
+  ],
+);
+
+export const postComments = pgTable(
+  "post_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    content: text("content").notNull(),
+    status: contentStatus("status").notNull().default("visible"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("post_comments_post_created_idx").on(t.postId, t.createdAt),
+    index("post_comments_user_created_idx").on(t.userId, t.createdAt),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Item = typeof items.$inferSelect;
 export type Comment = typeof comments.$inferSelect;

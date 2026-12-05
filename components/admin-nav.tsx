@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const NAV = [
   { href: "/admin", label: "概览" },
   { href: "/admin/items", label: "条目" },
+  { href: "/admin/posts", label: "广场帖子" },
   { href: "/admin/comments", label: "评论" },
   { href: "/admin/supplements", label: "补充审核" },
   { href: "/admin/users", label: "用户" },

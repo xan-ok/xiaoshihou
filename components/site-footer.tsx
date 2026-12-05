@@ -39,6 +39,12 @@ export function SiteFooter() {
               四个抽屉
             </Link>
             <Link
+              href="/plaza"
+              className="inline-flex min-h-11 items-center border-2 border-paper/40 px-3 text-xs font-bold tracking-wide text-paper/80 transition-colors hover:border-mustard hover:text-mustard"
+            >
+              怀旧广场
+            </Link>
+            <Link
               href="/search"
               className="inline-flex min-h-11 items-center border-2 border-paper/40 px-3 text-xs font-bold tracking-wide text-paper/80 transition-colors hover:border-mustard hover:text-mustard"
             >

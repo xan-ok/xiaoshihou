@@ -43,6 +43,13 @@
       "when": 1796452524453,
       "tag": "0005_far_oracle",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796454023619,
+      "tag": "0006_vengeful_tana_nile",
+      "breakpoints": true
     }
   ]
 }

@@ -4,7 +4,7 @@ import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { comments, itemAliases, items, supplements, users } from "@/db/schema";
+import { comments, itemAliases, items, posts, supplements, users } from "@/db/schema";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { getSessionUser } from "@/lib/auth/session";
 import { isCategoryKey } from "@/lib/categories";
@@ -335,4 +335,28 @@ export async function changePasswordAction(formData: FormData) {
     .where(eq(users.id, user.id));
 
   redirect(`${path}?ok=1`);
+}
+
+export async function postStatusAction(postId: string, formData: FormData) {
+  await requireAdmin();
+
+  if (!UUID_PATTERN.test(postId)) {
+    redirect("/admin/posts?error=id");
+  }
+
+  const status = String(formData.get("status") ?? "");
+  if (status !== "visible" && status !== "hidden" && status !== "deleted") {
+    redirect("/admin/posts?error=status");
+  }
+
+  await db
+    .update(posts)
+    .set({ status, updatedAt: new Date() })
+    .where(eq(posts.id, postId));
+
+  revalidatePath("/plaza");
+  revalidatePath(`/plaza/${postId}`);
+  revalidatePath("/admin/posts");
+  revalidatePath("/me");
+  redirect(`/admin/posts?updated=${status}`);
 }
