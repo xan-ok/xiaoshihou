@@ -40,7 +40,7 @@ async function handleDelete(request: Request, id: string) {
     return fail(404, "NOT_FOUND", "评论不存在");
   }
 
-  if (comment.userId !== user.id && user.role !== "admin") {
+  if (comment.userId !== user.id) {
     return fail(403, "FORBIDDEN", "只能删除自己的评论");
   }
 

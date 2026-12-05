@@ -273,6 +273,14 @@ export default async function ItemPage({
                       isLoggedIn={Boolean(user)}
                       loginHref={`/login?next=/item/${item.id}`}
                     />
+                    {user && user.id !== item.submitter?.id ? (
+                      <ReportForm
+                        targetType="item"
+                        targetId={item.id}
+                        next={`/item/${item.id}`}
+                        className="mt-5"
+                      />
+                    ) : null}
                   </>
                 ) : (
                   <p className="notice notice-muted mt-5">
@@ -567,9 +575,7 @@ export default async function ItemPage({
                           <time dateTime={comment.createdAt.toISOString()}>
                             {formatDate(comment.createdAt)}
                           </time>
-                          {user &&
-                          (user.id === comment.userId ||
-                            user.role === "admin") ? (
+                          {user && user.id === comment.userId ? (
                             <form
                               action={`/api/v1/comments/${comment.id}/delete`}
                               method="post"

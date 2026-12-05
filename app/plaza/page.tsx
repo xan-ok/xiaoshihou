@@ -35,6 +35,7 @@ export default async function PlazaPage({ searchParams }: PlazaPageProps) {
       : 1;
 
   const user = await getSessionUser();
+  const postDeleted = readParam(search.postDeleted);
   const recommended =
     view === "recommend" ? await listRecommendedPosts() : null;
   const postData =
@@ -80,6 +81,17 @@ export default async function PlazaPage({ searchParams }: PlazaPageProps) {
               <span>收藏叫「收进旧藏」</span>
             </div>
           </header>
+
+          {postDeleted === "1" ? (
+            <p role="status" className="notice notice-success">
+              帖子已删除，广场列表已同步更新。
+            </p>
+          ) : null}
+          {postDeleted === "missing" ? (
+            <p role="alert" className="notice notice-muted">
+              帖子不存在或已经被删除。
+            </p>
+          ) : null}
 
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">

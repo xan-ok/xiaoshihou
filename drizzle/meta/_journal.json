@@ -71,6 +71,13 @@
       "when": 1796472018188,
       "tag": "0009_old_virginia_dare",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796476279807,
+      "tag": "0010_long_johnny_blaze",
+      "breakpoints": true
     }
   ]
 }

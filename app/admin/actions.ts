@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import {
   comments,
+  feedback,
   itemAliases,
   items,
   postComments,
@@ -18,8 +19,14 @@ import {
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { getSessionUser } from "@/lib/auth/session";
 import { isCategoryKey } from "@/lib/categories";
+import { isFeedbackStatus } from "@/lib/feedback";
 import { isRegionKey } from "@/lib/regions";
 import { softDeleteComment, updateCommentStatus } from "@/lib/comments";
+import {
+  broadcastMessage,
+  findMessageRecipient,
+  sendMessageToUser,
+} from "@/lib/messages";
 import { loadReportTargets, reportTargetKey } from "@/lib/reports";
 import { saveImage } from "@/lib/storage";
 
@@ -382,6 +389,7 @@ export async function postStatusAction(postId: string, formData: FormData) {
 
 type ReportTargetTypeValue =
   | "post"
+  | "item"
   | "item_comment"
   | "post_comment"
   | "supplement"
@@ -435,6 +443,15 @@ async function hideOrDeleteTarget(
       })
       .where(eq(posts.id, targetId))
       .returning({ id: posts.id });
+    return Boolean(row);
+  }
+
+  if (targetType === "item") {
+    const [row] = await db
+      .update(items)
+      .set({ status: "offline", updatedAt: new Date() })
+      .where(eq(items.id, targetId))
+      .returning({ id: items.id });
     return Boolean(row);
   }
 
@@ -592,6 +609,93 @@ export async function resolveReportAction(
   revalidatePath("/admin/users");
   revalidatePath("/me");
   redirect(`/admin/reports?updated=${action}`);
+}
+
+export async function updateFeedbackStatusAction(
+  feedbackId: string,
+  formData: FormData,
+) {
+  const admin = await requireAdmin();
+
+  if (!UUID_PATTERN.test(feedbackId)) {
+    redirect("/admin/feedback?error=id");
+  }
+
+  const status = String(formData.get("status") ?? "");
+  if (!isFeedbackStatus(status)) {
+    redirect("/admin/feedback?error=status");
+  }
+
+  const [row] = await db
+    .update(feedback)
+    .set({
+      status,
+      handledAt: status === "resolved" ? new Date() : null,
+      handledBy: status === "resolved" ? admin.id : null,
+      updatedAt: new Date(),
+    })
+    .where(eq(feedback.id, feedbackId))
+    .returning({ id: feedback.id });
+
+  if (!row) {
+    redirect("/admin/feedback?error=notfound");
+  }
+
+  revalidatePath("/admin/feedback");
+  redirect(`/admin/feedback?updated=${status}`);
+}
+
+export async function sendMessageAction(formData: FormData) {
+  const admin = await requireAdmin();
+
+  const path = "/admin/messages";
+  const mode = String(formData.get("mode") ?? "single");
+  const username = String(formData.get("username") ?? "").trim();
+  const title = String(formData.get("title") ?? "").trim();
+  const content = String(formData.get("content") ?? "").trim();
+
+  if (mode !== "single" && mode !== "broadcast") {
+    backWithError(path, "发送方式不合法");
+  }
+  if (title.length < 1 || title.length > 120) {
+    backWithError(path, "标题需为 1–120 字");
+  }
+  if (content.length < 1 || content.length > 2000) {
+    backWithError(path, "正文需为 1–2000 字");
+  }
+
+  if (mode === "broadcast") {
+    const sent = await broadcastMessage({
+      senderId: admin.id,
+      title,
+      content,
+    });
+    revalidatePath("/admin/messages");
+    revalidatePath("/me");
+    redirect(`/admin/messages?sent=broadcast&count=${sent}`);
+  }
+
+  if (!username) {
+    backWithError(path, "请填写接收人用户名");
+  }
+
+  const recipient = await findMessageRecipient(username);
+  if (!recipient) {
+    backWithError(path, "未找到该用户，或账号已注销");
+  }
+
+  await sendMessageToUser({
+    userId: recipient.id,
+    senderId: admin.id,
+    title,
+    content,
+  });
+
+  revalidatePath("/admin/messages");
+  revalidatePath("/me");
+  redirect(
+    `/admin/messages?sent=single&to=${encodeURIComponent(recipient.username)}`,
+  );
 }
 
 export async function banUserAction(userId: string, formData: FormData) {

@@ -554,6 +554,67 @@ export async function addPostComment(
   });
 }
 
+export async function softDeletePost(postId: string, userId: string) {
+  const [post] = await db
+    .select({
+      id: posts.id,
+      authorId: posts.authorId,
+      status: posts.status,
+    })
+    .from(posts)
+    .where(eq(posts.id, postId))
+    .limit(1);
+
+  if (!post || post.status === "deleted") return "not_found" as const;
+  if (post.authorId !== userId) return "forbidden" as const;
+
+  await db
+    .update(posts)
+    .set({ status: "deleted", updatedAt: new Date() })
+    .where(eq(posts.id, postId));
+
+  return "ok" as const;
+}
+
+export async function softDeletePostComment(
+  commentId: string,
+  userId: string,
+) {
+  return db.transaction(async (tx) => {
+    const [comment] = await tx
+      .select({
+        id: postComments.id,
+        postId: postComments.postId,
+        userId: postComments.userId,
+        status: postComments.status,
+      })
+      .from(postComments)
+      .where(eq(postComments.id, commentId))
+      .limit(1);
+
+    if (!comment || comment.status === "deleted") {
+      return { status: "not_found" as const, postId: comment?.postId ?? null };
+    }
+    if (comment.userId !== userId) {
+      return { status: "forbidden" as const, postId: comment.postId };
+    }
+
+    await tx
+      .update(postComments)
+      .set({ status: "deleted" })
+      .where(eq(postComments.id, commentId));
+
+    if (comment.status === "visible") {
+      await tx
+        .update(posts)
+        .set({ commentCount: sql`greatest(${posts.commentCount} - 1, 0)` })
+        .where(eq(posts.id, comment.postId));
+    }
+
+    return { status: "ok" as const, postId: comment.postId };
+  });
+}
+
 export async function listUserPosts(userId: string) {
   return db
     .select({

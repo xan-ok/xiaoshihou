@@ -37,6 +37,9 @@ export async function SiteHeader() {
           <Link href="/plaza" className="nav-link">
             怀旧广场
           </Link>
+          <Link href="/feedback" className="nav-link">
+            反馈
+          </Link>
 
           {user ? (
             <>

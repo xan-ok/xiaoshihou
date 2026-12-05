@@ -30,6 +30,9 @@ export function SiteFooter() {
               记录有年代感的老物件、玩过的游戏、吃过的零食和听过的声音。
               浏览免登录，投稿与补充共同续写这份档案。
             </p>
+            <p className="mt-2 max-w-lg border-l-2 border-mustard pl-3 text-xs leading-5 text-paper/70">
+              小时候是公益、非盈利的怀旧档案项目：不设付费会员，不投放商业广告。
+            </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
@@ -87,10 +90,17 @@ export function SiteFooter() {
           >
             侵权投诉
           </Link>
+          <Link
+            href="/feedback"
+            className="inline-flex min-h-11 items-center text-paper/80 transition-colors hover:text-mustard"
+          >
+            用户反馈
+          </Link>
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-paper/20 pt-5 font-mono text-[10px] tracking-[0.12em] text-paper/70">
           <span>小时候 · 怀旧档案</span>
+          <span>公益 · 非盈利</span>
           <span>1900—2005</span>
           <span>持续收录中</span>
           <span className="sm:ml-auto">MEMORY ARCHIVE / OPEN FOREVER</span>

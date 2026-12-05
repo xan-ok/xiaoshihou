@@ -52,6 +52,7 @@ export const contentStatus = pgEnum("content_status", [
 
 export const reportTargetType = pgEnum("report_target_type", [
   "post",
+  "item",
   "item_comment",
   "post_comment",
   "supplement",
@@ -62,6 +63,20 @@ export const reportStatus = pgEnum("report_status", [
   "pending",
   "resolved",
   "dismissed",
+]);
+
+export const feedbackType = pgEnum("feedback_type", [
+  "bug",
+  "suggestion",
+  "content",
+  "account",
+  "other",
+]);
+
+export const feedbackStatus = pgEnum("feedback_status", [
+  "pending",
+  "processing",
+  "resolved",
 ]);
 
 const timestamps = {
@@ -506,8 +521,59 @@ export const reports = pgTable(
   ],
 );
 
+export const feedback = pgTable(
+  "feedback",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // 登录用户自动关联；匿名反馈为空
+    userId: uuid("user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    type: feedbackType("type").notNull(),
+    content: text("content").notNull(),
+    contactEmail: varchar("contact_email", { length: 254 }),
+    status: feedbackStatus("status").notNull().default("pending"),
+    handledAt: timestamp("handled_at", { withTimezone: true }),
+    handledBy: uuid("handled_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    ...timestamps,
+  },
+  (t) => [
+    index("feedback_status_created_idx").on(t.status, t.createdAt.desc()),
+    index("feedback_user_created_idx").on(t.userId, t.createdAt.desc()),
+  ],
+);
+
+export const userMessages = pgTable(
+  "user_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // 发送者（管理员）；账号注销后保留消息并置空发送者
+    senderId: uuid("sender_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    title: varchar("title", { length: 120 }).notNull(),
+    content: text("content").notNull(),
+    isBroadcast: boolean("is_broadcast").notNull().default(false),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("user_messages_user_created_idx").on(t.userId, t.createdAt.desc()),
+    index("user_messages_user_unread_idx").on(t.userId, t.readAt),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Report = typeof reports.$inferSelect;
+export type Feedback = typeof feedback.$inferSelect;
+export type UserMessage = typeof userMessages.$inferSelect;
 export type Item = typeof items.$inferSelect;
 export type Comment = typeof comments.$inferSelect;
 export type CommentImage = typeof commentImages.$inferSelect;

@@ -92,7 +92,18 @@ export default async function PostPage({
   ]);
 
   const published = readParam(search.published) === "1";
-  const commentError = readParam(search.commentError);
+  const commentErrorRaw = readParam(search.commentError);
+  const commentError =
+    commentErrorRaw === "forbidden"
+      ? "只能删除自己的评论"
+      : commentErrorRaw === "notfound"
+        ? "评论不存在或已删除"
+        : commentErrorRaw;
+  const commentNotice = readParam(search.commentNotice);
+  const postDeleteError =
+    readParam(search.postDeleteError) === "forbidden"
+      ? "只能删除自己发布的帖子"
+      : null;
   const reportNotice = readParam(search.report);
   const reportError = readParam(search.reportError);
 
@@ -142,6 +153,16 @@ export default async function PostPage({
           {reportError ? (
             <p role="alert" className="notice notice-danger mt-4">
               {reportError}
+            </p>
+          ) : null}
+          {postDeleteError ? (
+            <p role="alert" className="notice notice-danger mt-4">
+              {postDeleteError}
+            </p>
+          ) : null}
+          {commentNotice === "deleted" ? (
+            <p role="status" className="notice notice-success mt-4">
+              评论已删除，回应数已同步更新。
             </p>
           ) : null}
 
@@ -207,6 +228,32 @@ export default async function PostPage({
                       next={`/plaza/${post.id}`}
                       className="mt-4 rounded-none"
                     />
+                  ) : null}
+                  {user && user.id === post.author.id ? (
+                    <details className="mt-4 border-2 border-dashed border-brick/50 bg-paper/70">
+                      <summary className="flex min-h-11 cursor-pointer select-none items-center gap-2 px-3 font-mono text-[11px] font-bold tracking-[0.08em] text-ink-muted marker:text-brick hover:text-brick">
+                        管理这条帖子
+                      </summary>
+                      <div className="border-t-2 border-dashed border-ink/30 p-3">
+                        <p className="text-xs leading-5 text-ink-muted">
+                          删除后帖子会从广场和公开列表移除；管理员仍可在后台查看和处置。
+                        </p>
+                        <form
+                          action={`/api/v1/posts/${post.id}/delete`}
+                          method="post"
+                          className="mt-3"
+                        >
+                          <button type="submit" className="btn btn-danger">
+                            确认删除帖子
+                          </button>
+                        </form>
+                      </div>
+                    </details>
+                  ) : null}
+                  {user && user.id === post.author.id ? (
+                    <p className="mt-2 font-mono text-[10px] text-ink-muted">
+                      作者可以删除自己的帖子；删除后不可在站内恢复。
+                    </p>
                   ) : null}
                 </div>
               ) : (
@@ -316,15 +363,31 @@ export default async function PostPage({
                     <p className="mt-3 whitespace-pre-line text-sm leading-7 text-ink">
                       {comment.content}
                     </p>
-                    {user && user.id !== comment.author.id ? (
-                      <ReportForm
-                        targetType="post_comment"
-                        targetId={comment.id}
-                        next={`/plaza/${post.id}`}
-                        anchor="comments"
-                        className="mt-3"
-                      />
-                    ) : null}
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-ink/25 pt-3">
+                      {user && user.id === comment.author.id ? (
+                        <form
+                          action={`/api/v1/post-comments/${comment.id}/delete`}
+                          method="post"
+                        >
+                          <button
+                            type="submit"
+                            className="inline-flex min-h-11 items-center border-b border-transparent px-1 text-[11px] font-bold text-ink-muted transition-colors hover:border-brick hover:text-brick"
+                          >
+                            删除我的评论
+                          </button>
+                        </form>
+                      ) : (
+                        <span />
+                      )}
+                      {user && user.id !== comment.author.id ? (
+                        <ReportForm
+                          targetType="post_comment"
+                          targetId={comment.id}
+                          next={`/plaza/${post.id}`}
+                          anchor="comments"
+                        />
+                      ) : null}
+                    </div>
                   </li>
                 ))}
               </ol>

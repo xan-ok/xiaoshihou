@@ -2,14 +2,47 @@
 
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { sessions, users } from "@/db/schema";
 import { hashPassword } from "@/lib/auth/password";
 import { destroySession, getSessionUser } from "@/lib/auth/session";
+import {
+  markAllMessagesRead,
+  markMessageRead,
+} from "@/lib/messages";
 import { deleteStoredImage } from "@/lib/storage";
 
 const CONFIRM_PHRASE = "注销账号";
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function markMessageReadAction(messageId: string) {
+  const user = await getSessionUser();
+  if (!user) {
+    redirect("/login?next=/me");
+  }
+
+  if (UUID_PATTERN.test(messageId)) {
+    await markMessageRead(user.id, messageId);
+  }
+
+  revalidatePath("/me");
+  redirect("/me?inbox=read#inbox");
+}
+
+export async function markAllMessagesReadAction() {
+  const user = await getSessionUser();
+  if (!user) {
+    redirect("/login?next=/me");
+  }
+
+  await markAllMessagesRead(user.id);
+  revalidatePath("/me");
+  redirect("/me?inbox=allread#inbox");
+}
 
 export async function deleteAccountAction(formData: FormData) {
   const user = await getSessionUser();

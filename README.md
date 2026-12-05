@@ -73,12 +73,17 @@
 | `/` | 首页，分类入口与最近收录 |
 | `/category/[category]` | 分类列表，支持年代筛选与分页 |
 | `/search` | 关键词、分类、年代搜索 |
-| `/item/[id]` | 条目详情、附属图、主介绍、补充时间线、补充表单 |
-| `/me` | 个人中心：简介、头像、我的投稿 / 补充 / 评论 |
+| `/item/[id]` | 条目详情、附属图、主介绍、补充时间线、评论、举报入口 |
+| `/plaza` | 怀旧广场列表；帖子作者可删除自己的帖子 |
+| `/feedback` | 用户反馈表单，支持类型、内容与可选联系邮箱 |
+| `/me` | 个人中心：简介、头像、我的投稿 / 补充 / 评论、站内信收件箱 |
 | `/register` | 纯用户名注册 |
 | `/login` | 纯用户名登录 |
 | `/submit` | 登录后投稿，主图 + 最多 6 张附属图 |
 | `/admin/supplements` | 管理员补充审核：通过 / 拒绝 |
+| `/admin/reports` | 管理员举报列表：隐藏 / 删除内容、封禁作者、驳回 |
+| `/admin/feedback` | 管理员反馈列表，可标记待处理 / 处理中 / 已处理 |
+| `/admin/messages` | 管理员站内信：单个用户发送或全站广播 |
 
 所有页面均在 375 / 768 / 1024 / 1440 宽度验收，无横向滚动。
 
@@ -93,9 +98,13 @@
 | `POST /api/v1/items` | 登录后投稿，`multipart/form-data`，主图 + 最多 6 张附属图 |
 | `GET /api/v1/items/[id]` | 条目详情，含别名、标签、附属图与已通过补充 |
 | `POST /api/v1/items/[id]/comments` | 登录后发表评论，`multipart/form-data`，最多 9 张图 |
-| `POST /api/v1/comments/[id]/delete` | 评论作者或管理员删除评论 |
+| `POST /api/v1/comments/[id]/delete` | 评论作者删除自己的条目评论 |
+| `POST /api/v1/posts/[id]/delete` | 帖子作者删除自己的广场帖子 |
+| `POST /api/v1/post-comments/[id]/delete` | 帖子评论作者删除自己的帖子评论 |
 | `PATCH /api/v1/admin/comments/[id]` | 管理员隐藏/恢复评论，`{"status":"hidden"|"visible"}` |
 | `DELETE /api/v1/admin/comments/[id]` | 管理员软删除评论 |
+| `POST /api/v1/reports` | 登录后举报帖子、条目、评论、补充或用户 |
+| `POST /api/v1/feedback` | 提交用户反馈（登录可选，按账号 / IP 限频） |
 | `POST /api/v1/items/[id]/supplements` | 登录后提交补充，文字 + 最多 6 图，提交后待审 |
 | `POST /api/v1/auth/register` | 纯用户名注册，成功后建立会话 |
 | `POST /api/v1/auth/login` | 纯用户名登录 |
@@ -145,7 +154,11 @@ app/                 Next.js 页面与 Route Handler
   api/v1/items/      列表、详情、投稿、补充、评论
   api/v1/comments/   评论作者删除
   api/v1/admin/      管理员评论隐藏/删除接口
-  admin/             管理后台：概览、条目、评论、补充审核、用户、账号
+  api/v1/posts/      广场帖子、点赞、收藏、帖子评论
+  api/v1/post-comments/ 帖子评论作者删除
+  api/v1/reports/    站内举报
+  api/v1/feedback/   用户反馈提交
+  admin/             管理后台：概览、条目、评论、补充审核、举报、反馈、站内信、用户、账号
   api/v1/uploads/    本地图片读取
   category/[category]/ 分类页
   item/[id]/         详情页
@@ -183,7 +196,7 @@ storage/uploads/     本地图片（已忽略，不提交）
 
 ## 数据模型
 
-用户、会话、物品、物品别名、物品图片、标签、物品标签、补充、补充图片、评论、评论图片，共 11 张表。
+用户、会话、物品、物品别名、物品图片、标签、物品标签、补充、补充图片、评论、评论图片、评分、旧藏、广场帖子、帖子图片、帖子点赞、帖子收藏、帖子评论、举报、反馈、站内信，共 21 张表。
 
 - 分类固定四类：`used` / `play` / `eat` / `watch`
 - 物品状态：`draft` / `published` / `offline`；年代校验范围 1900–2100
@@ -191,7 +204,10 @@ storage/uploads/     本地图片（已忽略，不提交）
 - 补充新增 `reviewed_at`：为空表示待审，审核后写入时间；历史补充已迁移为已通过
 - 物品支持 `merged_into_id` 合并跳转、`comment_count` 冗余计数
 - 评论表支持一级评论，首版不做楼中楼，因此没有 `parent_id`；评论图片最多 9 张
-- 投稿附属图存 `item_images`，补充图片存 `supplement_images`，头像存 `users.avatar_key`
+- 投稿附属图存 `item_images`，补充图片存 `supplement_images`，帖子图片存 `post_images`，头像存 `users.avatar_key`
+- `reports.target_type` 支持 `post` / `item` / `item_comment` / `post_comment` / `supplement` / `user`
+- `feedback` 保存类型、内容、可选联系邮箱与处理状态；登录用户自动关联 `user_id`，匿名反馈为空
+- `user_messages` 为管理员单向站内信，按收件人逐条落库，`read_at` 为空表示未读；全站广播会为每位未注销、未封禁用户各生成一条
 - `users.email` 为后续版本保留字段，当前可为空，不参与注册与登录
 
 ## 认证与安全
@@ -204,7 +220,8 @@ storage/uploads/     本地图片（已忽略，不提交）
 - 图片仅接受 jpg/png/webp，单张 ≤5MB；写入本地 `storage/uploads`，通过应用内路由读取。
 - 投稿支持 1 张主图 + 最多 6 张附属图；补充支持最多 6 张图；头像单图上传。
 - 评论正文最多 2000 字，React 默认转义；发布按用户限流，管理员接口校验角色与请求来源。
-- 评论作者可删除自己的评论；管理员可隐藏或删除任意评论。
+- 评论作者可删除自己的评论；帖子作者可删除自己的帖子；公开页面的删除入口只对作者本人展示，管理员通过后台处置。
+- 用户反馈按账号或 IP 限频 5 条/小时；站内信仅管理员可发送。
 - `.env` 已被忽略，仓库只提交 `.env.example` 占位值。
 
 ## 已知限制
@@ -227,5 +244,9 @@ storage/uploads/     本地图片（已忽略，不提交）
 - 投稿条目仍为发布后直接可见，不做人工审核；补充需审核。
 - 后台统计为基础口径：浏览量在详情页 SSR 时自增，预取或爬虫可能高估。
 - 评论软删除保留评论楼层，但会删除图片文件与 `comment_images` 记录；隐藏保留文件但公开页不展示。
-- 评论每页 10 条，不支持编辑、楼中楼、点赞、@、举报与内容审核。
-- M3 基线已提交；本地存储、M3.5 评论与 M4 后台已提交。
+- 评论每页 10 条，不支持编辑、楼中楼、点赞与 @；登录用户可举报，管理员后台处置。
+- 帖子与评论删除均为软删除：公开列表与计数同步更新，但数据库保留记录，管理员仍可后台查看。
+- 条目举报的「删除」沿用条目状态 `offline`，与「隐藏」一样从公开页下线；不做物理删除。
+- 站内信广播按收件人逐条写入，用户量大时需要改为共享批次表或消息队列。
+- 用户反馈暂不发送邮件通知，后台仅更新处理状态；匿名反馈无法回复。
+- M3 基线已提交；本地存储、M3.5 评论、M4 后台、M9 广场与第二阶段反馈 / 站内信已提交。

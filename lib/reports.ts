@@ -11,6 +11,7 @@ import {
 
 export type ReportTargetType =
   | "post"
+  | "item"
   | "item_comment"
   | "post_comment"
   | "supplement"
@@ -18,6 +19,7 @@ export type ReportTargetType =
 
 export const REPORT_TARGET_TYPES: ReportTargetType[] = [
   "post",
+  "item",
   "item_comment",
   "post_comment",
   "supplement",
@@ -26,6 +28,7 @@ export const REPORT_TARGET_TYPES: ReportTargetType[] = [
 
 export const REPORT_TARGET_LABELS: Record<ReportTargetType, string> = {
   post: "帖子",
+  item: "条目",
   item_comment: "评论",
   post_comment: "帖子评论",
   supplement: "补充",
@@ -95,13 +98,20 @@ export async function loadReportTargets(
   }
 
   const postIds = [...(idsByType.get("post") ?? [])];
+  const itemIds = [...(idsByType.get("item") ?? [])];
   const itemCommentIds = [...(idsByType.get("item_comment") ?? [])];
   const postCommentIds = [...(idsByType.get("post_comment") ?? [])];
   const supplementIds = [...(idsByType.get("supplement") ?? [])];
   const userIds = [...(idsByType.get("user") ?? [])];
 
-  const [postRows, itemCommentRows, postCommentRows, supplementRows, userRows] =
-    await Promise.all([
+  const [
+    postRows,
+    itemRows,
+    itemCommentRows,
+    postCommentRows,
+    supplementRows,
+    userRows,
+  ] = await Promise.all([
       postIds.length > 0
         ? db
             .select({
@@ -118,6 +128,23 @@ export async function loadReportTargets(
             .from(posts)
             .innerJoin(users, eq(posts.authorId, users.id))
             .where(inArray(posts.id, postIds))
+        : [],
+      itemIds.length > 0
+        ? db
+            .select({
+              id: items.id,
+              title: items.title,
+              content: items.content,
+              status: items.status,
+              authorId: users.id,
+              username: users.username,
+              role: users.role,
+              deletedAt: users.deletedAt,
+              bannedAt: users.bannedAt,
+            })
+            .from(items)
+            .innerJoin(users, eq(items.createdBy, users.id))
+            .where(inArray(items.id, itemIds))
         : [],
       itemCommentIds.length > 0
         ? db
@@ -209,6 +236,23 @@ export async function loadReportTargets(
     });
   }
 
+  for (const row of itemRows) {
+    targets.set(reportTargetKey("item", row.id), {
+      key: reportTargetKey("item", row.id),
+      type: "item",
+      id: row.id,
+      label: row.title,
+      excerpt: excerpt(row.content),
+      href: `/item/${row.id}`,
+      status: row.status,
+      authorId: row.authorId,
+      authorUsername: row.username,
+      authorRole: row.role,
+      authorDeletedAt: row.deletedAt,
+      authorBannedAt: row.bannedAt,
+    });
+  }
+
   for (const row of itemCommentRows) {
     targets.set(reportTargetKey("item_comment", row.id), {
       key: reportTargetKey("item_comment", row.id),
@@ -291,6 +335,10 @@ export async function findReportableTarget(
   if (type === "user") {
     if (target.authorDeletedAt || target.authorBannedAt) return null;
     return target;
+  }
+
+  if (type === "item") {
+    return target.status === "published" ? target : null;
   }
 
   return target.status === "visible" ? target : null;

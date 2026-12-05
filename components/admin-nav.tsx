@@ -10,6 +10,8 @@ const NAV = [
   { href: "/admin/comments", label: "评论" },
   { href: "/admin/supplements", label: "补充审核" },
   { href: "/admin/reports", label: "举报" },
+  { href: "/admin/feedback", label: "反馈" },
+  { href: "/admin/messages", label: "站内信" },
   { href: "/admin/users", label: "用户" },
   { href: "/admin/settings", label: "账号" },
 ];

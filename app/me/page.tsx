@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { and, desc, eq, ne } from "drizzle-orm";
+import { markAllMessagesReadAction, markMessageReadAction } from "./actions";
 import { ProfileEditor } from "@/components/profile-editor";
 import { ItemCard } from "@/components/item-card";
 import { DeleteAccountCard } from "@/components/delete-account-card";
@@ -11,6 +12,7 @@ import { db } from "@/db";
 import { comments, items, supplements } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth/session";
 import { listFavoriteItems } from "@/lib/favorites";
+import { countUnreadMessages, listUserMessages } from "@/lib/messages";
 import { listFavoritePosts, listUserPosts } from "@/lib/posts";
 import { getUserApprovedCount } from "@/lib/public-users";
 import { publicImageUrl } from "@/lib/storage";
@@ -110,7 +112,11 @@ function EmptyLine({ children }: { children: React.ReactNode }) {
 export default async function ProfilePage({
   searchParams,
 }: {
-  searchParams: Promise<{ submitted?: string; deleteError?: string }>;
+  searchParams: Promise<{
+    submitted?: string;
+    deleteError?: string;
+    inbox?: string;
+  }>;
 }) {
   const user = await getSessionUser();
   const search = await searchParams;
@@ -148,6 +154,8 @@ export default async function ProfilePage({
     postRows,
     favoritePostRows,
     approvedCount,
+    inboxRows,
+    unreadCount,
   ] = await Promise.all([
     db
       .select({
@@ -192,6 +200,8 @@ export default async function ProfilePage({
     listUserPosts(user.id),
     listFavoritePosts(user.id),
     getUserApprovedCount(user.id),
+    listUserMessages(user.id),
+    countUnreadMessages(user.id),
   ]);
 
   return (
@@ -235,6 +245,97 @@ export default async function ProfilePage({
               </Link>
             </div>
             <LevelProgressCard approvedCount={approvedCount} />
+          </section>
+
+          <section
+            id="inbox-section"
+            aria-labelledby="inbox"
+            className="scroll-mt-24"
+          >
+            <SectionHeading
+              id="inbox"
+              index="INBOX"
+              title="收件箱"
+              count={inboxRows.length}
+            />
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="font-mono text-[11px] font-bold tracking-[0.08em] text-ink-muted">
+                未读 {unreadCount} 封 · 共 {inboxRows.length} 封
+              </p>
+              {unreadCount > 0 ? (
+                <form action={markAllMessagesReadAction}>
+                  <button type="submit" className="btn btn-ghost">
+                    全部标为已读
+                  </button>
+                </form>
+              ) : null}
+            </div>
+
+            {search.inbox === "read" ? (
+              <p role="status" className="notice notice-success mt-3">
+                已标记为已读。
+              </p>
+            ) : null}
+            {search.inbox === "allread" ? (
+              <p role="status" className="notice notice-success mt-3">
+                全部站内信已标记为已读。
+              </p>
+            ) : null}
+
+            {inboxRows.length > 0 ? (
+              <ul className="mt-3 space-y-3">
+                {inboxRows.map((message) => (
+                  <li
+                    key={message.id}
+                    className={`border-2 border-ink p-4 shadow-hard-sm ${
+                      message.readAt ? "bg-card" : "bg-mustard/15"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`border-2 border-ink px-2 py-0.5 text-[10px] font-bold ${
+                            message.readAt
+                              ? "bg-paper-deep text-ink-muted"
+                              : "bg-brick text-paper"
+                          }`}
+                        >
+                          {message.readAt ? "已读" : "未读"}
+                        </span>
+                        {message.isBroadcast ? (
+                          <span className="border-2 border-ink bg-paper px-2 py-0.5 text-[10px] font-bold text-ink-muted">
+                            全站广播
+                          </span>
+                        ) : null}
+                        <span className="font-mono text-[10px] text-ink-muted">
+                          {formatDate(message.createdAt)}
+                        </span>
+                      </div>
+                      {!message.readAt ? (
+                        <form
+                          action={markMessageReadAction.bind(null, message.id)}
+                        >
+                          <button
+                            type="submit"
+                            className="inline-flex min-h-11 items-center border-2 border-ink px-3 text-[11px] font-bold text-ink-muted hover:bg-mustard hover:text-ink"
+                          >
+                            标记已读
+                          </button>
+                        </form>
+                      ) : null}
+                    </div>
+                    <h3 className="mt-2 font-serif text-lg font-black text-ink">
+                      {message.title}
+                    </h3>
+                    <p className="mt-1 whitespace-pre-line text-sm leading-6 text-ink-muted">
+                      {message.content}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyLine>收件箱还是空的。管理员发送的站内信会出现在这里。</EmptyLine>
+            )}
           </section>
 
           {search.submitted === "pending" ? (
