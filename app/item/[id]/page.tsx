@@ -7,11 +7,13 @@ import { ItemMedia } from "@/components/item-media";
 import { RatingStars } from "@/components/rating-stars";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { UserChip } from "@/components/user-badges";
 import { getSessionUser } from "@/lib/auth/session";
 import { CATEGORY_MAP } from "@/lib/categories";
 import { listComments } from "@/lib/comments";
 import { isItemFavorited } from "@/lib/favorites";
 import { getItemDetail, incrementItemView } from "@/lib/items";
+import { getApprovedCounts } from "@/lib/public-users";
 import { getItemRatingSummary, getUserRating } from "@/lib/ratings";
 
 const UUID_PATTERN =
@@ -82,11 +84,18 @@ export default async function ItemPage({
     await incrementItemView(item.id);
   }
 
-  const [ratingSummary, userRating, favorited] = await Promise.all([
-    getItemRatingSummary(item.id),
-    user ? getUserRating(item.id, user.id) : Promise.resolve(null),
-    user ? isItemFavorited(item.id, user.id) : Promise.resolve(false),
-  ]);
+  const contributorIds = [
+    item.submitter?.id,
+    ...item.supplements.map((supplement) => supplement.userId),
+  ].filter((value): value is string => Boolean(value));
+
+  const [ratingSummary, userRating, favorited, approvedCounts] =
+    await Promise.all([
+      getItemRatingSummary(item.id),
+      user ? getUserRating(item.id, user.id) : Promise.resolve(null),
+      user ? isItemFavorited(item.id, user.id) : Promise.resolve(false),
+      getApprovedCounts(contributorIds),
+    ]);
 
   const error = Array.isArray(search.error) ? search.error[0] : search.error;
   const commentError = Array.isArray(search.commentError)
@@ -116,14 +125,14 @@ export default async function ItemPage({
           >
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center hover:text-brick"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center px-1 hover:text-brick"
             >
               首页
             </Link>
             <span aria-hidden="true">/</span>
             <Link
               href={`/category/${item.category}`}
-              className="inline-flex min-h-11 items-center hover:text-brick"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center px-1 hover:text-brick"
             >
               {category.label}
             </Link>
@@ -192,6 +201,24 @@ export default async function ItemPage({
                       </li>
                     ))}
                   </ul>
+                ) : null}
+
+                {item.submitter ? (
+                  <div className="mt-5 border-y-2 border-dashed border-ink/30 py-3">
+                    <p className="font-mono text-[10px] font-bold tracking-[0.16em] text-ink-muted">
+                      投稿人 / CONTRIBUTOR
+                    </p>
+                    <div className="mt-2">
+                      <UserChip
+                        username={item.submitter.username}
+                        avatarUrl={item.submitter.avatarUrl}
+                        birthday={item.submitter.birthday}
+                        approvedCount={
+                          approvedCounts.get(item.submitter.id) ?? 0
+                        }
+                      />
+                    </div>
+                  </div>
                 ) : null}
 
                 {item.status === "published" ? (
@@ -367,10 +394,23 @@ export default async function ItemPage({
                             ))}
                           </ul>
                         ) : null}
-                        <p className="mt-3 font-mono text-[10px] font-bold tracking-[0.1em] text-ink-muted">
-                          {supplement.username} ·{" "}
-                          {formatDate(supplement.createdAt)}
-                        </p>
+                        <div className="mt-3 flex flex-wrap items-end justify-between gap-2 border-t border-ink/20 pt-3">
+                          <UserChip
+                            username={supplement.username}
+                            avatarUrl={supplement.avatarUrl}
+                            birthday={supplement.birthday}
+                            approvedCount={
+                              approvedCounts.get(supplement.userId) ?? 0
+                            }
+                            compact
+                          />
+                          <time
+                            dateTime={supplement.createdAt.toISOString()}
+                            className="font-mono text-[10px] font-bold tracking-[0.1em] text-ink-muted"
+                          >
+                            {formatDate(supplement.createdAt)}
+                          </time>
+                        </div>
                       </div>
                     </li>
                   ))}

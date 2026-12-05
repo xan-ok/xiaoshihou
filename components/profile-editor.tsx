@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { getDecadeTag } from "@/lib/user-badges";
 
 const MAX_BIO_LENGTH = 500;
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
@@ -12,6 +13,7 @@ type ProfileEditorProps = {
   role: string;
   initialBio: string;
   initialAvatarUrl: string | null;
+  initialBirthday: string | null;
 };
 
 const focusRing =
@@ -22,6 +24,7 @@ export function ProfileEditor({
   role,
   initialBio,
   initialAvatarUrl,
+  initialBirthday,
 }: ProfileEditorProps) {
   return (
     <section className="border-[2.5px] border-ink bg-card p-5 shadow-hard sm:p-7">
@@ -39,6 +42,10 @@ export function ProfileEditor({
             {role === "admin" ? "管理员" : "普通用户"} · 注册于小时候
           </p>
         </div>
+      </div>
+
+      <div className="mt-5 border-t-2 border-ink pt-5">
+        <BirthdayEditor initialBirthday={initialBirthday} />
       </div>
 
       <div className="mt-5 border-t-2 border-ink pt-5">
@@ -503,6 +510,155 @@ function AvatarEditor({
           </button>
         </div>
       </dialog>
+    </div>
+  );
+}
+
+function BirthdayEditor({
+  initialBirthday,
+}: {
+  initialBirthday: string | null;
+}) {
+  const router = useRouter();
+  const [saved, setSaved] = useState(initialBirthday);
+  const [draft, setDraft] = useState(initialBirthday ?? "");
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+  const decade = getDecadeTag(editing ? draft : saved);
+
+  async function saveBirthday() {
+    if (saving) return;
+
+    setSaving(true);
+    setError(null);
+
+    try {
+      const response = await fetch("/api/v1/me/profile", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ birthday: draft || null }),
+      });
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(result?.error?.message ?? "生日保存失败，请重试");
+      }
+
+      const next = (result?.data?.birthday ?? null) as string | null;
+      setSaved(next);
+      setDraft(next ?? "");
+      setEditing(false);
+      setStatus("生日已保存，年代标签已更新");
+      router.refresh();
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error ? saveError.message : "生日保存失败，请重试",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-mono text-[10px] font-bold tracking-[0.18em] text-ink-muted">
+            生日 / BIRTHDAY
+          </h2>
+          <p className="mt-1 text-xs leading-5 text-ink-muted">
+            只取出生年份生成年代标签，具体生日不会公开。
+          </p>
+        </div>
+        {!editing ? (
+          <button
+            type="button"
+            onClick={() => {
+              setDraft(saved ?? "");
+              setError(null);
+              setStatus(null);
+              setEditing(true);
+            }}
+            className={`inline-flex min-h-11 items-center gap-1.5 border-2 border-ink bg-card px-3 text-sm font-bold text-ink shadow-hard-sm transition-colors hover:bg-mustard ${focusRing}`}
+          >
+            {saved ? "修改生日" : "填写生日"}
+          </button>
+        ) : null}
+      </div>
+
+      {!editing ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {decade ? (
+            <>
+              <span className="inline-flex min-h-9 items-center border-2 border-ink bg-mustard px-2.5 text-[11px] font-bold text-ink shadow-hard-sm">
+                年代 · {decade.label}
+              </span>
+              <span className="text-xs text-ink-muted">
+                {decade.range} · {decade.note}
+              </span>
+            </>
+          ) : (
+            <span className="border-2 border-dashed border-ink/40 bg-paper/60 px-3 py-2 text-xs text-ink-muted">
+              还没有填写生日，填写后会生成专属年代标签。
+            </span>
+          )}
+          {status ? (
+            <p role="status" className="text-xs font-bold text-moss">
+              {status}
+            </p>
+          ) : null}
+        </div>
+      ) : (
+        <div className="mt-3">
+          <label htmlFor="profile-birthday" className="field-label">
+            出生日期
+          </label>
+          <input
+            id="profile-birthday"
+            type="date"
+            min="1900-01-01"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            className={`field max-w-xs ${focusRing}`}
+          />
+          <p className="mt-2 text-xs text-ink-muted">
+            {decade
+              ? `将生成年代标签「${decade.label}」：${decade.note}。`
+              : "选择出生日期后，会按出生年份生成年代标签。"}
+          </p>
+
+          {error ? (
+            <p role="alert" className="notice notice-danger mt-2">
+              {error}
+            </p>
+          ) : null}
+
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={saveBirthday}
+              disabled={saving}
+              className={`btn btn-primary ${focusRing}`}
+            >
+              {saving ? "保存中…" : "保存生日"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDraft(saved ?? "");
+                setError(null);
+                setEditing(false);
+              }}
+              disabled={saving}
+              className={`btn btn-ghost ${focusRing}`}
+            >
+              取消
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

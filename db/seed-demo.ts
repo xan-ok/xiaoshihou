@@ -216,6 +216,7 @@ async function seedDemo() {
           summary: demo.summary,
           content: demo.content,
           status: "published",
+          approvedAt: new Date(Date.now() - index * 86_400_000),
           createdBy: demoUser.id,
           createdAt: new Date(Date.now() - index * 86_400_000),
         })

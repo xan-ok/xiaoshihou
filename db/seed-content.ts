@@ -293,6 +293,7 @@ async function seedContent() {
           summary: item.summary,
           content: item.content,
           status: "published",
+          approvedAt: new Date(now - index * 86_400_000),
           createdBy: curator.id,
           createdAt: new Date(now - index * 86_400_000),
         })

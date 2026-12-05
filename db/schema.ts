@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   check,
+  date,
   index,
   integer,
   pgEnum,
@@ -55,6 +56,8 @@ export const users = pgTable(
     role: userRole("role").notNull().default("user"),
     bio: text("bio"),
     avatarKey: text("avatar_key"),
+    // 仅用于生成年代标签，不对外公开具体生日
+    birthday: date("birthday"),
     ...timestamps,
   },
   (t) => [
@@ -98,6 +101,7 @@ export const items = pgTable(
     // 列名保留历史命名，实际存 OSS object key
     coverImageKey: text("cover_image_url"),
     status: itemStatus("status").notNull().default("draft"),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),

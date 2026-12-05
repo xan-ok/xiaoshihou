@@ -32,6 +32,7 @@ export type ListItemsParams = {
   keyword?: string;
   category?: CategoryKey;
   decade?: number;
+  createdBy?: string;
   page?: number;
   pageSize?: number;
   sort?: "archive" | "latest";
@@ -66,9 +67,18 @@ export type ItemDetail = {
     id: string;
     content: string;
     createdAt: Date;
+    userId: string;
     username: string;
+    avatarUrl: string | null;
+    birthday: string | null;
     images: { id: string; url: string }[];
   }[];
+  submitter: {
+    id: string;
+    username: string;
+    avatarUrl: string | null;
+    birthday: string | null;
+  } | null;
 };
 
 function escapeLike(value: string) {
@@ -87,6 +97,10 @@ export async function listItems(params: ListItemsParams) {
 
   if (params.category) {
     conditions.push(eq(items.category, params.category));
+  }
+
+  if (params.createdBy) {
+    conditions.push(eq(items.createdBy, params.createdBy));
   }
 
   if (params.decade) {
@@ -206,7 +220,7 @@ export async function getItemDetail(id: string): Promise<ItemDetail | null> {
 
   if (!item) return null;
 
-  const [aliasRows, tagRows, supplementRows] = await Promise.all([
+  const [aliasRows, tagRows, supplementRows, submitterRows] = await Promise.all([
     db
       .select({ alias: itemAliases.alias })
       .from(itemAliases)
@@ -223,7 +237,10 @@ export async function getItemDetail(id: string): Promise<ItemDetail | null> {
         id: supplements.id,
         content: supplements.content,
         createdAt: supplements.createdAt,
+        userId: supplements.userId,
         username: users.username,
+        avatarKey: users.avatarKey,
+        birthday: users.birthday,
       })
       .from(supplements)
       .innerJoin(users, eq(supplements.userId, users.id))
@@ -231,6 +248,16 @@ export async function getItemDetail(id: string): Promise<ItemDetail | null> {
         and(eq(supplements.itemId, id), eq(supplements.status, "visible")),
       )
       .orderBy(asc(supplements.createdAt)),
+    db
+      .select({
+        id: users.id,
+        username: users.username,
+        avatarKey: users.avatarKey,
+        birthday: users.birthday,
+      })
+      .from(users)
+      .where(eq(users.id, item.createdBy))
+      .limit(1),
   ]);
 
   const imageRows = await db
@@ -282,9 +309,20 @@ export async function getItemDetail(id: string): Promise<ItemDetail | null> {
     images: imageRows
       .filter((image) => image.key !== item.coverImageKey)
       .map((image) => ({ id: image.id, url: publicImageUrl(image.key) })),
-    supplements: supplementRows.map((row) => ({
+    supplements: supplementRows.map(({ avatarKey, ...row }) => ({
       ...row,
+      avatarUrl: avatarKey ? publicImageUrl(avatarKey) : null,
       images: supplementImagesBySupplement.get(row.id) ?? [],
     })),
+    submitter: submitterRows[0]
+      ? {
+          id: submitterRows[0].id,
+          username: submitterRows[0].username,
+          avatarUrl: submitterRows[0].avatarKey
+            ? publicImageUrl(submitterRows[0].avatarKey)
+            : null,
+          birthday: submitterRows[0].birthday,
+        }
+      : null,
   };
 }

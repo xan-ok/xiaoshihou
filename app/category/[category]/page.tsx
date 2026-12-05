@@ -83,7 +83,7 @@ export default async function CategoryPage({
             >
               <Link
                 href="/"
-                className="inline-flex min-h-11 items-center hover:text-brick"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center px-1 hover:text-brick"
               >
                 首页
               </Link>

@@ -1,6 +1,6 @@
 "use server";
 
-import { and, count, eq, isNull } from "drizzle-orm";
+import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
@@ -105,6 +105,9 @@ export async function updateItemAction(itemId: string, formData: FormData) {
         summary: summary || null,
         content,
         ...(coverImageKey ? { coverImageKey } : {}),
+        ...(status === "published"
+          ? { approvedAt: sql`coalesce(${items.approvedAt}, now())` }
+          : {}),
       })
       .where(eq(items.id, itemId));
 
@@ -131,7 +134,15 @@ export async function setItemStatusAction(itemId: string, formData: FormData) {
     backWithError("/admin/items", "状态不合法");
   }
 
-  await db.update(items).set({ status }).where(eq(items.id, itemId));
+  await db
+    .update(items)
+    .set({
+      status,
+      ...(status === "published"
+        ? { approvedAt: sql`coalesce(${items.approvedAt}, now())` }
+        : {}),
+    })
+    .where(eq(items.id, itemId));
 
   revalidatePath("/");
   revalidatePath(`/item/${itemId}`);

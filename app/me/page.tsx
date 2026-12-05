@@ -3,12 +3,14 @@ import Link from "next/link";
 import { and, desc, eq, ne } from "drizzle-orm";
 import { ProfileEditor } from "@/components/profile-editor";
 import { ItemCard } from "@/components/item-card";
+import { BadgeList, LevelProgressCard } from "@/components/user-badges";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { db } from "@/db";
 import { comments, items, supplements } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth/session";
 import { listFavoriteItems } from "@/lib/favorites";
+import { getUserApprovedCount } from "@/lib/public-users";
 import { publicImageUrl } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -123,7 +125,7 @@ export default async function ProfilePage({
     );
   }
 
-  const [itemRows, favoriteRows, supplementRows, commentRows] =
+  const [itemRows, favoriteRows, supplementRows, commentRows, approvedCount] =
     await Promise.all([
     db
       .select({
@@ -165,6 +167,7 @@ export default async function ProfilePage({
       .innerJoin(items, eq(comments.itemId, items.id))
       .where(and(eq(comments.userId, user.id), ne(comments.status, "deleted")))
       .orderBy(desc(comments.createdAt)),
+    getUserApprovedCount(user.id),
   ]);
 
   return (
@@ -179,7 +182,36 @@ export default async function ProfilePage({
             initialAvatarUrl={
               user.avatarKey ? publicImageUrl(user.avatarKey) : null
             }
+            initialBirthday={user.birthday}
           />
+
+          <section
+            aria-label="我的档案标签"
+            className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"
+          >
+            <div className="border-[2.5px] border-ink bg-card p-5 shadow-hard-sm sm:p-6">
+              <span className="stamp text-ink-muted">ARCHIVE BADGES</span>
+              <h2 className="mt-2 font-serif text-2xl font-black text-ink">
+                我的档案标签
+              </h2>
+              <div className="mt-4">
+                <BadgeList
+                  birthday={user.birthday}
+                  approvedCount={approvedCount}
+                />
+              </div>
+              <p className="mt-3 text-sm leading-6 text-ink-muted">
+                年代标签只由出生年份生成，不展示具体生日；等级标签只统计审核通过的投稿。
+              </p>
+              <Link
+                href={`/u/${encodeURIComponent(user.username)}`}
+                className="mt-4 inline-flex min-h-11 items-center border-b-2 border-ink text-sm font-bold text-ink hover:border-brick hover:text-brick"
+              >
+                查看我的公开主页 →
+              </Link>
+            </div>
+            <LevelProgressCard approvedCount={approvedCount} />
+          </section>
 
           {search.submitted === "pending" ? (
             <p role="status" className="notice notice-muted">

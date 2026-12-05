@@ -13,6 +13,7 @@ export type SessionUser = {
   role: string;
   bio: string | null;
   avatarKey: string | null;
+  birthday: string | null;
 };
 
 function hashToken(token: string) {
@@ -60,6 +61,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
       role: users.role,
       bio: users.bio,
       avatarKey: users.avatarKey,
+      birthday: users.birthday,
     })
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))
