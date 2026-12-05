@@ -109,7 +109,7 @@ export default async function SubmitPage({ searchParams }: SubmitPageProps) {
                   name="yearStart"
                   type="number"
                   required
-                  min={1800}
+                  min={1900}
                   max={2100}
                   placeholder="1980"
                   className="min-h-11 w-full rounded-lg border border-line bg-paper px-3 text-ink focus:border-brick"
@@ -121,7 +121,7 @@ export default async function SubmitPage({ searchParams }: SubmitPageProps) {
                   name="yearEnd"
                   type="number"
                   required
-                  min={1800}
+                  min={1900}
                   max={2100}
                   placeholder="1995"
                   className="min-h-11 w-full rounded-lg border border-line bg-paper px-3 text-ink focus:border-brick"
@@ -164,7 +164,7 @@ export default async function SubmitPage({ searchParams }: SubmitPageProps) {
 
             <label className="block text-sm text-ink">
               <span className="mb-1.5 block text-ink-muted">
-                封面图（可选，jpg/png/webp，≤5MB）
+                主图（封面，可选，jpg/png/webp，≤5MB）
               </span>
               <input
                 name="cover"
@@ -173,7 +173,23 @@ export default async function SubmitPage({ searchParams }: SubmitPageProps) {
                 className="block min-h-11 w-full rounded-lg border border-line bg-paper px-3 py-2.5 text-sm text-ink file:mr-3 file:rounded-md file:border-0 file:bg-brick file:px-3 file:py-2 file:text-sm file:text-white"
               />
               <span className="mt-1 block text-xs text-ink-muted">
-                图片保存在项目本地 storage/uploads，后续可替换为 OSS/CDN。
+                主图用于列表卡片，图片保存在项目本地 storage/uploads。
+              </span>
+            </label>
+
+            <label className="block text-sm text-ink">
+              <span className="mb-1.5 block text-ink-muted">
+                附属图（可选，最多 6 张，单张 ≤5MB）
+              </span>
+              <input
+                name="images"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                className="block min-h-11 w-full rounded-lg border border-line bg-paper px-3 py-2.5 text-sm text-ink file:mr-3 file:rounded-md file:border-0 file:bg-brick file:px-3 file:py-2 file:text-sm file:text-white"
+              />
+              <span className="mt-1 block text-xs text-ink-muted">
+                附属图会在详情页展示，可上传细节、包装或使用场景。
               </span>
             </label>
 

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { items, supplements } from "@/db/schema";
+import { items, supplementImages, supplements } from "@/db/schema";
 import { fail, ok } from "@/lib/api/response";
 import {
   formError,
@@ -12,6 +12,7 @@ import {
 } from "@/lib/auth/http";
 import { getSessionUser } from "@/lib/auth/session";
 import { rateLimit } from "@/lib/rate-limit";
+import { deleteStoredImage, saveImage } from "@/lib/storage";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -40,11 +41,27 @@ export async function POST(
     return formRateLimited(request, `/item/${id}`, limited.retryAfterSeconds);
   }
 
-  const payload = await readPayload(request);
-  const content = (payload.content ?? "").trim();
+  const contentType = request.headers.get("content-type") ?? "";
+  let content = "";
+  let imageFiles: File[] = [];
+
+  if (contentType.includes("multipart/form-data")) {
+    const formData = await request.formData();
+    content = String(formData.get("content") ?? "").trim();
+    imageFiles = formData
+      .getAll("images")
+      .filter((entry): entry is File => entry instanceof File && entry.size > 0);
+  } else {
+    const payload = await readPayload(request);
+    content = (payload.content ?? "").trim();
+  }
 
   if (content.length < 1 || content.length > 1000) {
     return formError(request, `/item/${id}`, "补充内容需为 1–1000 字");
+  }
+
+  if (imageFiles.length > 6) {
+    return formError(request, `/item/${id}`, "补充图片最多 6 张");
   }
 
   const [item] = await db
@@ -57,14 +74,59 @@ export async function POST(
     return fail(404, "NOT_FOUND", "条目不存在");
   }
 
-  const [created] = await db
-    .insert(supplements)
-    .values({ itemId: id, userId: user.id, content })
-    .returning({ id: supplements.id });
+  const now = new Date();
+  const folder = `supplements/${now.getFullYear()}/${String(
+    now.getMonth() + 1,
+  ).padStart(2, "0")}`;
+  const savedKeys: string[] = [];
 
-  if (wantsJson(request)) {
-    return ok({ id: created.id });
+  for (const file of imageFiles) {
+    try {
+      const saved = await saveImage(file, folder);
+      savedKeys.push(saved.key);
+    } catch (error) {
+      await Promise.all(savedKeys.map((key) => deleteStoredImage(key)));
+      return formError(
+        request,
+        `/item/${id}`,
+        error instanceof Error ? error.message : "补充图片上传失败",
+      );
+    }
   }
 
-  return redirectTo(request, `/item/${id}#supplements`);
+  try {
+    const [created] = await db
+      .insert(supplements)
+      .values({
+        itemId: id,
+        userId: user.id,
+        content,
+        status: "hidden",
+        reviewedAt: null,
+      })
+      .returning({ id: supplements.id });
+
+    if (savedKeys.length > 0) {
+      await db.insert(supplementImages).values(
+        savedKeys.map((key, index) => ({
+          supplementId: created.id,
+          key,
+          sortOrder: index,
+        })),
+      );
+    }
+
+    if (wantsJson(request)) {
+      return ok({ id: created.id, status: "pending" });
+    }
+
+    return redirectTo(
+      request,
+      `/item/${id}?supplementNotice=pending#supplements`,
+    );
+  } catch (error) {
+    console.error("[api/supplements] 提交失败", error);
+    await Promise.all(savedKeys.map((key) => deleteStoredImage(key)));
+    return formError(request, `/item/${id}`, "补充提交失败，请稍后再试");
+  }
 }

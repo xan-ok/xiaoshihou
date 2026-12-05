@@ -52,6 +52,8 @@ export const users = pgTable(
     email: varchar("email", { length: 254 }),
     passwordHash: text("password_hash").notNull(),
     role: userRole("role").notNull().default("user"),
+    bio: text("bio"),
+    avatarKey: text("avatar_key"),
     ...timestamps,
   },
   (t) => [
@@ -116,7 +118,7 @@ export const items = pgTable(
     check("items_year_range_check", sql`${t.yearStart} <= ${t.yearEnd}`),
     check(
       "items_year_bounds_check",
-      sql`${t.yearStart} >= 1800 and ${t.yearEnd} <= 2100`,
+      sql`${t.yearStart} >= 1900 and ${t.yearEnd} <= 2100`,
     ),
     check("items_comment_count_check", sql`${t.commentCount} >= 0`),
   ],
@@ -206,10 +208,34 @@ export const supplements = pgTable(
       .references(() => users.id, { onDelete: "restrict" }),
     content: text("content").notNull(),
     status: contentStatus("status").notNull().default("visible"),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     ...timestamps,
   },
   (t) => [
     index("supplements_item_created_idx").on(t.itemId, t.createdAt.desc()),
+  ],
+);
+
+export const supplementImages = pgTable(
+  "supplement_images",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    supplementId: uuid("supplement_id")
+      .notNull()
+      .references(() => supplements.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    width: integer("width"),
+    height: integer("height"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("supplement_images_supplement_sort_idx").on(
+      t.supplementId,
+      t.sortOrder,
+    ),
   ],
 );
 
@@ -258,3 +284,4 @@ export type User = typeof users.$inferSelect;
 export type Item = typeof items.$inferSelect;
 export type Comment = typeof comments.$inferSelect;
 export type CommentImage = typeof commentImages.$inferSelect;
+export type SupplementImage = typeof supplementImages.$inferSelect;

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Avatar } from "@/components/avatar";
 import { getSessionUser } from "@/lib/auth/session";
 
 export async function SiteHeader() {
@@ -52,9 +53,20 @@ export async function SiteHeader() {
               >
                 投稿
               </Link>
-              <span className="hidden max-w-24 truncate px-2 text-ink-muted sm:inline">
-                {user.username}
-              </span>
+              <Link
+                href="/me"
+                aria-label="个人中心"
+                className="inline-flex min-h-11 items-center gap-2 rounded-md px-2 text-ink-muted transition-colors hover:text-brick"
+              >
+                <Avatar
+                  username={user.username}
+                  avatarKey={user.avatarKey}
+                  size={28}
+                />
+                <span className="hidden max-w-24 truncate sm:inline">
+                  {user.username}
+                </span>
+              </Link>
               <form action="/api/v1/auth/logout" method="post">
                 <button
                   type="submit"

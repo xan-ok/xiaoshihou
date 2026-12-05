@@ -167,7 +167,7 @@ export default async function AdminItemEditPage({
             <input
               name="yearStart"
               type="number"
-              min={1800}
+              min={1900}
               max={2100}
               defaultValue={item.yearStart}
               required
@@ -179,7 +179,7 @@ export default async function AdminItemEditPage({
             <input
               name="yearEnd"
               type="number"
-              min={1800}
+              min={1900}
               max={2100}
               defaultValue={item.yearEnd}
               required

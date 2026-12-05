@@ -7,7 +7,19 @@ import { SiteHeader } from "@/components/site-header";
 import { CATEGORY_LIST } from "@/lib/categories";
 import { listItems } from "@/lib/items";
 
-const eras = ["1950s", "1960s", "1970s", "1980s", "1990s", "2000s"];
+const eras = [
+  "1900s",
+  "1910s",
+  "1920s",
+  "1930s",
+  "1940s",
+  "1950s",
+  "1960s",
+  "1970s",
+  "1980s",
+  "1990s",
+  "2000s",
+];
 
 const browseWays = [
   {
@@ -16,7 +28,7 @@ const browseWays = [
   },
   {
     title: "按年代找",
-    body: "从 1950s 到 2000s，按十年区间筛选老物件。",
+    body: "从 1900s 到 2000s，按十年区间筛选老物件。",
   },
   {
     title: "按名字搜",
@@ -54,7 +66,7 @@ export default async function Home() {
             ))}
           </div>
           <p className="mt-3 text-sm text-ink-muted">
-            主叙事为 80、90 后童年，覆盖 1950–2005。
+            主叙事为 80、90 后童年，覆盖 1900–2005。
           </p>
         </section>
 

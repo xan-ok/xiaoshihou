@@ -17,8 +17,10 @@ import type { SQL } from "drizzle-orm";
 import { db } from "@/db";
 import {
   itemAliases,
+  itemImages,
   itemTags,
   items,
+  supplementImages,
   supplements,
   tags,
   users,
@@ -59,11 +61,13 @@ export type ItemDetail = {
   mergedIntoId: string | null;
   aliases: string[];
   tags: string[];
+  images: { id: string; url: string }[];
   supplements: {
     id: string;
     content: string;
     createdAt: Date;
     username: string;
+    images: { id: string; url: string }[];
   }[];
 };
 
@@ -217,6 +221,37 @@ export async function getItemDetail(id: string): Promise<ItemDetail | null> {
       .orderBy(asc(supplements.createdAt)),
   ]);
 
+  const imageRows = await db
+    .select({ id: itemImages.id, key: itemImages.key })
+    .from(itemImages)
+    .where(eq(itemImages.itemId, id))
+    .orderBy(asc(itemImages.sortOrder), asc(itemImages.createdAt));
+
+  const supplementIds = supplementRows.map((row) => row.id);
+  const supplementImageRows =
+    supplementIds.length > 0
+      ? await db
+          .select({
+            id: supplementImages.id,
+            supplementId: supplementImages.supplementId,
+            key: supplementImages.key,
+          })
+          .from(supplementImages)
+          .where(inArray(supplementImages.supplementId, supplementIds))
+          .orderBy(asc(supplementImages.sortOrder))
+      : [];
+
+  const supplementImagesBySupplement = new Map<
+    string,
+    { id: string; url: string }[]
+  >();
+
+  for (const image of supplementImageRows) {
+    const list = supplementImagesBySupplement.get(image.supplementId) ?? [];
+    list.push({ id: image.id, url: publicImageUrl(image.key) });
+    supplementImagesBySupplement.set(image.supplementId, list);
+  }
+
   return {
     id: item.id,
     title: item.title,
@@ -232,6 +267,12 @@ export async function getItemDetail(id: string): Promise<ItemDetail | null> {
     mergedIntoId: item.mergedIntoId,
     aliases: aliasRows.map((row) => row.alias),
     tags: tagRows.map((row) => row.name),
-    supplements: supplementRows,
+    images: imageRows
+      .filter((image) => image.key !== item.coverImageKey)
+      .map((image) => ({ id: image.id, url: publicImageUrl(image.key) })),
+    supplements: supplementRows.map((row) => ({
+      ...row,
+      images: supplementImagesBySupplement.get(row.id) ?? [],
+    })),
   };
 }

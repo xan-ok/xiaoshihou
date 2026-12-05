@@ -1,6 +1,6 @@
 "use server";
 
-import { and, count, eq } from "drizzle-orm";
+import { and, count, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
@@ -58,7 +58,7 @@ export async function updateItemAction(itemId: string, formData: FormData) {
   if (
     !Number.isInteger(yearStart) ||
     !Number.isInteger(yearEnd) ||
-    yearStart < 1800 ||
+    yearStart < 1900 ||
     yearEnd > 2100 ||
     yearStart > yearEnd
   ) {
@@ -245,6 +245,43 @@ export async function commentAction(commentId: string, formData: FormData) {
   revalidatePath("/");
   revalidatePath("/admin/comments");
   redirect("/admin/comments?updated=1");
+}
+
+export async function reviewSupplementAction(
+  supplementId: string,
+  formData: FormData,
+) {
+  await requireAdmin();
+
+  if (!UUID_PATTERN.test(supplementId)) {
+    redirect("/admin/supplements?error=id");
+  }
+
+  const decision = String(formData.get("decision") ?? "");
+  if (decision !== "approve" && decision !== "reject") {
+    redirect("/admin/supplements?error=action");
+  }
+
+  const [updated] = await db
+    .update(supplements)
+    .set({
+      status: decision === "approve" ? "visible" : "hidden",
+      reviewedAt: new Date(),
+    })
+    .where(
+      and(eq(supplements.id, supplementId), isNull(supplements.reviewedAt)),
+    )
+    .returning({ itemId: supplements.itemId });
+
+  if (!updated) {
+    redirect("/admin/supplements?error=reviewed");
+  }
+
+  revalidatePath("/");
+  revalidatePath(`/item/${updated.itemId}`);
+  revalidatePath("/admin/supplements");
+  revalidatePath("/me");
+  redirect("/admin/supplements?updated=1");
 }
 
 export async function changePasswordAction(formData: FormData) {

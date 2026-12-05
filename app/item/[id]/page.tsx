@@ -79,6 +79,12 @@ export default async function ItemPage({
   const commentError = Array.isArray(search.commentError)
     ? search.commentError[0]
     : search.commentError;
+  const supplementNotice = Array.isArray(search.supplementNotice)
+    ? search.supplementNotice[0]
+    : search.supplementNotice;
+  const commentNotice = Array.isArray(search.commentNotice)
+    ? search.commentNotice[0]
+    : search.commentNotice;
 
   const category = CATEGORY_MAP[item.category];
   const yearLabel =
@@ -174,6 +180,41 @@ export default async function ItemPage({
               </header>
             </div>
 
+            {item.images.length > 0 ? (
+              <section aria-labelledby="gallery-title" className="mt-8">
+                <h2
+                  id="gallery-title"
+                  className="font-serif text-xl text-ink sm:text-2xl"
+                >
+                  更多图片
+                </h2>
+                <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {item.images.map((image, index) => (
+                    <li
+                      key={image.id}
+                      className="relative aspect-square overflow-hidden rounded-xl border border-line bg-card"
+                    >
+                      <a
+                        href={image.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`查看附属图 ${index + 1}`}
+                        className="block h-full w-full"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={image.url}
+                          alt={`${item.title} 附属图 ${index + 1}`}
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
             <section aria-labelledby="intro-title" className="mt-10">
               <h2
                 id="intro-title"
@@ -213,10 +254,20 @@ export default async function ItemPage({
                 </p>
               ) : null}
 
+              {supplementNotice === "pending" ? (
+                <p
+                  role="status"
+                  className="mt-4 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800"
+                >
+                  补充已提交，管理员审核通过后会公开展示。
+                </p>
+              ) : null}
+
               {user ? (
                 <form
                   action={`/api/v1/items/${item.id}/supplements`}
                   method="post"
+                  encType="multipart/form-data"
                   className="mt-4 rounded-xl border border-line bg-card p-4"
                 >
                   <label className="block text-sm text-ink">
@@ -232,9 +283,21 @@ export default async function ItemPage({
                       className="w-full rounded-lg border border-line bg-paper px-3 py-2.5 leading-7 text-ink placeholder:text-ink-muted/70 focus:border-brick"
                     />
                   </label>
+                  <label className="mt-3 block text-sm text-ink">
+                    <span className="mb-1.5 block text-ink-muted">
+                      图片（可选，最多 6 张，jpg/png/webp，单张 ≤5MB）
+                    </span>
+                    <input
+                      name="images"
+                      type="file"
+                      multiple
+                      accept="image/jpeg,image/png,image/webp"
+                      className="block min-h-11 w-full rounded-lg border border-line bg-paper px-3 py-2.5 text-sm text-ink file:mr-3 file:rounded-md file:border-0 file:bg-brick file:px-3 file:py-2 file:text-sm file:text-white"
+                    />
+                  </label>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                     <span className="text-xs text-ink-muted">
-                      以 {user.username} 的身份发布，最多 1000 字。
+                      以 {user.username} 的身份提交，最多 1000 字，审核通过后公开。
                     </span>
                     <button
                       type="submit"
@@ -268,6 +331,32 @@ export default async function ItemPage({
                         <p className="text-sm leading-6 text-ink">
                           {supplement.content}
                         </p>
+                        {supplement.images.length > 0 ? (
+                          <ul className="mt-3 grid grid-cols-3 gap-2">
+                            {supplement.images.map((image, index) => (
+                              <li
+                                key={image.id}
+                                className="relative aspect-square overflow-hidden rounded-lg border border-line"
+                              >
+                                <a
+                                  href={image.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  aria-label={`查看补充图片 ${index + 1}`}
+                                  className="block h-full w-full"
+                                >
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={image.url}
+                                    alt={`补充图片 ${index + 1}`}
+                                    loading="lazy"
+                                    className="h-full w-full object-cover"
+                                  />
+                                </a>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
                         <p className="mt-2 text-xs text-ink-muted">
                           {supplement.username} ·{" "}
                           {formatDate(supplement.createdAt)}
@@ -309,6 +398,15 @@ export default async function ItemPage({
                   className="mt-4 rounded-lg border border-brick/30 bg-brick/5 px-3 py-2 text-sm text-brick"
                 >
                   {commentError}
+                </p>
+              ) : null}
+
+              {commentNotice === "deleted" ? (
+                <p
+                  role="status"
+                  className="mt-4 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800"
+                >
+                  评论已删除。
                 </p>
               ) : null}
 
@@ -378,9 +476,26 @@ export default async function ItemPage({
                         <span className="font-medium text-ink">
                           {comment.username}
                         </span>
-                        <time dateTime={comment.createdAt.toISOString()}>
-                          {formatDate(comment.createdAt)}
-                        </time>
+                        <span className="flex items-center gap-3">
+                          <time dateTime={comment.createdAt.toISOString()}>
+                            {formatDate(comment.createdAt)}
+                          </time>
+                          {user &&
+                          (user.id === comment.userId ||
+                            user.role === "admin") ? (
+                            <form
+                              action={`/api/v1/comments/${comment.id}/delete`}
+                              method="post"
+                            >
+                              <button
+                                type="submit"
+                                className="min-h-8 text-xs text-ink-muted underline-offset-2 hover:text-brick hover:underline"
+                              >
+                                删除
+                              </button>
+                            </form>
+                          ) : null}
+                        </span>
                       </div>
                       {comment.content ? (
                         <p className="mt-2 whitespace-pre-line text-sm leading-6 text-ink">
@@ -465,7 +580,8 @@ export default async function ItemPage({
             </section>
 
             <p className="mt-10 rounded-xl border border-line bg-card/60 p-4 text-sm leading-6 text-ink-muted">
-              点赞、回复、@、举报与内容审核暂不提供；评论删除与隐藏由管理员接口处理，后台页面留到 M4。
+              补充需管理员审核通过后公开；评论作者可以删除自己的评论。点赞、回复、@
+              与举报暂不提供。
             </p>
           </article>
         </div>

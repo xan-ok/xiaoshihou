@@ -14,6 +14,7 @@ export type CommentItem = {
   id: string;
   content: string;
   createdAt: Date;
+  userId: string;
   username: string;
   images: CommentImageItem[];
 };
@@ -47,6 +48,7 @@ export async function listComments(
       id: comments.id,
       content: comments.content,
       createdAt: comments.createdAt,
+      userId: comments.userId,
       username: users.username,
     })
     .from(comments)

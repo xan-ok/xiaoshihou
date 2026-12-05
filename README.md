@@ -2,7 +2,7 @@
 
 怀旧主题网站「小时候」：记录并展示有年代感的老物件、旧游戏、零食与声音，让这些老东西不被遗忘。
 
-当前处于 **M5（正式种子内容）**：已通过后台完成条目编辑、上下线、重复条目合并、评论管理与基础统计，并写入 15 件正式老物件替换 M2 演示数据。15 件条目均已生成统一风格封面，保存在本地存储中。
+当前处于 **M6（多图、补充审核与个人中心）**：15 件正式条目已上线；投稿支持主图 + 附属图；补充支持文字 + 图片并需管理员审核；新增个人中心、默认头像与评论作者自删；年代筛选覆盖 1900–2005。
 
 ## 技术栈
 
@@ -73,10 +73,12 @@
 | `/` | 首页，分类入口与最近收录 |
 | `/category/[category]` | 分类列表，支持年代筛选与分页 |
 | `/search` | 关键词、分类、年代搜索 |
-| `/item/[id]` | 条目详情、主介绍、补充时间线、补充表单 |
+| `/item/[id]` | 条目详情、附属图、主介绍、补充时间线、补充表单 |
+| `/me` | 个人中心：简介、头像、我的投稿 / 补充 / 评论 |
 | `/register` | 纯用户名注册 |
 | `/login` | 纯用户名登录 |
-| `/submit` | 登录后投稿 |
+| `/submit` | 登录后投稿，主图 + 最多 6 张附属图 |
+| `/admin/supplements` | 管理员补充审核：通过 / 拒绝 |
 
 所有页面均在 375 / 768 / 1024 / 1440 宽度验收，无横向滚动。
 
@@ -88,12 +90,13 @@
 | --- | --- |
 | `GET /api/v1/health` | 数据库连通性检查 |
 | `GET /api/v1/items` | 条目列表与搜索，支持 `keyword` / `category` / `decade` / `page` / `pageSize` |
-| `POST /api/v1/items` | 登录后投稿，`multipart/form-data` |
-| `GET /api/v1/items/[id]` | 条目详情，含别名、标签与补充 |
+| `POST /api/v1/items` | 登录后投稿，`multipart/form-data`，主图 + 最多 6 张附属图 |
+| `GET /api/v1/items/[id]` | 条目详情，含别名、标签、附属图与已通过补充 |
 | `POST /api/v1/items/[id]/comments` | 登录后发表评论，`multipart/form-data`，最多 9 张图 |
+| `POST /api/v1/comments/[id]/delete` | 评论作者或管理员删除评论 |
 | `PATCH /api/v1/admin/comments/[id]` | 管理员隐藏/恢复评论，`{"status":"hidden"|"visible"}` |
 | `DELETE /api/v1/admin/comments/[id]` | 管理员软删除评论 |
-| `POST /api/v1/items/[id]/supplements` | 登录后提交文字补充 |
+| `POST /api/v1/items/[id]/supplements` | 登录后提交补充，文字 + 最多 6 图，提交后待审 |
 | `POST /api/v1/auth/register` | 纯用户名注册，成功后建立会话 |
 | `POST /api/v1/auth/login` | 纯用户名登录 |
 | `POST /api/v1/auth/logout` | 退出登录 |
@@ -140,12 +143,14 @@
 app/                 Next.js 页面与 Route Handler
   api/v1/auth/       注册、登录、退出
   api/v1/items/      列表、详情、投稿、补充、评论
+  api/v1/comments/   评论作者删除
   api/v1/admin/      管理员评论隐藏/删除接口
-  admin/             管理后台：概览、条目、评论、用户
+  admin/             管理后台：概览、条目、评论、补充审核、用户、账号
   api/v1/uploads/    本地图片读取
   category/[category]/ 分类页
   item/[id]/         详情页
   login/ register/   账号页
+  me/                个人中心
   submit/            投稿页
   search/            搜索页
 components/          共享 UI 组件
@@ -178,13 +183,15 @@ storage/uploads/     本地图片（已忽略，不提交）
 
 ## 数据模型
 
-用户、会话、物品、物品别名、物品图片、标签、物品标签、补充、评论、评论图片，共 10 张表。
+用户、会话、物品、物品别名、物品图片、标签、物品标签、补充、补充图片、评论、评论图片，共 11 张表。
 
 - 分类固定四类：`used` / `play` / `eat` / `watch`
-- 物品状态：`draft` / `published` / `offline`
+- 物品状态：`draft` / `published` / `offline`；年代校验范围 1900–2100
 - 内容状态：`visible` / `hidden` / `deleted`（评论与补充共用，软删除）
+- 补充新增 `reviewed_at`：为空表示待审，审核后写入时间；历史补充已迁移为已通过
 - 物品支持 `merged_into_id` 合并跳转、`comment_count` 冗余计数
-- 评论表支持一级评论，首版不做楼中楼，因此没有 `parent_id`；评论图片最多 9 张，存本地 `comments/{yyyy}/{mm}/`。
+- 评论表支持一级评论，首版不做楼中楼，因此没有 `parent_id`；评论图片最多 9 张
+- 投稿附属图存 `item_images`，补充图片存 `supplement_images`，头像存 `users.avatar_key`
 - `users.email` 为后续版本保留字段，当前可为空，不参与注册与登录
 
 ## 认证与安全
@@ -195,7 +202,9 @@ storage/uploads/     本地图片（已忽略，不提交）
 - 登录、注册按 IP 限流 10 次/10 分钟；投稿 10 次/小时、补充 20 次/小时。
 - 管理员登录后可在 `/admin/settings` 修改密码；新密码要求 12–72 位。
 - 图片仅接受 jpg/png/webp，单张 ≤5MB；写入本地 `storage/uploads`，通过应用内路由读取。
+- 投稿支持 1 张主图 + 最多 6 张附属图；补充支持最多 6 张图；头像单图上传。
 - 评论正文最多 2000 字，React 默认转义；发布按用户限流，管理员接口校验角色与请求来源。
+- 评论作者可删除自己的评论；管理员可隐藏或删除任意评论。
 - `.env` 已被忽略，仓库只提交 `.env.example` 占位值。
 
 ## 已知限制
@@ -213,6 +222,8 @@ storage/uploads/     本地图片（已忽略，不提交）
 - 字体使用系统字体栈；Docker 未实机验证，本地使用 Homebrew PostgreSQL 18。
 - 图片存本地 `storage/uploads`，已剥离 EXIF，但未生成多尺寸缩略图。
 - M5 的 15 张封面由内置图片生成工具生成，按用户授权未额外做版权审查；配图文件在本地 `storage/` 中，不进入版本库。
+- 补充提交后为待审状态，需管理员在 `/admin/supplements` 通过后公开；拒绝不填写理由、不发通知。
+- 个人中心列表未分页；头像不支持裁剪；投稿条目仍为发布后直接可见，不做人工审核。
 - 后台统计为基础口径：浏览量在详情页 SSR 时自增，预取或爬虫可能高估。
 - 评论软删除保留评论楼层，但会删除图片文件与 `comment_images` 记录；隐藏保留文件但公开页不展示。
 - 评论每页 10 条，不支持编辑、楼中楼、点赞、@、举报与内容审核。

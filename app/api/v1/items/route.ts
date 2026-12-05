@@ -21,7 +21,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import { DECADES, isCategoryKey } from "@/lib/categories";
 import { listItems } from "@/lib/items";
 import { rateLimit } from "@/lib/rate-limit";
-import { saveImage } from "@/lib/storage";
+import { saveImage, deleteStoredImage } from "@/lib/storage";
 
 const querySchema = z.object({
   keyword: z.string().trim().max(60).optional(),
@@ -139,7 +139,7 @@ export async function POST(request: Request) {
   if (
     !Number.isInteger(yearStart) ||
     !Number.isInteger(yearEnd) ||
-    yearStart < 1800 ||
+    yearStart < 1900 ||
     yearEnd > 2100 ||
     yearStart > yearEnd
   ) {
@@ -185,17 +185,45 @@ export async function POST(request: Request) {
   }
 
   let coverImageKey: string | null = null;
+  const savedKeys: string[] = [];
   const cover = formData.get("cover");
 
   if (cover instanceof File && cover.size > 0) {
     try {
       const saved = await saveImage(cover, "items");
       coverImageKey = saved.key;
+      savedKeys.push(saved.key);
     } catch (error) {
       return formError(
         request,
         "/submit",
         error instanceof Error ? error.message : "图片上传失败",
+      );
+    }
+  }
+
+  const attachments = formData
+    .getAll("images")
+    .filter((entry): entry is File => entry instanceof File && entry.size > 0);
+
+  if (attachments.length > 6) {
+    await Promise.all(savedKeys.map((key) => deleteStoredImage(key)));
+    return formError(request, "/submit", "附属图最多 6 张");
+  }
+
+  const attachmentKeys: string[] = [];
+
+  for (const file of attachments) {
+    try {
+      const saved = await saveImage(file, "items");
+      attachmentKeys.push(saved.key);
+      savedKeys.push(saved.key);
+    } catch (error) {
+      await Promise.all(savedKeys.map((key) => deleteStoredImage(key)));
+      return formError(
+        request,
+        "/submit",
+        error instanceof Error ? error.message : "附属图上传失败",
       );
     }
   }
@@ -231,6 +259,16 @@ export async function POST(request: Request) {
       });
     }
 
+    if (attachmentKeys.length > 0) {
+      await db.insert(itemImages).values(
+        attachmentKeys.map((key, index) => ({
+          itemId: created.id,
+          key,
+          sortOrder: index + 1,
+        })),
+      );
+    }
+
     const tagIds: string[] = [];
     for (const name of tagNames) {
       let [tag] = await db
@@ -260,6 +298,7 @@ export async function POST(request: Request) {
     return redirectTo(request, `/item/${created.id}`);
   } catch (error) {
     console.error("[api/items] 投稿失败", error);
+    await Promise.all(savedKeys.map((key) => deleteStoredImage(key)));
     return formError(request, "/submit", "投稿失败，请稍后再试");
   }
 }

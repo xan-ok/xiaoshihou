@@ -34,7 +34,9 @@ export const CATEGORY_MAP: Record<
 
 export const CATEGORY_LIST = CATEGORY_KEYS.map((key) => CATEGORY_MAP[key]);
 
-export const DECADES = [1950, 1960, 1970, 1980, 1990, 2000] as const;
+export const DECADES = [
+  1900, 1910, 1920, 1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000,
+] as const;
 
 export function isCategoryKey(value: string): value is CategoryKey {
   return (CATEGORY_KEYS as readonly string[]).includes(value);
