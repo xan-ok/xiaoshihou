@@ -8,6 +8,7 @@ const COPY = {
   "zh-cn": {
     navLabel: "后台导航",
     overview: "概览",
+    analytics: "数据看板",
     items: "条目",
     posts: "广场帖子",
     comments: "评论",
@@ -21,6 +22,7 @@ const COPY = {
   "zh-tw": {
     navLabel: "後台導覽",
     overview: "總覽",
+    analytics: "資料看板",
     items: "條目",
     posts: "廣場貼文",
     comments: "評論",
@@ -34,6 +36,7 @@ const COPY = {
   en: {
     navLabel: "Admin navigation",
     overview: "Overview",
+    analytics: "Analytics",
     items: "Entries",
     posts: "Plaza posts",
     comments: "Comments",
@@ -48,6 +51,7 @@ const COPY = {
 
 const NAV = [
   { href: "/admin", key: "overview" },
+  { href: "/admin/analytics", key: "analytics" },
   { href: "/admin/items", key: "items" },
   { href: "/admin/posts", key: "posts" },
   { href: "/admin/comments", key: "comments" },

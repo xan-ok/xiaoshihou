@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { sessions, users } from "@/db/schema";
+import { deferAnalyticsEvent } from "@/lib/analytics/server";
 import { hashPassword } from "@/lib/auth/password";
 import { destroySession, getSessionUser } from "@/lib/auth/session";
 import { getLocale } from "@/lib/i18n/server";
@@ -116,6 +117,15 @@ export async function openNotificationAction(notificationId: string) {
   }
 
   await markNotificationRead(user.id, notificationId);
+  await deferAnalyticsEvent({
+    name: "notification_click",
+    path: "/me/inbox",
+    user,
+    metadata: {
+      notificationType: notification.type,
+      targetType: notification.targetType,
+    },
+  });
   revalidatePath(`/${locale}/me/inbox`);
   redirect(`/${locale}${notificationHref(notification)}`);
 }

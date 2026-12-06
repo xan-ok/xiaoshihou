@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/empty-state";
 import { FollowButton } from "@/components/follow-button";
 import { ItemCard } from "@/components/item-card";
 import { Pagination } from "@/components/pagination";
+import { SearchAnalytics } from "@/components/search-analytics";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { YearFilter } from "@/components/year-filter";
@@ -175,6 +176,12 @@ export default async function CategoryPage({
     <>
       <SiteHeader />
       <main id="main" className="flex-1">
+        <SearchAnalytics
+          category={category}
+          region={region}
+          decade={decade}
+          resultCount={result.pagination.total}
+        />
         <header
           className={`relative overflow-hidden border-b-[3px] border-ink ${meta.soft}`}
         >

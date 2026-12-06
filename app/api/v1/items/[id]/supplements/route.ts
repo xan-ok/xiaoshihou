@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { items, supplementImages, supplements } from "@/db/schema";
 import { fail, ok } from "@/lib/api/response";
+import { deferAnalyticsEvent } from "@/lib/analytics/server";
 import {
   formError,
   formRateLimited,
@@ -142,6 +143,14 @@ export async function POST(
       // 通知失败不应回滚已提交的补充，也不应清理已上传图片。
       console.error("[api/supplements] 通知创建失败", error);
     }
+
+    await deferAnalyticsEvent({
+      name: "supplement",
+      path: `/item/${id}`,
+      itemId: id,
+      request,
+      user,
+    });
 
     if (wantsJson(request)) {
       return ok({ id: created.id, status: "pending" });

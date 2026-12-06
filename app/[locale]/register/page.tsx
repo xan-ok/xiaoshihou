@@ -8,7 +8,10 @@ import {
   AuthFooterLink,
   AuthSubmit,
 } from "@/components/auth-card";
-import { LEGAL_VERSION } from "@/lib/legal";
+import {
+  LEGAL_PRIVACY_VERSION,
+  LEGAL_TERMS_VERSION,
+} from "@/lib/legal";
 import { getSessionUser } from "@/lib/auth/session";
 import { getLocale } from "@/lib/i18n/server";
 
@@ -36,7 +39,8 @@ const COPY = {
     privacy: "《隐私政策》",
     agreeSuffix: "，同意本站按协议处理我主动提交的内容与资料。",
     age: "我确认已满 14 周岁；未满 18 周岁时，已在监护人同意和指导下使用本站。",
-    version: "同意记录版本：{version} · 提交注册时记录同意时间",
+    version:
+      "同意记录版本：协议 {terms} · 隐私 {privacy} · 提交注册时记录同意时间",
     submit: "注册并登录",
   },
   "zh-tw": {
@@ -58,7 +62,8 @@ const COPY = {
     privacy: "《隱私政策》",
     agreeSuffix: "，同意本站依協議處理我主動提交的內容與資料。",
     age: "我確認已滿 14 週歲；未滿 18 週歲時，已在監護人同意和指導下使用本站。",
-    version: "同意記錄版本：{version} · 提交註冊時記錄同意時間",
+    version:
+      "同意記錄版本：協議 {terms} · 隱私 {privacy} · 提交註冊時記錄同意時間",
     submit: "註冊並登入",
   },
   en: {
@@ -82,7 +87,8 @@ const COPY = {
     agreeSuffix:
       ", and consent to the site processing the content and data I submit.",
     age: "I confirm I am at least 14 years old; if under 18, I use this site with guardian consent and guidance.",
-    version: "Consent version: {version} · consent time is recorded on registration",
+    version:
+      "Consent versions: terms {terms} · privacy {privacy} · consent time is recorded on registration",
     submit: "Sign up and log in",
   },
 } as const;
@@ -189,7 +195,9 @@ export default async function RegisterPage({
                 </div>
 
                 <p className="font-mono text-[10px] leading-5 tracking-[0.08em] text-ink-muted">
-                  {copy.version.replace("{version}", LEGAL_VERSION)}
+                  {copy.version
+                    .replace("{terms}", LEGAL_TERMS_VERSION)
+                    .replace("{privacy}", LEGAL_PRIVACY_VERSION)}
                 </p>
 
                 <AuthSubmit>{copy.submit}</AuthSubmit>

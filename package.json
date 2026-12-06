@@ -16,7 +16,8 @@
     "db:seed": "tsx db/seed.ts",
     "db:seed:demo": "tsx db/seed-demo.ts",
     "db:seed:content": "tsx db/seed-content.ts",
-    "storage:strip-exif": "tsx scripts/strip-exif.ts"
+    "storage:strip-exif": "tsx scripts/strip-exif.ts",
+    "analytics:maintenance": "tsx scripts/analytics-maintenance.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

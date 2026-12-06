@@ -12,6 +12,7 @@ import {
   categoryLabel,
   type CategoryKey,
 } from "@/lib/categories";
+import { trackEvent } from "@/lib/analytics/client";
 import { useCopy, useLocale } from "@/lib/i18n/client";
 import { regionLabel, type RegionKey } from "@/lib/regions";
 import { renderShareCard, type ShareCardAsset } from "@/lib/share-card";
@@ -226,6 +227,7 @@ export function ItemShareCard({
 
     setShareUrl(nextUrl);
     setOpen(true);
+    trackEvent("share_card", { itemId, metadata: { action: "open" } });
     void generate(nextUrl);
   }
 
@@ -295,6 +297,7 @@ export function ItemShareCard({
   async function handleDownload() {
     if (!asset) return;
     download();
+    trackEvent("share_card", { itemId, metadata: { action: "download" } });
     setNote(copy.downloading);
   }
 
@@ -317,6 +320,7 @@ export function ItemShareCard({
 
     if (!canShareFile) {
       download();
+      trackEvent("share_card", { itemId, metadata: { action: "download" } });
       setNote(copy.downloadFallback);
       return;
     }
@@ -327,6 +331,7 @@ export function ItemShareCard({
         title: format(copy.shareTitle, { title }),
         text: format(copy.shareText, { line, url: shareUrl }),
       });
+      trackEvent("share_card", { itemId, metadata: { action: "share" } });
       setNote(copy.shared);
     } catch (shareError) {
       if (
@@ -353,6 +358,7 @@ export function ItemShareCard({
       }
       setCopied(true);
       setNote(copy.copyOk);
+      trackEvent("share_card", { itemId, metadata: { action: "copy" } });
       window.setTimeout(() => setCopied(false), 2400);
     } catch {
       setNote(copy.copyFail);

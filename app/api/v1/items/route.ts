@@ -10,6 +10,7 @@ import {
   tags,
 } from "@/db/schema";
 import { fail, ok } from "@/lib/api/response";
+import { deferAnalyticsEvent } from "@/lib/analytics/server";
 import {
   formError,
   formRateLimited,
@@ -311,6 +312,14 @@ export async function POST(request: Request) {
         .values(tagIds.map((tagId) => ({ itemId: created.id, tagId })))
         .onConflictDoNothing();
     }
+
+    await deferAnalyticsEvent({
+      name: "submit",
+      path: "/submit",
+      itemId: created.id,
+      request,
+      user,
+    });
 
     return redirectTo(request, "/me/submissions?submitted=pending#my-items");
   } catch (error) {

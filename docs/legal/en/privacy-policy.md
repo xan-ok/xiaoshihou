@@ -1,7 +1,7 @@
 # Xiaoshihou · Privacy Policy
 
-> Version: v1.0
-> Effective date: 2026-12-05
+> Version: v1.1
+> Effective date: 2026-12-06
 > Operator: Individual operator (hereinafter "we" or "us")
 > Contact email: hello@xiaoshihou.com (for testing; to be replaced before launch)
 
@@ -67,15 +67,19 @@ Images you upload are re-encoded on the server and stripped of metadata such as 
 | Application error logs | Troubleshooting, stability | 30 days |
 | Database slow query logs | Performance optimization | 14 days |
 | Backup logs | Backup success/failure | 90 days |
+| Anonymous analytics events (page views, search, filters, share cards, favorites, follows, ratings, submissions, supplements, signups, notification clicks) | Understanding feature use, sources and retention to improve the product | Raw events: 90 days; daily aggregates: long-term |
+| Anonymous analytics identifiers (random cookies, or a salted hash of the IP when cookies are missing) | Deduplicating visitors and sessions, rate limiting | Raw IP is not stored; cookie lifetimes are in Section 3 |
 
 We do not record passwords, session tokens, cookies or full request bodies in logs.
+
+Our analytics are **first-party, anonymous and self-hosted**: we do not use third-party analytics scripts or pixels, do not track across sites, do not link events to account identity, and exclude visits by administrators.
 
 ### 2.5 Information We Do Not Collect
 
 - We do not collect email addresses, phone numbers, ID numbers, passport numbers or real names during registration or login. The feedback form lets you voluntarily provide a contact email so we can reply.
 - We do not collect precise location, contacts, text messages, call records or photo albums (except images you actively upload).
 - We do not collect payment information; the Site is a non-profit public-interest site and does not provide payment, tipping, membership, advertising or goods trading.
-- We do not integrate third-party advertising, behavioral analytics, pixel tracking, social login or third-party statistics platforms.
+- We do not integrate third-party advertising, behavioral analytics, pixel tracking, social login or third-party statistics platforms; our analytics are first-party, anonymous and self-hosted, as described in 2.4.
 - We do not use external fonts, external scripts or third-party cookies.
 
 ### 2.6 Multilingual UI, Regions and Share Cards
@@ -84,7 +88,7 @@ We do not record passwords, session tokens, cookies or full request bodies in lo
 | --- | --- | --- |
 | Interface language | `xs_locale` Cookie | Records only your choice of `zh-cn` / `zh-tw` / `en`, valid for 1 year, to keep the language preference |
 | Region filter | Entry region field | Region is a content attribute (mainland China, Hong Kong, Taiwan, USA, Japan, UK, Korea, Southeast Asia, other); it is not used to infer your location |
-| Share card | Public entry information and current page URL | Generated in your browser with Canvas; no image is uploaded to the server; the share link carries UTM parameters for attribution |
+| Share card | Public entry information and current page URL | Generated in your browser with Canvas; no image is uploaded to the server; the share link carries UTM parameters for first-party anonymous attribution |
 
 - The root path may automatically choose a language based on `CF-IPCountry` or `Accept-Language`, but we do not store that result unless you manually switch languages.
 - Share cards do not read your account information or change the public status of an entry.
@@ -97,14 +101,18 @@ We do not record passwords, session tokens, cookies or full request bodies in lo
 | --- | --- | --- | --- | --- |
 | `xs_session` | Strictly necessary | Maintaining the login session | 30 days | HttpOnly, SameSite=Lax, Secure in production, Path=/ |
 | `xs_locale` | Preference | Remembering the interface language you manually choose (zh-cn / zh-tw / en) | 1 year | SameSite=Lax, Secure in production, Path=/ |
+| `xs_vid` | Analytics (anonymous) | Random anonymous visitor ID used to deduplicate unique visitors | 1 year | HttpOnly, SameSite=Lax, Secure in production, Path=/ |
+| `xs_sid` | Analytics (anonymous) | Random anonymous session ID that expires after 30 minutes without events | 30 minutes | HttpOnly, SameSite=Lax, Secure in production, Path=/ |
+| `xs_attr` | Analytics (anonymous) | Stores UTM source and external referrer domain for share-return attribution | 30 days | HttpOnly, SameSite=Lax, Secure in production, Path=/ |
 
 ### 3.2 Notes
 
-- The Site has no other cookies.
+- These are all the cookies on the Site; analytics cookies contain no account, email, raw IP or cross-site identifier.
 - The Site does not use `localStorage` or `sessionStorage` to store personal information.
-- The login cookie is strictly necessary; the language preference cookie is written only when you manually switch languages, is used solely to remember your choice, and is not used for advertising or analytics. Therefore, the first version does not display a cookie consent pop-up; we disclose these cookies in this Policy instead.
-- If the law in your region requires consent for non-essential cookies, we will obtain your consent and update this Policy before introducing non-essential tools such as analytics, advertising or customer service plugins.
-- You can clear or block cookies through your browser settings. Blocking `xs_session` will prevent you from staying logged in; blocking `xs_locale` only disables your saved language choice and returns the Site to automatic detection.
+- The login cookie is strictly necessary; the language preference cookie is written only when you manually switch languages, is used solely to remember your choice, and is not used for advertising or analytics. Therefore, no cookie consent pop-up is displayed.
+- Analytics cookies are first-party and anonymous, are not used for advertising, do not track across sites, and exclude administrator visits; we disclose them in this Policy.
+- If the law in your region requires consent for non-essential cookies, we will obtain your consent and update this Policy before introducing new non-essential tools such as advertising or customer service plugins.
+- You can clear or block cookies through your browser settings. Blocking `xs_session` will prevent you from staying logged in; blocking `xs_locale` only disables your saved language choice and returns the Site to automatic detection; blocking analytics cookies only reduces measurement accuracy and does not affect use of the Site.
 
 ## 4. How We Use Information
 
@@ -116,7 +124,8 @@ We process information only for the following purposes:
 4. **Content review and community management**: reviewing entries and supplements, and handling violating content, reports and infringement complaints.
 5. **Security and anti-abuse**: rate limiting, anti-fraud, anti-brute-force, investigating attacks, and protecting users and the Site.
 6. **Troubleshooting and improvement**: error logs, performance monitoring, backup recovery and feature optimization.
-7. **Legal compliance**: complying with applicable law, responding to requests from competent authorities, handling disputes, and asserting or defending legal claims.
+7. **Anonymous analytics**: understanding traffic, feature use, sources and retention to improve content and experience; not used for advertising and not linked to account identity.
+8. **Legal compliance**: complying with applicable law, responding to requests from competent authorities, handling disputes, and asserting or defending legal claims.
 
 We do not use your personal information for:
 
@@ -222,6 +231,9 @@ In the event of a merger, acquisition, reorganization or transfer of assets, you
 | Backup logs | 90 days |
 | Infringement/illegal content complaint records | 2 years, for repeat infringement and legal defense |
 | Administrative action audit (if enabled) | 180 days |
+| Raw anonymous analytics events | 90 days, then deleted |
+| Daily anonymous analytics aggregates | Long-term, with no account, raw IP or personally identifiable information |
+| Analytics cookies `xs_vid` / `xs_sid` / `xs_attr` | 1 year / 30 minutes / 30 days |
 
 When the retention period expires, we will delete or anonymize the information, unless the law requires continued retention or retention is necessary for handling disputes.
 

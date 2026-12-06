@@ -1,6 +1,7 @@
 "use client";
 
 import { LocaleLink } from "@/components/locale-link";
+import { trackEvent } from "@/lib/analytics/client";
 import { useCopy } from "@/lib/i18n/client";
 import { useState } from "react";
 
@@ -112,6 +113,7 @@ export function RatingStars({
       setAverage(Number(payload.data.average));
       setCount(Number(payload.data.count));
       setUserScore(Number(payload.data.userScore));
+      trackEvent("rating", { itemId, metadata: { score } });
       setMessage(copy.recorded);
     } catch (submitError) {
       setError(

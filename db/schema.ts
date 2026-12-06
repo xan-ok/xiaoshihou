@@ -678,6 +678,74 @@ export const notifications = pgTable(
   ],
 );
 
+/**
+ * 第一方匿名埋点原始事件。
+ * 不存原始 IP、不存用户 ID；visitorId / sessionId 来自匿名 Cookie，
+ * 缺失时使用加盐哈希的 IP 作为短期匿名标识。原始事件保留 90 天。
+ */
+export const analyticsEvents = pgTable(
+  "analytics_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    visitorId: varchar("visitor_id", { length: 64 }).notNull(),
+    sessionId: varchar("session_id", { length: 64 }).notNull(),
+    name: varchar("name", { length: 40 }).notNull(),
+    path: varchar("path", { length: 300 }),
+    locale: varchar("locale", { length: 10 }),
+    // Cloudflare CF-IPCountry；只存国家/地区代码，不存 IP
+    country: varchar("country", { length: 8 }),
+    referrerDomain: varchar("referrer_domain", { length: 120 }),
+    utmSource: varchar("utm_source", { length: 80 }),
+    utmMedium: varchar("utm_medium", { length: 80 }),
+    utmCampaign: varchar("utm_campaign", { length: 80 }),
+    // 轻量关联，不设外键：原始事件会按保留期清理，条目仍长期存在
+    itemId: uuid("item_id"),
+    metadata: jsonb("metadata")
+      .$type<Record<string, unknown>>()
+      .notNull()
+      .default({}),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("analytics_events_created_idx").on(t.createdAt),
+    index("analytics_events_name_created_idx").on(t.name, t.createdAt),
+    index("analytics_events_visitor_created_idx").on(
+      t.visitorId,
+      t.createdAt,
+    ),
+    index("analytics_events_session_created_idx").on(
+      t.sessionId,
+      t.createdAt,
+    ),
+    index("analytics_events_item_idx").on(t.itemId),
+  ],
+);
+
+/** 每日聚合；原始事件清理后仍长期保留，供历史趋势与总量核对。 */
+export const analyticsDaily = pgTable(
+  "analytics_daily",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    day: date("day").notNull(),
+    metric: varchar("metric", { length: 40 }).notNull(),
+    dimension: varchar("dimension", { length: 120 }).notNull().default(""),
+    value: integer("value").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("analytics_daily_unique_idx").on(
+      t.day,
+      t.metric,
+      t.dimension,
+    ),
+    index("analytics_daily_metric_day_idx").on(t.metric, t.day),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Report = typeof reports.$inferSelect;
 export type Feedback = typeof feedback.$inferSelect;

@@ -5,9 +5,9 @@ import { getLocale } from "@/lib/i18n/server";
 import {
   LEGAL_CONTACT_EMAIL,
   LEGAL_CONTACT_NOTE,
-  LEGAL_EFFECTIVE_DATE,
+  LEGAL_DOC_EFFECTIVE_DATES,
+  LEGAL_DOC_VERSIONS,
   LEGAL_OPERATOR_LABEL,
-  LEGAL_VERSION,
   readLegalDoc,
   type LegalDocKey,
 } from "@/lib/legal";
@@ -374,10 +374,14 @@ export async function LegalPage({
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
               <span className="inline-flex min-h-11 items-center border-2 border-ink bg-card px-3 font-mono text-[10px] font-bold tracking-[0.1em]">
-                {format(copy.version, { version: LEGAL_VERSION })}
+                {format(copy.version, {
+                  version: LEGAL_DOC_VERSIONS[docKey],
+                })}
               </span>
               <span className="inline-flex min-h-11 items-center border-2 border-ink bg-card px-3 font-mono text-[10px] font-bold tracking-[0.1em]">
-                {format(copy.effective, { date: LEGAL_EFFECTIVE_DATE })}
+                {format(copy.effective, {
+                  date: LEGAL_DOC_EFFECTIVE_DATES[docKey],
+                })}
               </span>
               <span className="inline-flex min-h-11 items-center border-2 border-ink bg-card px-3 font-mono text-[10px] font-bold tracking-[0.1em]">
                 {LEGAL_OPERATOR_LABEL[locale]}

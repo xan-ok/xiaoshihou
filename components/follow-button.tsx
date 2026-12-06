@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LocaleLink } from "@/components/locale-link";
+import { trackEvent } from "@/lib/analytics/client";
 import { useCopy, useLocale } from "@/lib/i18n/client";
 import { withLocalePath } from "@/lib/i18n/config";
 import type { FollowTargetType } from "@/lib/follows";
@@ -86,6 +87,12 @@ export function FollowButton({
       }
 
       setFollowing(Boolean(payload.data.following));
+      if (payload.data.following) {
+        trackEvent("follow", {
+          itemId: targetType === "item" ? targetKey : undefined,
+          metadata: { targetType, targetKey },
+        });
+      }
       router.refresh();
     } catch (submitError) {
       setError(

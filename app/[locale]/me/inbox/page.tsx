@@ -8,6 +8,7 @@ import {
   openNotificationAction,
 } from "@/lib/me-actions";
 import { MeEmpty, MeSectionHeading, meFormatDate } from "@/components/me-section";
+import { deferAnalyticsEvent } from "@/lib/analytics/server";
 import { getSessionUser } from "@/lib/auth/session";
 import { getLocale } from "@/lib/i18n/server";
 import { ACCOUNT_NAV } from "@/lib/account-nav";
@@ -57,6 +58,16 @@ export default async function InboxPage({
     tab === "system" ? messageUnread : notificationUnread;
   const currentCount =
     tab === "system" ? messages.length : notifications.length;
+
+  await deferAnalyticsEvent({
+    name: "inbox_view",
+    path: "/me/inbox",
+    user,
+    metadata: {
+      impressions: tab === "notifications" ? notifications.length : 0,
+      unread: notificationUnread,
+    },
+  });
 
   const tabClass = (active: boolean) =>
     `chip inline-flex items-center gap-1.5 ${active ? "chip-active" : ""}`;

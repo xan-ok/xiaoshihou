@@ -1,6 +1,7 @@
 "use client";
 
 import { LocaleLink } from "@/components/locale-link";
+import { trackEvent } from "@/lib/analytics/client";
 import { useCopy } from "@/lib/i18n/client";
 import { useState } from "react";
 
@@ -62,6 +63,9 @@ export function FavoriteButton({
       }
 
       setFavorited(Boolean(payload.data.favorited));
+      if (payload.data.favorited) {
+        trackEvent("favorite", { itemId });
+      }
     } catch (submitError) {
       setError(
         submitError instanceof Error ? submitError.message : copy.failed,

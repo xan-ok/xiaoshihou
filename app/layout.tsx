@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import "./globals.css";
+import { AnalyticsTracker } from "@/components/analytics-tracker";
 import { I18nProvider } from "@/lib/i18n/client";
 import { LOCALE_HTML_LANG, pick } from "@/lib/i18n/config";
 import { getLocale } from "@/lib/i18n/server";
@@ -39,6 +41,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang={LOCALE_HTML_LANG[locale]} className="h-full antialiased">
       <body className="flex min-h-full flex-col bg-paper text-ink">
         <I18nProvider locale={locale}>
+          <Suspense fallback={null}>
+            <AnalyticsTracker />
+          </Suspense>
           <a
             href="#main"
             className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-brick focus:px-4 focus:py-2 focus:text-white"

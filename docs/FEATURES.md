@@ -1,6 +1,6 @@
 # 小时候 · 功能总清单（唯一索引）
 
-> 版本：v1.0（2026-12-05）
+> 版本：v1.1（2026-12-06）
 > 定位：本文档是全站功能的**唯一索引**。新增、修改或下线功能时，先改这里，再按 [文档维护规则](DOC-MAINTENANCE.md) 同步其他文档。
 > 事实来源：以 `app/`、`lib/`、`db/schema.ts`、`drizzle/` 的实际代码为准；本文档与代码不一致时，以代码为准并立即修正本文档。
 
@@ -12,9 +12,10 @@
 | 语言 | 简体中文 `zh-cn`、繁体中文 `zh-tw`、英文 `en`，路径前缀 `/zh-cn`、`/zh-tw`、`/en` |
 | 角色 | `user`（默认）、`admin`（首版仅一个管理员） |
 | 内容状态 | 条目 `draft / pending / published / offline`；评论、补充、帖子、帖子评论 `visible / hidden / deleted` |
-| 数据表 | 23 张（见第 8 节） |
-| 迁移 | `drizzle/0000`–`0013`（见第 9 节） |
-| 接口 | 24 个 Route Handler，覆盖 29 个方法（见第 10 节） |
+| 数据表 | 25 张（见第 9 节） |
+| 迁移 | `drizzle/0000`–`0014`（见第 9 节） |
+| 接口 | 25 个 Route Handler，覆盖 30 个方法（见第 10 节） |
+| 统计 | 自建第一方匿名埋点；后台 `/admin/analytics`；原始事件 90 天、聚合长期（见 7.6） |
 | 本地入口 | `pnpm dev` → http://localhost:3000，健康检查 `/api/v1/health` |
 
 ## 1. 页面与路由
@@ -58,6 +59,7 @@
 | R-33 | `/{locale}/admin/users` | 管理员 | 用户列表、封禁/解封 | `app/[locale]/admin/users/page.tsx` | [PRODUCT](../PRODUCT.md) 第 7 节 |
 | R-34 | `/{locale}/admin/settings` | 管理员 | 管理员修改密码 | `app/[locale]/admin/settings/page.tsx` | [PRODUCT](../PRODUCT.md) 第 7 节 |
 | R-35 | `/{locale}/me/follows` | 登录 | 我追的：关注对象、类型、关注时间，可取消关注 | `app/[locale]/me/follows/page.tsx` | [PRODUCT](../PRODUCT.md) 4.7 |
+| R-36 | `/{locale}/admin/analytics` | 管理员 | 数据看板：7/30/自定义区间、访问与留存、漏斗、通知打开、来源、搜索词、语言地区、转化 | `app/[locale]/admin/analytics/page.tsx` | [PRODUCT](../PRODUCT.md) 第 7 节、本文件 7.6 |
 
 ## 2. 前台功能
 
@@ -89,6 +91,7 @@
 | F-24 | 图片读取 | 本地上传目录经 `/api/v1/uploads/**` 提供；仅 jpg/png/webp，单张 ≤5MB | `app/api/v1/uploads/[...path]/route.ts`、`lib/storage.ts` | [部署方案](deployment/launch-plan.md) |
 | F-25 | 健康检查 | 数据库连通性检查；正常 200，异常 503 | `app/api/v1/health/route.ts` | [部署方案](deployment/launch-plan.md) |
 | F-26 | 追更 | 条目详情、分类页与搜索筛选可关注单件物品、分类、年代段；关注对象新增补充或上架新条目时写通知；同一对象每天最多一条；个人中心「我追的」可查看与取消；未登录点追更跳登录并回跳当前页 | `app/api/v1/follows/route.ts`、`lib/follows.ts`、`components/follow-button.tsx`、`app/[locale]/me/follows/page.tsx` | [PRODUCT](../PRODUCT.md) 4.7 |
+| F-27 | 第一方匿名埋点 | 自建、不接第三方脚本；匿名 Cookie + 服务端异步写入；记录页面浏览、搜索、筛选、分享卡片、收藏、追更、评分、投稿、补充、注册、通知点击；管理员访问不计入 | `components/analytics-tracker.tsx`、`lib/analytics/`、`app/api/v1/analytics/collect/route.ts` | [PRODUCT](../PRODUCT.md) 第 7 节、本文件 7.6 |
 
 ## 3. 后台功能
 
@@ -109,6 +112,7 @@
 | A-11 | 站内信 | 单发或广播；广播为每位未注销、未封禁用户各写一条 | `lib/admin-actions.ts` `sendMessageAction`、`lib/messages.ts` | [PRODUCT](../PRODUCT.md) 第 7 节 |
 | A-12 | 用户管理 | 封禁 / 解封；封禁立即删除该用户全部会话，公开内容隐藏 | `lib/admin-actions.ts` `banUserAction` | [PRODUCT](../PRODUCT.md) 第 7 节 |
 | A-13 | 修改管理员密码 | 12–72 位；不强制其他设备退出 | `lib/admin-actions.ts` `changePasswordAction` | [PRODUCT](../PRODUCT.md) 第 7 节 |
+| A-14 | 数据看板 | 7 天 / 30 天 / 自定义（最多 90 天）；访问量、独立访客、会话、PV、回访与留存、条目漏斗、通知打开、分享回流注册、来源/UTM、搜索词、语言地区、转化 | `app/[locale]/admin/analytics/page.tsx`、`lib/analytics/queries.ts`、`components/analytics-chart.tsx` | [PRODUCT](../PRODUCT.md) 第 7 节、本文件 7.6 |
 
 ## 4. 权限与角色
 
@@ -278,6 +282,28 @@ published ──合并──▶ merged_into_id 指向目标条目（旧链接 30
 | 存储 | `follows` 表，`user_id + target_type + target_key` 唯一；`target_key` 存条目 UUID、分类 key 或年代数字字符串 |
 | 代码 | `lib/follows.ts`、`app/api/v1/follows/route.ts`、`components/follow-button.tsx`、`app/[locale]/me/follows/page.tsx` |
 
+### 7.6 第一方匿名埋点与数据看板
+
+| 项目 | 事实 |
+| --- | --- |
+| 原则 | 自建第一方统计，不接第三方脚本、像素或跨站追踪；不存原始 IP，不存用户 ID；管理员访问不计入 |
+| 采集 | 页面浏览、条目浏览、搜索、筛选、分享卡片、收藏、追更、评分、投稿、补充、注册、通知点击、收件箱展示 |
+| 写入 | 浏览器 `sendBeacon` 优先、`fetch keepalive` 兜底；服务端 `after()` 异步写库，不阻塞页面与接口响应 |
+| 匿名身份 | `xs_vid`（1 年）、`xs_sid`（30 分钟滑动）、`xs_attr`（30 天 UTM/来源）；缺失时用加盐哈希 IP 作短期标识 |
+| 管理端排除 | collect 接口与服务端事件均检查 `role=admin`，管理员访问/操作直接跳过 |
+| 区间 | 最近 7 天、30 天、自定义；自定义最多 90 天，超出自动裁剪；日界 `Asia/Shanghai` |
+| 访问指标 | PV=`page_view` 数；独立访客=去重 `visitor_id`；会话数=去重 `session_id`；访问量=按天去重会话之和 |
+| 回访与留存 | 7 日回访率=截至区间末日近 7 天有 ≥2 个访问日的访客占比；D1/D7/D30 以区间内首访为 cohort，仅统计已成熟样本，样本为 0 显示 — |
+| 漏斗 | 去重访客：`item_view → favorite（仅新增）→ rating → supplement`；被补充条目占比=有补充的条目/有条目浏览的条目 |
+| 通知打开率 | `notification_click` / `inbox_view` 的 `metadata.impressions` 之和 |
+| 分享回流注册 | `signup` 且 `utm_source` 以 `share` 开头（分享卡片） |
+| 来源与搜索 | UTM 来源/媒介、外部域名；搜索词排行与零结果词来自 `search.metadata` |
+| 语言与地区 | 语言取 `locale`；地区取 Cloudflare `CF-IPCountry`，仅粗粒度参考 |
+| 转化 | 注册转化=`signup` 数/独立访客；投稿转化=`submit` 数/独立访客 |
+| 保留 | 原始事件 90 天；`analytics_daily` 每日聚合长期保留；`pnpm analytics:maintenance` 执行 rollup + 清理 |
+| 表 | `analytics_events`、`analytics_daily`（迁移 `0014`） |
+| 代码 | `lib/analytics/`、`components/analytics-tracker.tsx`、`components/analytics-chart.tsx`、`app/[locale]/admin/analytics/page.tsx`、`scripts/analytics-maintenance.ts` |
+
 ## 8. 多语言机制
 
 | 项目 | 事实 | 代码位置 |
@@ -293,7 +319,7 @@ published ──合并──▶ merged_into_id 指向目标条目（旧链接 30
 
 ## 9. 数据表与迁移
 
-### 9.1 数据表（23 张）
+### 9.1 数据表（25 张）
 
 | 表 | 用途 | 关键字段/约束 |
 | --- | --- | --- |
@@ -320,6 +346,8 @@ published ──合并──▶ merged_into_id 指向目标条目（旧链接 30
 | `user_messages` | 站内信 | `sender_id`、`title`、`content`、`is_broadcast`、`read_at` |
 | `notifications` | 站内通知 | `type`、`actor_id`、`target_type`、`target_id`、`params`、`read_at` |
 | `follows` | 追更关注 | `user_id`、`target_type`（item/category/decade）、`target_key`；`user_id + target_type + target_key` 唯一 |
+| `analytics_events` | 第一方匿名原始事件 | 匿名 `visitor_id`/`session_id`、`name`、`path`、`locale`、`country`、`referrer_domain`、UTM、`item_id`、`metadata`；无 IP、无用户 ID；按 `created_at` 保留 90 天 |
+| `analytics_daily` | 每日聚合 | `day + metric + dimension` 唯一；长期保留 |
 
 - 完整定义：[db/schema.ts](../db/schema.ts)。
 - 枚举：`item_category`、`item_status`、`item_region`、`content_status`、`report_target_type`、`report_status`、`feedback_type`、`feedback_status`、`user_role`、`notification_type`、`follow_target_type`。
@@ -342,6 +370,7 @@ published ──合并──▶ merged_into_id 指向目标条目（旧链接 30
 | `0011_*` | 条目三语标题/摘要字段 |
 | `0012_*` | 通知枚举与 `notifications` 表 |
 | `0013_*` | 追更通知类型、`follow_target_type` 枚举与 `follows` 表 |
+| `0014_*` | 第一方匿名统计：`analytics_events`、`analytics_daily` 及索引 |
 
 - 迁移目录：[drizzle/](../drizzle/)；命令：`pnpm db:generate`、`pnpm db:migrate`。
 
@@ -377,12 +406,17 @@ published ──合并──▶ merged_into_id 指向目标条目（旧链接 30
 | API-24 | `POST /api/v1/me/avatar` | 是 | 上传/裁剪头像，输出 512×512 | `app/api/v1/me/avatar/route.ts` |
 | API-25 | `GET /api/v1/uploads/[...path]` | 否 | 读取本地图片 | `app/api/v1/uploads/[...path]/route.ts` |
 | API-26 | `POST /api/v1/follows` | 是 | 关注/取消关注条目、分类或年代：`targetType`、`targetKey`、`action=add|remove` | `app/api/v1/follows/route.ts` |
+| API-27 | `POST /api/v1/analytics/collect` | 否 | 匿名事件上报；同源 + 限流；管理员返回 204 且不写库；事件在响应后异步写入 | `app/api/v1/analytics/collect/route.ts` |
 
 ## 11. 已知限制
 
 - 鉴权为自研服务端会话；无邮箱、找回密码、邮箱验证、登录设备管理。
 - CSRF 采用 Origin/Host 校验 + `SameSite=Lax`，未实现双提交 Token。
 - 限流为单进程内存实现，重启清零，多实例部署需换成 Redis 等共享存储。
+- 统计为第一方匿名口径：清理浏览器 Cookie 会重置访客身份；广告拦截器、被拦截请求或不支持 `sendBeacon` 的浏览器可能漏记；管理员已排除。
+- 地区来自 Cloudflare `CF-IPCountry`，仅适合粗粒度分布；未接入 IP 地理库。
+- 看板自定义区间最多 90 天，原始事件保留 90 天；每日聚合由 `pnpm analytics:maintenance` 生成，未配置定时任务前需手动运行。
+- 统计从本版本上线后开始积累，不回填历史访问；条目原有 `view_count` 与埋点 PV 口径不同，两者不直接相加。
 - 图片存本地 `storage/uploads`，未生成多尺寸缩略图；部署或换机需同步目录。
 - 图片仅校验 jpg/png/webp 与 5MB；上传时剥离 EXIF（含 GPS），未做图片内容深度校验。
 - 条目物理删除未实现；举报处理中的「删除」实际置为 `offline`。

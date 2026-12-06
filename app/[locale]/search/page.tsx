@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/empty-state";
 import { FollowButton } from "@/components/follow-button";
 import { ItemCard } from "@/components/item-card";
 import { Pagination } from "@/components/pagination";
+import { SearchAnalytics } from "@/components/search-analytics";
 import { SearchForm } from "@/components/search-form";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -222,6 +223,16 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             region={region}
             decade={decade}
           />
+
+          {result ? (
+            <SearchAnalytics
+              query={keyword || undefined}
+              category={category}
+              region={region}
+              decade={decade}
+              resultCount={result.pagination.total}
+            />
+          ) : null}
 
           {category || decade ? (
             <div className="mt-5 border-[2.5px] border-ink bg-card p-4 shadow-hard-sm">

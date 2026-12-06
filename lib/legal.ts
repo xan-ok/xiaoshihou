@@ -2,8 +2,25 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Locale } from "./i18n/config";
 
-export const LEGAL_VERSION = "v1.0";
-export const LEGAL_EFFECTIVE_DATE = "2026-12-05";
+export type LegalDocKey = "terms" | "privacy" | "guidelines" | "takedown";
+
+/** 各文档独立版本：新增统计说明只提升隐私政策版本。 */
+export const LEGAL_DOC_VERSIONS: Record<LegalDocKey, string> = {
+  terms: "v1.0",
+  privacy: "v1.1",
+  guidelines: "v1.0",
+  takedown: "v1.0",
+};
+
+export const LEGAL_DOC_EFFECTIVE_DATES: Record<LegalDocKey, string> = {
+  terms: "2026-12-05",
+  privacy: "2026-12-06",
+  guidelines: "2026-12-05",
+  takedown: "2026-12-05",
+};
+
+export const LEGAL_VERSION = LEGAL_DOC_VERSIONS.terms;
+export const LEGAL_EFFECTIVE_DATE = LEGAL_DOC_EFFECTIVE_DATES.terms;
 export const LEGAL_OPERATOR = "个人运营";
 export const LEGAL_CONTACT_EMAIL = "hello@xiaoshihou.com";
 
@@ -19,10 +36,8 @@ export const LEGAL_OPERATOR_LABEL = {
   en: "Individual operator",
 } as const;
 
-export const LEGAL_TERMS_VERSION = LEGAL_VERSION;
-export const LEGAL_PRIVACY_VERSION = LEGAL_VERSION;
-
-export type LegalDocKey = "terms" | "privacy" | "guidelines" | "takedown";
+export const LEGAL_TERMS_VERSION = LEGAL_DOC_VERSIONS.terms;
+export const LEGAL_PRIVACY_VERSION = LEGAL_DOC_VERSIONS.privacy;
 
 const LEGAL_FILES: Record<LegalDocKey, string> = {
   terms: "terms-of-service.md",

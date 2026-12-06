@@ -13,6 +13,7 @@ import {
 } from "@/lib/auth/http";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { fail, ok } from "@/lib/api/response";
+import { deferAnalyticsEvent } from "@/lib/analytics/server";
 import { findSensitiveTerm } from "@/lib/content-filter";
 import {
   LEGAL_PRIVACY_VERSION,
@@ -114,6 +115,13 @@ export async function POST(request: Request) {
     await createSession(created.id, {
       ip: clientIp(request),
       userAgent: request.headers.get("user-agent") ?? undefined,
+    });
+
+    await deferAnalyticsEvent({
+      name: "signup",
+      path: "/register",
+      request,
+      user: null,
     });
 
     if (wantsJson(request)) {
