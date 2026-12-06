@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { LocaleLink } from "@/components/locale-link";
 import { EmptyState } from "@/components/empty-state";
+import { FollowButton } from "@/components/follow-button";
 import { ItemCard } from "@/components/item-card";
 import { Pagination } from "@/components/pagination";
 import { SearchForm } from "@/components/search-form";
@@ -14,6 +15,8 @@ import {
   parseDecade,
   type CategoryKey,
 } from "@/lib/categories";
+import { getSessionUser } from "@/lib/auth/session";
+import { isFollowing } from "@/lib/follows";
 import { getLocale } from "@/lib/i18n/server";
 import { listItems } from "@/lib/items";
 import { parseRegion } from "@/lib/regions";
@@ -41,6 +44,12 @@ const COPY = {
       "例如「搪瓷缸」「红白机」「冰棍」；只选分类、地区或年代也能直接翻。",
     startAction: "先去逛分类",
     suggestions: ["搪瓷缸", "拍洋画", "麦乳精", "黑猫警长"],
+    followCategory: "追更「{name}」",
+    followingCategory: "已追更「{name}」",
+    followDecade: "追更 {name}",
+    followingDecade: "已追更 {name}",
+    followHint:
+      "追更后，新上架的条目会通知你；同一对象每天最多一条，避免刷屏。",
   },
   "zh-tw": {
     metaTitle: "搜尋 · 小時候",
@@ -64,6 +73,12 @@ const COPY = {
       "例如「搪瓷缸」「紅白機」「冰棍」；只選分類、地區或年代也能直接翻。",
     startAction: "先去逛分類",
     suggestions: ["搪瓷缸", "拍洋畫", "麥乳精", "黑貓警長"],
+    followCategory: "追更「{name}」",
+    followingCategory: "已追更「{name}」",
+    followDecade: "追更 {name}",
+    followingDecade: "已追更 {name}",
+    followHint:
+      "追更後，新上架的條目會通知你；同一對象每天最多一條，避免刷屏。",
   },
   en: {
     metaTitle: "Search · Childhood",
@@ -89,6 +104,12 @@ const COPY = {
       "For example “enamel mug”, “console”, or “popsicle”. You can also browse by category, region, or decade only.",
     startAction: "Browse categories first",
     suggestions: ["Enamel mug", "Paper cards", "Malted milk", "Black Cat Detective"],
+    followCategory: "Follow “{name}”",
+    followingCategory: "Following “{name}”",
+    followDecade: "Follow {name}",
+    followingDecade: "Following {name}",
+    followHint:
+      "You will be notified when new entries are published; at most one notification per object per day.",
   },
 } as const;
 
@@ -141,17 +162,42 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   };
 
   await connection();
-  const result = hasQuery
-    ? await listItems({
-        keyword,
-        category,
-        region,
-        decade,
-        page,
-        pageSize: 12,
-        locale,
-      })
-    : null;
+  const [user, result] = await Promise.all([
+    getSessionUser(),
+    hasQuery
+      ? listItems({
+          keyword,
+          category,
+          region,
+          decade,
+          page,
+          pageSize: 12,
+          locale,
+        })
+      : Promise.resolve(null),
+  ]);
+
+  const currentParams = new URLSearchParams();
+  if (keyword) currentParams.set("q", keyword);
+  if (category) currentParams.set("category", category);
+  if (region) currentParams.set("region", region);
+  if (decade) currentParams.set("decade", String(decade));
+  if (page > 1) currentParams.set("page", String(page));
+  const currentSearch = currentParams.toString();
+  const currentPath = `/${locale}/search${
+    currentSearch ? `?${currentSearch}` : ""
+  }`;
+  const followLoginHref = `/login?next=${encodeURIComponent(currentPath)}`;
+  const [categoryFollowing, decadeFollowing] = user
+    ? await Promise.all([
+        category
+          ? isFollowing(user.id, "category", category)
+          : Promise.resolve(false),
+        decade
+          ? isFollowing(user.id, "decade", String(decade))
+          : Promise.resolve(false),
+      ])
+    : [false, false];
 
   return (
     <>
@@ -176,6 +222,44 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             region={region}
             decade={decade}
           />
+
+          {category || decade ? (
+            <div className="mt-5 border-[2.5px] border-ink bg-card p-4 shadow-hard-sm">
+              <div className="flex flex-wrap items-center gap-3">
+                {category ? (
+                  <FollowButton
+                    targetType="category"
+                    targetKey={category}
+                    initialFollowing={categoryFollowing}
+                    isLoggedIn={Boolean(user)}
+                    loginHref={followLoginHref}
+                    label={format(copy.followCategory, {
+                      name: categoryLabel(category, locale),
+                    })}
+                    followingLabel={format(copy.followingCategory, {
+                      name: categoryLabel(category, locale),
+                    })}
+                  />
+                ) : null}
+                {decade ? (
+                  <FollowButton
+                    targetType="decade"
+                    targetKey={String(decade)}
+                    initialFollowing={decadeFollowing}
+                    isLoggedIn={Boolean(user)}
+                    loginHref={followLoginHref}
+                    label={format(copy.followDecade, { name: `${decade}s` })}
+                    followingLabel={format(copy.followingDecade, {
+                      name: `${decade}s`,
+                    })}
+                  />
+                ) : null}
+              </div>
+              <p className="mt-2 font-mono text-[10px] font-bold leading-5 tracking-[0.04em] text-ink-muted">
+                {copy.followHint}
+              </p>
+            </div>
+          ) : null}
 
           {result ? (
             <section className="mt-8" aria-live="polite">

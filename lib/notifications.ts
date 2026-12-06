@@ -7,6 +7,11 @@ import {
   users,
   type NotificationParams,
 } from "@/db/schema";
+import {
+  categoryLabel,
+  isCategoryKey,
+  type CategoryKey,
+} from "@/lib/categories";
 import type { Locale } from "@/lib/i18n/config";
 import { displayUsername } from "@/lib/user-display";
 
@@ -23,7 +28,10 @@ export type NotificationType =
   | "report_resolved"
   | "report_dismissed"
   | "account_banned"
-  | "account_unbanned";
+  | "account_unbanned"
+  | "follow_item_supplement"
+  | "follow_category_item"
+  | "follow_decade_item";
 
 export type NotificationTargetType =
   | "post"
@@ -330,6 +338,23 @@ function actorLabel(
   });
 }
 
+function followScopeLabel(
+  locale: Locale,
+  params: NotificationParams | null | undefined,
+) {
+  const key = typeof params?.followKey === "string" ? params.followKey : "";
+  if (!key) return "";
+
+  if (
+    params?.followScope === "category" &&
+    isCategoryKey(key)
+  ) {
+    return categoryLabel(key as CategoryKey, locale);
+  }
+
+  return `${key}s`;
+}
+
 export function renderNotificationText(
   input: {
     type: NotificationType;
@@ -350,6 +375,7 @@ export function renderNotificationText(
     input.actorDeletedAt,
     count,
   );
+  const followScope = followScopeLabel(locale, params);
 
   if (input.type === "post_comment") {
     return format(copy.post_comment, { actor, target });
@@ -377,6 +403,15 @@ export function renderNotificationText(
   }
   if (input.type === "supplement_rejected") {
     return format(copy.supplement_rejected, { target });
+  }
+  if (input.type === "follow_item_supplement") {
+    return format(copy.follow_item_supplement, { target });
+  }
+  if (input.type === "follow_category_item") {
+    return format(copy.follow_category_item, { target, scope: followScope });
+  }
+  if (input.type === "follow_decade_item") {
+    return format(copy.follow_decade_item, { target, scope: followScope });
   }
   if (input.type === "report_resolved") {
     return format(copy.report_resolved, {
@@ -421,7 +456,8 @@ export function notificationHref(row: {
       row.type === "item_comment"
         ? "#comments"
         : row.type === "item_supplement" ||
-            row.type === "supplement_approved"
+            row.type === "supplement_approved" ||
+            row.type === "follow_item_supplement"
           ? "#supplements"
           : "";
     return `/item/${row.targetId}${anchor}`;
@@ -447,6 +483,9 @@ type NotificationCopy = {
   item_rejected: string;
   supplement_approved: string;
   supplement_rejected: string;
+  follow_item_supplement: string;
+  follow_category_item: string;
+  follow_decade_item: string;
   report_resolved: string;
   report_dismissed: string;
   account_banned: string;
@@ -470,6 +509,9 @@ export const NOTIFICATION_COPY: Record<Locale, NotificationCopy> = {
       report_dismissed: "举报驳回",
       account_banned: "账号封禁",
       account_unbanned: "账号解封",
+      follow_item_supplement: "追更补充",
+      follow_category_item: "分类上新",
+      follow_decade_item: "年代上新",
     },
     actorCount: "{actor} 等 {count} 人",
     unknownActor: "有人",
@@ -482,6 +524,9 @@ export const NOTIFICATION_COPY: Record<Locale, NotificationCopy> = {
     item_rejected: "你投稿的条目{target}被驳回，暂未公开",
     supplement_approved: "你为条目{target}提交的补充已通过审核，已公开展示",
     supplement_rejected: "你为条目{target}提交的补充被驳回，不会公开展示",
+    follow_item_supplement: "你追的条目{target}有新的补充",
+    follow_category_item: "你追的分类「{scope}」新增了条目{target}",
+    follow_decade_item: "你追的年代「{scope}」新增了条目{target}",
     report_resolved: "你提交的举报已有处理结果：{action}",
     report_dismissed: "你提交的举报经核查后未通过，已驳回",
     account_banned: "你的账号已被封禁，如有疑问请联系管理员",
@@ -508,6 +553,9 @@ export const NOTIFICATION_COPY: Record<Locale, NotificationCopy> = {
       report_dismissed: "檢舉駁回",
       account_banned: "帳號封禁",
       account_unbanned: "帳號解封",
+      follow_item_supplement: "追更補充",
+      follow_category_item: "分類上新",
+      follow_decade_item: "年代上新",
     },
     actorCount: "{actor} 等 {count} 人",
     unknownActor: "有人",
@@ -520,6 +568,9 @@ export const NOTIFICATION_COPY: Record<Locale, NotificationCopy> = {
     item_rejected: "你投稿的條目{target}被駁回，暫未公開",
     supplement_approved: "你為條目{target}提交的補充已通過審核，已公開展示",
     supplement_rejected: "你為條目{target}提交的補充被駁回，不會公開展示",
+    follow_item_supplement: "你追的條目{target}有新的補充",
+    follow_category_item: "你追的分類「{scope}」新增了條目{target}",
+    follow_decade_item: "你追的年代「{scope}」新增了條目{target}",
     report_resolved: "你提交的檢舉已有處理結果：{action}",
     report_dismissed: "你提交的檢舉經核查後未通過，已駁回",
     account_banned: "你的帳號已被封禁，如有疑問請聯絡管理員",
@@ -546,6 +597,9 @@ export const NOTIFICATION_COPY: Record<Locale, NotificationCopy> = {
       report_dismissed: "Report dismissed",
       account_banned: "Account banned",
       account_unbanned: "Account restored",
+      follow_item_supplement: "Followed entry update",
+      follow_category_item: "New in a followed category",
+      follow_decade_item: "New in a followed decade",
     },
     actorCount: "{actor} and {others} others",
     unknownActor: "Someone",
@@ -560,6 +614,12 @@ export const NOTIFICATION_COPY: Record<Locale, NotificationCopy> = {
       "Your supplement for the entry{target} was approved and is now public",
     supplement_rejected:
       "Your supplement for the entry{target} was rejected and will stay hidden",
+    follow_item_supplement:
+      "There is a new supplement on the entry you follow{target}",
+    follow_category_item:
+      "A new entry{target} was added to the {scope} category you follow",
+    follow_decade_item:
+      "A new entry{target} was added to the {scope} decade you follow",
     report_resolved: "Your report has been handled: {action}",
     report_dismissed: "Your report was reviewed and dismissed",
     account_banned:

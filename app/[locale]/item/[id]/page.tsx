@@ -3,6 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { connection } from "next/server";
 import { LocaleLink } from "@/components/locale-link";
 import { FavoriteButton } from "@/components/favorite-button";
+import { FollowButton } from "@/components/follow-button";
 import { ItemMedia } from "@/components/item-media";
 import { ItemShareCard } from "@/components/item-share-card";
 import { RatingStars } from "@/components/rating-stars";
@@ -20,6 +21,7 @@ import { listComments } from "@/lib/comments";
 import { getLocale } from "@/lib/i18n/server";
 import { regionLabel } from "@/lib/regions";
 import { isItemFavorited } from "@/lib/favorites";
+import { isFollowing } from "@/lib/follows";
 import { getItemDetail, incrementItemView } from "@/lib/items";
 import { getApprovedCounts } from "@/lib/public-users";
 import { getItemRatingSummary, getUserRating } from "@/lib/ratings";
@@ -288,11 +290,12 @@ export default async function ItemPage({
     ...item.supplements.map((supplement) => supplement.userId),
   ].filter((value): value is string => Boolean(value));
 
-  const [ratingSummary, userRating, favorited, approvedCounts] =
+  const [ratingSummary, userRating, favorited, following, approvedCounts] =
     await Promise.all([
       getItemRatingSummary(item.id),
       user ? getUserRating(item.id, user.id) : Promise.resolve(null),
       user ? isItemFavorited(item.id, user.id) : Promise.resolve(false),
+      user ? isFollowing(user.id, "item", item.id) : Promise.resolve(false),
       getApprovedCounts(contributorIds),
     ]);
 
@@ -454,6 +457,15 @@ export default async function ItemPage({
                         initialFavorited={favorited}
                         isLoggedIn={Boolean(user)}
                         loginHref={`/login?next=/item/${item.id}`}
+                      />
+                      <FollowButton
+                        targetType="item"
+                        targetKey={item.id}
+                        initialFollowing={following}
+                        isLoggedIn={Boolean(user)}
+                        loginHref={`/login?next=${encodeURIComponent(
+                          `/${locale}/item/${item.id}`,
+                        )}`}
                       />
                       <ItemShareCard
                         itemId={item.id}

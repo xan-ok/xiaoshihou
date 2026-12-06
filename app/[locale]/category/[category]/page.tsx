@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import type { Metadata } from "next";
 import { LocaleLink } from "@/components/locale-link";
 import { EmptyState } from "@/components/empty-state";
+import { FollowButton } from "@/components/follow-button";
 import { ItemCard } from "@/components/item-card";
 import { Pagination } from "@/components/pagination";
 import { SiteFooter } from "@/components/site-footer";
@@ -17,6 +18,8 @@ import {
   parseDecade,
   type CategoryKey,
 } from "@/lib/categories";
+import { getSessionUser } from "@/lib/auth/session";
+import { isFollowing } from "@/lib/follows";
 import { getLocale } from "@/lib/i18n/server";
 import { listItems } from "@/lib/items";
 import { parseRegion, REGION_LIST, regionLabel } from "@/lib/regions";
@@ -41,6 +44,12 @@ const COPY = {
     emptyTitle: "这个筛选下还没有条目",
     emptyBody: "换一个年代，或者回到全部年代看看。档案还在继续补。",
     emptyAction: "查看全部年代",
+    followCategory: "追更「{name}」",
+    followingCategory: "已追更「{name}」",
+    followDecade: "追更 {name}",
+    followingDecade: "已追更 {name}",
+    followHint:
+      "追更后，新上架的条目会通知你；同一对象每天最多一条，避免刷屏。",
   },
   "zh-tw": {
     meta: "{label} · 小時候",
@@ -55,6 +64,12 @@ const COPY = {
     emptyTitle: "這個篩選下還沒有條目",
     emptyBody: "換一個年代，或者回到全部年代看看。檔案還在繼續補。",
     emptyAction: "查看全部年代",
+    followCategory: "追更「{name}」",
+    followingCategory: "已追更「{name}」",
+    followDecade: "追更 {name}",
+    followingDecade: "已追更 {name}",
+    followHint:
+      "追更後，新上架的條目會通知你；同一對象每天最多一條，避免刷屏。",
   },
   en: {
     meta: "{label} · Childhood",
@@ -70,6 +85,12 @@ const COPY = {
     emptyBody:
       "Try another decade, or return to all decades. The archive keeps growing.",
     emptyAction: "View all decades",
+    followCategory: "Follow “{name}”",
+    followingCategory: "Following “{name}”",
+    followDecade: "Follow {name}",
+    followingDecade: "Following {name}",
+    followHint:
+      "You will be notified when new entries are published; at most one notification per object per day.",
   },
 } as const;
 
@@ -117,20 +138,38 @@ export default async function CategoryPage({
 
   await connection();
   const meta = CATEGORY_MAP[category as CategoryKey];
-  const result = await listItems({
-    category: category as CategoryKey,
-    region,
-    decade,
-    page,
-    pageSize: 12,
-    locale,
-  });
+  const [result, user] = await Promise.all([
+    listItems({
+      category: category as CategoryKey,
+      region,
+      decade,
+      page,
+      pageSize: 12,
+      locale,
+    }),
+    getSessionUser(),
+  ]);
 
   const query = {
     region,
     decade: decade ? String(decade) : undefined,
   };
   const basePath = `/${locale}/category/${category}`;
+  const currentParams = new URLSearchParams();
+  if (region) currentParams.set("region", region);
+  if (decade) currentParams.set("decade", String(decade));
+  if (page > 1) currentParams.set("page", String(page));
+  const currentSearch = currentParams.toString();
+  const currentPath = currentSearch ? `${basePath}?${currentSearch}` : basePath;
+  const followLoginHref = `/login?next=${encodeURIComponent(currentPath)}`;
+  const [categoryFollowing, decadeFollowing] = user
+    ? await Promise.all([
+        isFollowing(user.id, "category", category),
+        decade
+          ? isFollowing(user.id, "decade", String(decade))
+          : Promise.resolve(false),
+      ])
+    : [false, false];
 
   return (
     <>
@@ -171,6 +210,37 @@ export default async function CategoryPage({
                     description: categoryDescription(category, locale),
                     count: result.pagination.total,
                   })}
+                </p>
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <FollowButton
+                    targetType="category"
+                    targetKey={category}
+                    initialFollowing={categoryFollowing}
+                    isLoggedIn={Boolean(user)}
+                    loginHref={followLoginHref}
+                    label={format(copy.followCategory, {
+                      name: categoryLabel(category, locale),
+                    })}
+                    followingLabel={format(copy.followingCategory, {
+                      name: categoryLabel(category, locale),
+                    })}
+                  />
+                  {decade ? (
+                    <FollowButton
+                      targetType="decade"
+                      targetKey={String(decade)}
+                      initialFollowing={decadeFollowing}
+                      isLoggedIn={Boolean(user)}
+                      loginHref={followLoginHref}
+                      label={format(copy.followDecade, { name: `${decade}s` })}
+                      followingLabel={format(copy.followingDecade, {
+                        name: `${decade}s`,
+                      })}
+                    />
+                  ) : null}
+                </div>
+                <p className="mt-2 max-w-2xl font-mono text-[10px] font-bold leading-5 tracking-[0.04em] text-ink-muted">
+                  {copy.followHint}
                 </p>
               </div>
               <div className="hidden h-24 w-24 rotate-3 items-center justify-center border-[3px] border-ink bg-card shadow-hard sm:flex">

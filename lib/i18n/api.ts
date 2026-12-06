@@ -282,6 +282,18 @@ const API_MESSAGES: Record<string, MessagePair> = {
     "zh-tw": "按讚操作不合法",
     en: "Invalid like action",
   },
+  追更操作不合法: {
+    "zh-tw": "追更操作不合法",
+    en: "Invalid follow action",
+  },
+  追更对象不合法: {
+    "zh-tw": "追更對象不合法",
+    en: "Invalid follow target",
+  },
+  追更对象不存在: {
+    "zh-tw": "追更對象不存在",
+    en: "The follow target does not exist",
+  },
   状态不合法: { "zh-tw": "狀態不合法", en: "Invalid status" },
   状态仅支持待审核上架或下线: {
     "zh-tw": "狀態僅支援待審核、上架或下線",

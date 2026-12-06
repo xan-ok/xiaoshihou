@@ -84,6 +84,7 @@ export function AccountMenu({
     { href: "/me/submissions", label: copy.submissions },
     { href: "/me/posts", label: copy.posts },
     { href: "/me/favorites", label: copy.favorites },
+    { href: "/me/follows", label: copy.follows },
     { href: "/me/supplements", label: copy.supplements },
     { href: "/me/comments", label: copy.comments },
   ];

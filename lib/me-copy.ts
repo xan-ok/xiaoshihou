@@ -16,6 +16,10 @@ export const ME_COPY = {
       },
       posts: { title: "我的帖子 · 小时候", description: "查看你在怀旧广场发布的帖子。" },
       favorites: { title: "我的旧藏 · 小时候", description: "查看你收藏的物件与帖子。" },
+      follows: {
+        title: "我追的 · 小时候",
+        description: "查看你关注的条目、分类与年代。",
+      },
       supplements: {
         title: "我的补充 · 小时候",
         description: "查看你提交的条目补充与审核状态。",
@@ -88,6 +92,13 @@ export const ME_COPY = {
         "发帖人 {name} · 收于 {date} · 记得 {likes} · 回应 {comments}",
       savedBadge: "已收进旧藏",
     },
+    follows: {
+      empty: "还没有追更对象。在条目详情、分类或年代页面点「追更」。",
+      type: { item: "条目", category: "分类", decade: "年代" },
+      followedAt: "关注于 {date}",
+      unavailable: "已不可见",
+      cancel: "取消追更",
+    },
     supplements: {
       empty: "还没有提交过补充。",
       approved: "已通过",
@@ -115,6 +126,10 @@ export const ME_COPY = {
       },
       posts: { title: "我的貼文 · 小時候", description: "查看你在懷舊廣場發佈的貼文。" },
       favorites: { title: "我的舊藏 · 小時候", description: "查看你收藏的物件與貼文。" },
+      follows: {
+        title: "我追的 · 小時候",
+        description: "查看你關注的條目、分類與年代。",
+      },
       supplements: {
         title: "我的補充 · 小時候",
         description: "查看你提交的條目補充與審核狀態。",
@@ -187,6 +202,13 @@ export const ME_COPY = {
         "發文者 {name} · 收於 {date} · 記得 {likes} · 回應 {comments}",
       savedBadge: "已收進舊藏",
     },
+    follows: {
+      empty: "還沒有追更對象。在條目詳情、分類或年代頁面點「追更」。",
+      type: { item: "條目", category: "分類", decade: "年代" },
+      followedAt: "關注於 {date}",
+      unavailable: "已不可見",
+      cancel: "取消追更",
+    },
     supplements: {
       empty: "還沒有提交過補充。",
       approved: "已通過",
@@ -219,6 +241,10 @@ export const ME_COPY = {
       favorites: {
         title: "Saved · Childhood",
         description: "Objects and posts you saved.",
+      },
+      follows: {
+        title: "Following · Childhood",
+        description: "Entries, categories, and decades you follow.",
       },
       supplements: {
         title: "My supplements · Childhood",
@@ -293,6 +319,14 @@ export const ME_COPY = {
       postsEmptySuffix: " and tap “Save” on a post.",
       postMeta: "By {name} · saved {date} · {likes} likes · {comments} replies",
       savedBadge: "Saved",
+    },
+    follows: {
+      empty:
+        "Nothing followed yet. Tap “Follow” on an entry, category, or decade page.",
+      type: { item: "Entry", category: "Category", decade: "Decade" },
+      followedAt: "Followed {date}",
+      unavailable: "No longer visible",
+      cancel: "Unfollow",
     },
     supplements: {
       empty: "No supplements submitted yet.",

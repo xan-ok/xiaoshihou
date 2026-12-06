@@ -11,6 +11,7 @@ import {
   wantsJson,
 } from "@/lib/auth/http";
 import { getSessionUser } from "@/lib/auth/session";
+import { notifyFollowersOnItemSupplement } from "@/lib/follows";
 import { createNotification } from "@/lib/notifications";
 import { rateLimit } from "@/lib/rate-limit";
 import {
@@ -78,6 +79,7 @@ export async function POST(
       id: items.id,
       mergedIntoId: items.mergedIntoId,
       createdBy: items.createdBy,
+      status: items.status,
     })
     .from(items)
     .where(eq(items.id, id))
@@ -141,6 +143,18 @@ export async function POST(
     } catch (error) {
       // 通知失败不应回滚已提交的补充，也不应清理已上传图片。
       console.error("[api/supplements] 通知创建失败", error);
+    }
+
+    if (item.status === "published") {
+      try {
+        await notifyFollowersOnItemSupplement({
+          itemId: id,
+          itemCreatorId: item.createdBy,
+          actorId: user.id,
+        });
+      } catch (error) {
+        console.error("[api/supplements] 追更通知创建失败", error);
+      }
     }
 
     if (wantsJson(request)) {

@@ -12,6 +12,7 @@ const ITEMS = [
   { href: "/me/submissions", key: "submissions" },
   { href: "/me/posts", key: "posts" },
   { href: "/me/favorites", key: "favorites" },
+  { href: "/me/follows", key: "follows" },
   { href: "/me/supplements", key: "supplements" },
   { href: "/me/comments", key: "comments" },
 ] as const;

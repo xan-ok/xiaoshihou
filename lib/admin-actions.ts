@@ -20,6 +20,7 @@ import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { getSessionUser } from "@/lib/auth/session";
 import { isCategoryKey } from "@/lib/categories";
 import { isFeedbackStatus } from "@/lib/feedback";
+import { notifyFollowersOnItemPublished } from "@/lib/follows";
 import { getLocale } from "@/lib/i18n/server";
 import type { Locale } from "@/lib/i18n/config";
 import { isRegionKey } from "@/lib/regions";
@@ -38,6 +39,16 @@ async function notify(input: Parameters<typeof createNotification>[0]) {
     await createNotification(input);
   } catch (error) {
     console.error("[admin] 通知创建失败", error);
+  }
+}
+
+async function notifyFollowedScopes(
+  input: Parameters<typeof notifyFollowersOnItemPublished>[0],
+) {
+  try {
+    await notifyFollowersOnItemPublished(input);
+  } catch (error) {
+    console.error("[admin] 追更通知创建失败", error);
   }
 }
 
@@ -300,6 +311,17 @@ export async function updateItemAction(itemId: string, formData: FormData) {
     });
   }
 
+  if (previous && previous.status !== "published" && status === "published") {
+    await notifyFollowedScopes({
+      itemId,
+      itemCreatorId: previous.createdBy,
+      category,
+      yearStart,
+      yearEnd,
+      actorId: admin.id,
+    });
+  }
+
   revalidatePath(`/${locale}`);
   revalidatePath(`/${locale}/item/${itemId}`);
   revalidatePath(`/${locale}/admin/items`);
@@ -318,7 +340,13 @@ export async function setItemStatusAction(itemId: string, formData: FormData) {
   }
 
   const [previous] = await db
-    .select({ status: items.status, createdBy: items.createdBy })
+    .select({
+      status: items.status,
+      createdBy: items.createdBy,
+      category: items.category,
+      yearStart: items.yearStart,
+      yearEnd: items.yearEnd,
+    })
     .from(items)
     .where(eq(items.id, itemId))
     .limit(1);
@@ -341,6 +369,17 @@ export async function setItemStatusAction(itemId: string, formData: FormData) {
       targetType: "item",
       targetId: itemId,
       params: { itemId },
+    });
+  }
+
+  if (previous && previous.status !== "published" && status === "published") {
+    await notifyFollowedScopes({
+      itemId,
+      itemCreatorId: previous.createdBy,
+      category: previous.category,
+      yearStart: previous.yearStart,
+      yearEnd: previous.yearEnd,
+      actorId: admin.id,
     });
   }
 

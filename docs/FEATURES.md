@@ -12,9 +12,9 @@
 | 语言 | 简体中文 `zh-cn`、繁体中文 `zh-tw`、英文 `en`，路径前缀 `/zh-cn`、`/zh-tw`、`/en` |
 | 角色 | `user`（默认）、`admin`（首版仅一个管理员） |
 | 内容状态 | 条目 `draft / pending / published / offline`；评论、补充、帖子、帖子评论 `visible / hidden / deleted` |
-| 数据表 | 22 张（见第 8 节） |
-| 迁移 | `drizzle/0000`–`0012`（见第 9 节） |
-| 接口 | 23 个 Route Handler，覆盖 26 个方法（见第 10 节） |
+| 数据表 | 23 张（见第 8 节） |
+| 迁移 | `drizzle/0000`–`0013`（见第 9 节） |
+| 接口 | 24 个 Route Handler，覆盖 29 个方法（见第 10 节） |
 | 本地入口 | `pnpm dev` → http://localhost:3000，健康检查 `/api/v1/health` |
 
 ## 1. 页面与路由
@@ -24,9 +24,9 @@
 | ID | 路径 | 访问 | 功能 | 代码位置 | 关联文档 |
 | --- | --- | --- | --- | --- | --- |
 | R-01 | `/{locale}` | 公开 | 首页：搜索带、分类入口、年代跑马灯、最近收录 | `app/[locale]/page.tsx` | [PRODUCT](../PRODUCT.md) 第 10 节 |
-| R-02 | `/{locale}/category/[category]` | 公开 | 分类列表：地区、年代筛选、分页 | `app/[locale]/category/[category]/page.tsx` | [PRODUCT](../PRODUCT.md) 第 2 节 |
-| R-03 | `/{locale}/search` | 公开 | 关键词 + 分类 + 地区 + 年代搜索、分页 | `app/[locale]/search/page.tsx` | [i18n](i18n.md) |
-| R-04 | `/{locale}/item/[id]` | 公开 | 条目详情：图集、主介绍、补充时间线、评分、收藏、评论、分享、举报 | `app/[locale]/item/[id]/page.tsx` | [PRODUCT](../PRODUCT.md) 第 4 节、[分享卡片](share-card.md) |
+| R-02 | `/{locale}/category/[category]` | 公开 | 分类列表：地区、年代筛选、分页、追更分类/年代 | `app/[locale]/category/[category]/page.tsx` | [PRODUCT](../PRODUCT.md) 第 2、4.7 节 |
+| R-03 | `/{locale}/search` | 公开 | 关键词 + 分类 + 地区 + 年代搜索、分页、所选分类/年代追更 | `app/[locale]/search/page.tsx` | [i18n](i18n.md) |
+| R-04 | `/{locale}/item/[id]` | 公开 | 条目详情：图集、主介绍、补充时间线、评分、收藏、追更、评论、分享、举报 | `app/[locale]/item/[id]/page.tsx` | [PRODUCT](../PRODUCT.md) 第 4 节、[分享卡片](share-card.md) |
 | R-05 | `/{locale}/plaza` | 公开 | 怀旧广场：推荐 / 最新 / 最热、分页、发帖入口 | `app/[locale]/plaza/page.tsx` | [PRODUCT](../PRODUCT.md) 4.5 |
 | R-06 | `/{locale}/plaza/new` | 登录 | 发布图文或纯文字帖子 | `app/[locale]/plaza/new/page.tsx` | [PRODUCT](../PRODUCT.md) 4.5 |
 | R-07 | `/{locale}/plaza/[id]` | 公开 | 帖子详情：正文、图片灯箱、点赞、收藏、评论、举报、作者删除 | `app/[locale]/plaza/[id]/page.tsx` | [PRODUCT](../PRODUCT.md) 4.5 |
@@ -57,6 +57,7 @@
 | R-32 | `/{locale}/admin/messages` | 管理员 | 站内信：单发 / 全站广播 | `app/[locale]/admin/messages/page.tsx` | [PRODUCT](../PRODUCT.md) 第 7 节 |
 | R-33 | `/{locale}/admin/users` | 管理员 | 用户列表、封禁/解封 | `app/[locale]/admin/users/page.tsx` | [PRODUCT](../PRODUCT.md) 第 7 节 |
 | R-34 | `/{locale}/admin/settings` | 管理员 | 管理员修改密码 | `app/[locale]/admin/settings/page.tsx` | [PRODUCT](../PRODUCT.md) 第 7 节 |
+| R-35 | `/{locale}/me/follows` | 登录 | 我追的：关注对象、类型、关注时间，可取消关注 | `app/[locale]/me/follows/page.tsx` | [PRODUCT](../PRODUCT.md) 4.7 |
 
 ## 2. 前台功能
 
@@ -87,6 +88,7 @@
 | F-23 | 语言切换 | 三语前缀；手动切换写 `xs_locale` Cookie（1 年）；根路径自动判断 | `proxy.ts`、`lib/i18n/`、`components/locale-switcher.tsx` | [i18n](i18n.md) |
 | F-24 | 图片读取 | 本地上传目录经 `/api/v1/uploads/**` 提供；仅 jpg/png/webp，单张 ≤5MB | `app/api/v1/uploads/[...path]/route.ts`、`lib/storage.ts` | [部署方案](deployment/launch-plan.md) |
 | F-25 | 健康检查 | 数据库连通性检查；正常 200，异常 503 | `app/api/v1/health/route.ts` | [部署方案](deployment/launch-plan.md) |
+| F-26 | 追更 | 条目详情、分类页与搜索筛选可关注单件物品、分类、年代段；关注对象新增补充或上架新条目时写通知；同一对象每天最多一条；个人中心「我追的」可查看与取消；未登录点追更跳登录并回跳当前页 | `app/api/v1/follows/route.ts`、`lib/follows.ts`、`components/follow-button.tsx`、`app/[locale]/me/follows/page.tsx` | [PRODUCT](../PRODUCT.md) 4.7 |
 
 ## 3. 后台功能
 
@@ -97,7 +99,7 @@
 | A-01 | 后台概览 | 条目、评论、帖子、举报、反馈、用户等基础统计；展示通知总量、未读、近 7 天数量与最近通知 | `app/[locale]/admin/page.tsx` | [PRODUCT](../PRODUCT.md) 第 7 节 |
 | A-02 | 条目列表 | 按状态、地区、关键词筛选；查看评分与地区 | `app/[locale]/admin/items/page.tsx` | [PRODUCT](../PRODUCT.md) 第 7 节 |
 | A-03 | 条目编辑 | 修改标题、分类、地区、年代、摘要、正文、别名、标签、封面 | `lib/admin-actions.ts` `updateItemAction` | [PRODUCT](../PRODUCT.md) 第 7 节 |
-| A-04 | 条目上架 / 下线 | 仅允许 `published` / `offline`；上线写入 `approved_at` | `lib/admin-actions.ts` `setItemStatusAction` | [PRODUCT](../PRODUCT.md) 第 7 节 |
+| A-04 | 条目上架 / 下线 | 仅允许 `published` / `offline`；上线写入 `approved_at`；首次上架向关注该分类/年代的读者写追更通知 | `lib/admin-actions.ts` `setItemStatusAction` | [PRODUCT](../PRODUCT.md) 第 7 节、4.7 |
 | A-05 | 条目合并 | 源条目写入 `merged_into_id`，旧链接 308 跳转目标；不可撤消；不迁移图库 | `lib/admin-actions.ts` `mergeItemAction` | [PRODUCT](../PRODUCT.md) 第 3 节 |
 | A-06 | 评论管理 | 隐藏 / 恢复 / 软删除条目评论 | `lib/admin-actions.ts` `commentAction`、`app/api/v1/admin/comments/[id]/route.ts` | [PRODUCT](../PRODUCT.md) 第 9 节 |
 | A-07 | 补充审核 | 通过置 `visible`，拒绝置 `hidden`，均写 `reviewed_at`；拒绝不通知 | `lib/admin-actions.ts` `reviewSupplementAction` | [PRODUCT](../PRODUCT.md) 4.1 |
@@ -114,7 +116,7 @@
 | --- | --- | --- | --- | --- |
 | 浏览首页/分类/搜索/详情/广场/用户主页 | 是 | 是 | 是 | 是 |
 | 注册、登录 | 是 | — | — | — |
-| 投稿、补充、评论、发帖、评分、收藏、点赞、举报 | 否 | 是 | 是 | 是 |
+| 投稿、补充、评论、发帖、评分、收藏、追更、点赞、举报 | 否 | 是 | 是 | 是 |
 | 删除自己的评论/帖子/帖子评论 | 否 | 否 | 是 | 是 |
 | 注销自己的账号 | 否 | 是 | 是 | 否（管理员不可自助注销） |
 | 修改条目/合并/上下架 | 否 | 否 | 否 | 是 |
@@ -207,7 +209,7 @@ published ──合并──▶ merged_into_id 指向目标条目（旧链接 30
 | 通知 | 举报处理结果写入举报人通知；补充审核通过/拒绝写入作者通知 | `lib/notifications.ts`、`lib/admin-actions.ts` |
 | 相关文档 | [社区公约](legal/community-guidelines.md)、[用户协议](legal/terms-of-service.md) 6.3 | — |
 
-## 7. 反馈、站内信与通知、收藏与评分、分享卡片
+## 7. 反馈、站内信与通知、收藏与评分、分享卡片、追更
 
 ### 7.1 反馈
 
@@ -229,7 +231,7 @@ published ──合并──▶ merged_into_id 指向目标条目（旧链接 30
 | 系统消息发送方 | 仅管理员 |
 | 系统消息收件人 | 单个用户，或全站未注销、未封禁用户 |
 | 广播实现 | 每位收件人各写一条 `user_messages` 记录 |
-| 通知触发 | 帖子评论、条目评论、条目补充、帖子点赞「我也记得」、帖子收藏「收进旧藏」、投稿审核通过/驳回、补充审核通过/驳回、举报处理结果、账号封禁/解封 |
+| 通知触发 | 帖子评论、条目评论、条目补充、帖子点赞「我也记得」、帖子收藏「收进旧藏」、投稿审核通过/驳回、补充审核通过/驳回、举报处理结果、账号封禁/解封、关注条目新增补充、关注分类/年代新增上架条目 |
 | 通知存储 | `notifications` 只存类型、触发人、目标类型/ID 与 JSON 参数；读取时按收件人当前语言渲染简中/繁中/英文 |
 | 合并策略 | 同一条帖子的点赞/收藏按收件人 + 类型 + 目标在 60 分钟内合并为一条，按不同触发人计数；同人重复操作不重复累计 |
 | 去重规则 | 自己的行为不通知自己；取消点赞/收藏不产生通知；重复点赞不重复累计人数 |
@@ -260,6 +262,22 @@ published ──合并──▶ merged_into_id 指向目标条目（旧链接 30
 | 代码 | `components/item-share-card.tsx`、`lib/share-card.ts`、`lib/share-copy.ts` |
 | 文档 | [分享卡片实现说明](share-card.md) |
 
+### 7.5 追更
+
+| 项目 | 事实 |
+| --- | --- |
+| 可关注对象 | 单件已上架物品、分类 `used/play/eat/watch`、年代段 `1900`–`2000` |
+| 入口 | 条目详情页、分类页（分类与当前年代）、搜索结果页（所选分类与年代） |
+| 未登录 | 显示「登录后追更」，跳登录页并带当前页 `next`，登录后回跳 |
+| 触发 | 关注条目新增补充；关注分类或年代段有首次上架条目 |
+| 限频 | 同一用户 + 同一关注对象每个自然日（Asia/Shanghai）最多一条；分类/年代按对象限频而不是按新条目 |
+| 去重 | 自己的操作不通知自己；条目作者已有 `item_supplement` 通知时不重复写追更通知 |
+| 通知类型 | `follow_item_supplement`、`follow_category_item`、`follow_decade_item` |
+| 三语 | 通知只存类型和参数，收件箱按收件人当前语言渲染；分类名取 `lib/categories.ts`，年代显示为 `1980s` |
+| 个人中心 | `/{locale}/me/follows` 按关注时间倒序展示对象、类型、关注时间，可取消关注；未登录由个人中心布局引导登录 |
+| 存储 | `follows` 表，`user_id + target_type + target_key` 唯一；`target_key` 存条目 UUID、分类 key 或年代数字字符串 |
+| 代码 | `lib/follows.ts`、`app/api/v1/follows/route.ts`、`components/follow-button.tsx`、`app/[locale]/me/follows/page.tsx` |
+
 ## 8. 多语言机制
 
 | 项目 | 事实 | 代码位置 |
@@ -275,7 +293,7 @@ published ──合并──▶ merged_into_id 指向目标条目（旧链接 30
 
 ## 9. 数据表与迁移
 
-### 9.1 数据表（22 张）
+### 9.1 数据表（23 张）
 
 | 表 | 用途 | 关键字段/约束 |
 | --- | --- | --- |
@@ -301,9 +319,10 @@ published ──合并──▶ merged_into_id 指向目标条目（旧链接 30
 | `feedback` | 反馈 | `type`、`content`、`contact_email`、`status`、`handled_at/by` |
 | `user_messages` | 站内信 | `sender_id`、`title`、`content`、`is_broadcast`、`read_at` |
 | `notifications` | 站内通知 | `type`、`actor_id`、`target_type`、`target_id`、`params`、`read_at` |
+| `follows` | 追更关注 | `user_id`、`target_type`（item/category/decade）、`target_key`；`user_id + target_type + target_key` 唯一 |
 
 - 完整定义：[db/schema.ts](../db/schema.ts)。
-- 枚举：`item_category`、`item_status`、`item_region`、`content_status`、`report_target_type`、`report_status`、`feedback_type`、`feedback_status`、`user_role`。
+- 枚举：`item_category`、`item_status`、`item_region`、`content_status`、`report_target_type`、`report_status`、`feedback_type`、`feedback_status`、`user_role`、`notification_type`、`follow_target_type`。
 
 ### 9.2 迁移文件
 
@@ -322,6 +341,7 @@ published ──合并──▶ merged_into_id 指向目标条目（旧链接 30
 | `0010_*` | 反馈表与枚举、站内信表、举报对象新增 `item` |
 | `0011_*` | 条目三语标题/摘要字段 |
 | `0012_*` | 通知枚举与 `notifications` 表 |
+| `0013_*` | 追更通知类型、`follow_target_type` 枚举与 `follows` 表 |
 
 - 迁移目录：[drizzle/](../drizzle/)；命令：`pnpm db:generate`、`pnpm db:migrate`。
 
@@ -356,6 +376,7 @@ published ──合并──▶ merged_into_id 指向目标条目（旧链接 30
 | API-23 | `PATCH /api/v1/me/profile` | 是 | 修改简介、生日 | `app/api/v1/me/profile/route.ts` |
 | API-24 | `POST /api/v1/me/avatar` | 是 | 上传/裁剪头像，输出 512×512 | `app/api/v1/me/avatar/route.ts` |
 | API-25 | `GET /api/v1/uploads/[...path]` | 否 | 读取本地图片 | `app/api/v1/uploads/[...path]/route.ts` |
+| API-26 | `POST /api/v1/follows` | 是 | 关注/取消关注条目、分类或年代：`targetType`、`targetKey`、`action=add|remove` | `app/api/v1/follows/route.ts` |
 
 ## 11. 已知限制
 
@@ -371,6 +392,9 @@ published ──合并──▶ merged_into_id 指向目标条目（旧链接 30
 - 评论与帖子评论均为一级评论，不支持楼中楼回复，因此「回复我的评论」通知未接入。
 - 通知的点赞/收藏合并窗口为 60 分钟；窗口内按不同触发人计数，不按事件次数叠加。
 - 通知读取时按当前页面语言渲染；通知本身不存储任一语言的成品文案。
+- 追更通知按 Asia/Shanghai 自然日限频；服务部署在其它时区仍以该时区切日，不按用户本地时区。
+- 关注条目后的「新增补充」在补充提交时通知，而非管理员审核通过后；补充审核不通过时读者可能先收到一次通知。
+- 年代段追更按条目年代区间覆盖的十年段匹配，同一件跨年代条目可能同时命中多个年代；「我追的」列表暂未分页。
 - 反馈不发送邮件通知；匿名反馈无法回复。
 - 站内信仅管理员单向发送；广播按收件人逐条落库，用户量大时需批次表或队列。
 - 个人中心列表未分页；内容多时会出现长页面。

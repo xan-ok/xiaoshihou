@@ -94,6 +94,15 @@ export const notificationType = pgEnum("notification_type", [
   "report_dismissed",
   "account_banned",
   "account_unbanned",
+  "follow_item_supplement",
+  "follow_category_item",
+  "follow_decade_item",
+]);
+
+export const followTargetType = pgEnum("follow_target_type", [
+  "item",
+  "category",
+  "decade",
 ]);
 
 /** 通知只存类型、触发人、目标对象与参数；文案在读取时按收件人语言渲染。 */
@@ -106,6 +115,10 @@ export type NotificationParams = {
   supplementId?: string;
   itemId?: string;
   postId?: string;
+  /** 追更通知：category / decade。 */
+  followScope?: string;
+  /** 追更对象 key：分类 key 或年代数字。 */
+  followKey?: string;
 };
 
 const timestamps = {
@@ -604,6 +617,30 @@ export const userMessages = pgTable(
   ],
 );
 
+export const follows = pgTable(
+  "follows",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    targetType: followTargetType("target_type").notNull(),
+    // 条目为 UUID，分类为 category key，年代为 "1980" 这样的数字字符串
+    targetKey: varchar("target_key", { length: 64 }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("follows_user_target_idx").on(
+      t.userId,
+      t.targetType,
+      t.targetKey,
+    ),
+    index("follows_target_idx").on(t.targetType, t.targetKey),
+  ],
+);
+
 export const notifications = pgTable(
   "notifications",
   {
@@ -649,3 +686,4 @@ export type Item = typeof items.$inferSelect;
 export type Comment = typeof comments.$inferSelect;
 export type CommentImage = typeof commentImages.$inferSelect;
 export type SupplementImage = typeof supplementImages.$inferSelect;
+export type Follow = typeof follows.$inferSelect;
