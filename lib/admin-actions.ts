@@ -20,7 +20,10 @@ import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { getSessionUser } from "@/lib/auth/session";
 import { isCategoryKey } from "@/lib/categories";
 import { isFeedbackStatus } from "@/lib/feedback";
-import { notifyFollowersOnItemPublished } from "@/lib/follows";
+import {
+  notifyFollowersOnItemPublished,
+  notifyFollowersOnItemSupplement,
+} from "@/lib/follows";
 import { getLocale } from "@/lib/i18n/server";
 import type { Locale } from "@/lib/i18n/config";
 import { isRegionKey } from "@/lib/regions";
@@ -49,6 +52,16 @@ async function notifyFollowedScopes(
     await notifyFollowersOnItemPublished(input);
   } catch (error) {
     console.error("[admin] 追更通知创建失败", error);
+  }
+}
+
+async function notifyFollowedSupplement(
+  input: Parameters<typeof notifyFollowersOnItemSupplement>[0],
+) {
+  try {
+    await notifyFollowersOnItemSupplement(input);
+  } catch (error) {
+    console.error("[admin] 追更补充通知创建失败", error);
   }
 }
 
@@ -539,6 +552,7 @@ export async function reviewSupplementAction(
     .returning({
       itemId: supplements.itemId,
       userId: supplements.userId,
+      createdAt: supplements.createdAt,
     });
 
   if (!updated) {
@@ -556,6 +570,29 @@ export async function reviewSupplementAction(
     targetId: updated.itemId,
     params: { itemId: updated.itemId, supplementId },
   });
+
+  if (decision === "approve") {
+    const [item] = await db
+      .select({
+        createdBy: items.createdBy,
+        status: items.status,
+        mergedIntoId: items.mergedIntoId,
+      })
+      .from(items)
+      .where(eq(items.id, updated.itemId))
+      .limit(1);
+
+    if (item?.status === "published" && !item.mergedIntoId) {
+      await notifyFollowedSupplement({
+        itemId: updated.itemId,
+        itemCreatorId: item.createdBy,
+        supplementId,
+        supplementAuthorId: updated.userId,
+        supplementCreatedAt: updated.createdAt,
+        actorId: admin.id,
+      });
+    }
+  }
 
   revalidatePath(`/${locale}`);
   revalidatePath(`/${locale}/item/${updated.itemId}`);

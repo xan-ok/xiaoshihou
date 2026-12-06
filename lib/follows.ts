@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { follows, items, notifications, users } from "@/db/schema";
 import {
@@ -268,6 +268,38 @@ async function hasFollowNotificationToday(
   return Boolean(row);
 }
 
+/**
+ * 同一条补充只提醒一次。兼容旧版本在提交时就写入、params 中没有 supplementId
+ * 的追更通知：若该通知晚于补充提交时间产生，则视为这条补充已提醒过。
+ */
+async function hasFollowNotificationForSupplement(
+  userId: string,
+  itemId: string,
+  supplementId: string,
+  supplementCreatedAt: Date,
+) {
+  const [row] = await db
+    .select({ id: notifications.id })
+    .from(notifications)
+    .where(
+      and(
+        eq(notifications.userId, userId),
+        eq(notifications.type, "follow_item_supplement"),
+        eq(notifications.targetId, itemId),
+        or(
+          sql`${notifications.params}->>'supplementId' = ${supplementId}`,
+          and(
+            gte(notifications.createdAt, supplementCreatedAt),
+            sql`${notifications.params}->>'supplementId' is null`,
+          ),
+        ),
+      ),
+    )
+    .limit(1);
+
+  return Boolean(row);
+}
+
 async function listFollowerIds(
   targetType: FollowTargetType,
   targetKey: string,
@@ -296,21 +328,40 @@ async function safeNotify(input: Parameters<typeof createNotification>[0]) {
   }
 }
 
-/** 关注了条目的用户：条目新增补充时通知，每个条目每天最多一条。 */
+/** 关注了条目的用户：补充审核通过后通知，每个条目每天最多一条。 */
 export async function notifyFollowersOnItemSupplement(input: {
   itemId: string;
   itemCreatorId: string;
+  supplementId: string;
+  supplementAuthorId: string;
+  supplementCreatedAt: Date;
   actorId: string;
 }) {
   const followers = await listFollowerIds("item", input.itemId);
 
   for (const userId of followers) {
-    // 自己的操作、条目作者（已有 item_supplement 通知）不重复打扰。
-    if (userId === input.actorId || userId === input.itemCreatorId) continue;
+    // 自己的操作、条目作者（已有 item_supplement 通知）、补充作者不重复打扰。
+    if (
+      userId === input.actorId ||
+      userId === input.itemCreatorId ||
+      userId === input.supplementAuthorId
+    ) {
+      continue;
+    }
     if (
       await hasFollowNotificationToday(userId, "follow_item_supplement", {
         targetId: input.itemId,
       })
+    ) {
+      continue;
+    }
+    if (
+      await hasFollowNotificationForSupplement(
+        userId,
+        input.itemId,
+        input.supplementId,
+        input.supplementCreatedAt,
+      )
     ) {
       continue;
     }
@@ -321,7 +372,7 @@ export async function notifyFollowersOnItemSupplement(input: {
       actorId: input.actorId,
       targetType: "item",
       targetId: input.itemId,
-      params: { itemId: input.itemId },
+      params: { itemId: input.itemId, supplementId: input.supplementId },
     });
   }
 }

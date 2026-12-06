@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { ADMIN_STATE, createItem } from "./admin-support";
+import { ADMIN_STATE, createItem, createSupplement } from "./admin-support";
 import {
   BASE_URL,
   USER_A,
@@ -211,16 +211,42 @@ test.describe("追更通知触发", () => {
     await clearNotifications(USER_B.username);
     await clearNotifications(USER_A.username);
 
+    const supplementContent = `E2E 追更补充正文 ${suffix}`;
     const response = await page.request.post(
       `/api/v1/items/${itemId}/supplements`,
-      { multipart: { content: `E2E 追更补充正文 ${suffix}` } },
+      { multipart: { content: supplementContent } },
     );
     expect(response.ok()).toBeTruthy();
+
+    // 待审阶段不应产生追更通知。
+    expect(await notificationRows(USER_B.username, itemId)).toHaveLength(0);
+
+    const adminContext = await browser.newContext({
+      baseURL: BASE_URL,
+      storageState: ADMIN_STATE,
+    });
+    const adminPage = await adminContext.newPage();
+    await adminPage.goto("/zh-cn/admin/supplements");
+    const supplementArticle = adminPage
+      .locator("article")
+      .filter({ hasText: supplementContent });
+    await Promise.all([
+      adminPage.waitForURL(/updated=1/),
+      supplementArticle
+        .getByRole("button", { name: "通过并公开" })
+        .click(),
+    ]);
+    await adminContext.close();
 
     const bobRows = await notificationRows(USER_B.username, itemId);
     expect(bobRows.map((row) => row.type)).toEqual(["follow_item_supplement"]);
     expect(bobRows[0].target_type).toBe("item");
-    expect(await notificationRows(USER_A.username, itemId)).toHaveLength(0);
+    expect(bobRows[0].params.supplementId).toBeTruthy();
+    expect(
+      (await notificationRows(USER_A.username, itemId)).filter(
+        (row) => row.type === "follow_item_supplement",
+      ),
+    ).toHaveLength(0);
 
     await bobPage.goto("/zh-cn/me/inbox");
     await expect(
@@ -241,6 +267,108 @@ test.describe("追更通知触发", () => {
       bobPage.getByText(`你追的條目「${titleZhTw}」有新的補充`),
     ).toBeVisible();
     await shot(bobPage, "follow-item-supplement-zh-tw");
+    await bobContext.close();
+  });
+
+  test("补充待审不发、通过才发、驳回不发", async ({ page, browser }) => {
+    const suffix = uniqueSuffix();
+    const itemId = await createItem({
+      title: `E2E 追更补充审核 ${suffix}`,
+      creator: USER_A.username,
+      status: "published",
+    });
+    const rejectedContent = `E2E 追更驳回补充 ${suffix}`;
+    const approvedContent = `E2E 追更通过补充 ${suffix}`;
+
+    const { context: bobContext, page: bobPage } = await openAs(browser, USER_B);
+    await clearFollows(USER_B.username);
+    await follow(bobPage.request, "item", itemId);
+    await clearNotifications(USER_B.username);
+
+    let response = await page.request.post(
+      `/api/v1/items/${itemId}/supplements`,
+      { multipart: { content: rejectedContent } },
+    );
+    expect(response.ok()).toBeTruthy();
+    expect(await notificationRows(USER_B.username, itemId)).toHaveLength(0);
+
+    const adminContext = await browser.newContext({
+      baseURL: BASE_URL,
+      storageState: ADMIN_STATE,
+    });
+    const adminPage = await adminContext.newPage();
+
+    await adminPage.goto("/zh-cn/admin/supplements");
+    await Promise.all([
+      adminPage.waitForURL(/updated=1/),
+      adminPage
+        .locator("article")
+        .filter({ hasText: rejectedContent })
+        .getByRole("button", { name: "拒绝", exact: true })
+        .click(),
+    ]);
+    expect(await notificationRows(USER_B.username, itemId)).toHaveLength(0);
+
+    response = await page.request.post(
+      `/api/v1/items/${itemId}/supplements`,
+      { multipart: { content: approvedContent } },
+    );
+    expect(response.ok()).toBeTruthy();
+    expect(await notificationRows(USER_B.username, itemId)).toHaveLength(0);
+
+    await adminPage.goto("/zh-cn/admin/supplements");
+    await Promise.all([
+      adminPage.waitForURL(/updated=1/),
+      adminPage
+        .locator("article")
+        .filter({ hasText: approvedContent })
+        .getByRole("button", { name: "通过并公开" })
+        .click(),
+    ]);
+
+    const [approvedSupplement] = await dbRows<{ id: string }>(
+      "select id from supplements where content = $1",
+      [approvedContent],
+    );
+    const rows = await notificationRows(USER_B.username, itemId);
+    expect(rows.map((row) => row.type)).toEqual(["follow_item_supplement"]);
+    expect(rows[0].params.supplementId).toBe(approvedSupplement.id);
+
+    // 旧版本在提交时已写过通知：审核通过时不应再写一条重复通知。
+    await clearNotifications(USER_B.username);
+    const legacyContent = `E2E 追更旧通知补充 ${suffix}`;
+    await createSupplement({
+      itemId,
+      author: USER_A.username,
+      content: legacyContent,
+    });
+    await dbExec(
+      "update supplements set created_at = now() - interval '2 days' where content = $1",
+      [legacyContent],
+    );
+    await dbExec(
+      `insert into notifications
+         (user_id, type, actor_id, target_type, target_id, params, created_at)
+       select u.id, 'follow_item_supplement',
+              (select id from users where username = $2),
+              'item', $1::uuid, jsonb_build_object('itemId', $1::uuid),
+              now() - interval '1 day'
+       from users u where u.username = $3`,
+      [itemId, USER_A.username, USER_B.username],
+    );
+
+    await adminPage.goto("/zh-cn/admin/supplements");
+    await Promise.all([
+      adminPage.waitForURL(/updated=1/),
+      adminPage
+        .locator("article")
+        .filter({ hasText: legacyContent })
+        .getByRole("button", { name: "通过并公开" })
+        .click(),
+    ]);
+    expect(await notificationRows(USER_B.username, itemId)).toHaveLength(1);
+
+    await adminContext.close();
     await bobContext.close();
   });
 
