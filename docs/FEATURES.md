@@ -12,8 +12,8 @@
 | 语言 | 简体中文 `zh-cn`、繁体中文 `zh-tw`、英文 `en`，路径前缀 `/zh-cn`、`/zh-tw`、`/en` |
 | 角色 | `user`（默认）、`admin`（首版仅一个管理员） |
 | 内容状态 | 条目 `draft / pending / published / offline`；评论、补充、帖子、帖子评论 `visible / hidden / deleted` |
-| 数据表 | 21 张（见第 8 节） |
-| 迁移 | `drizzle/0000`–`0011`（见第 9 节） |
+| 数据表 | 22 张（见第 8 节） |
+| 迁移 | `drizzle/0000`–`0012`（见第 9 节） |
 | 接口 | 23 个 Route Handler，覆盖 26 个方法（见第 10 节） |
 | 本地入口 | `pnpm dev` → http://localhost:3000，健康检查 `/api/v1/health` |
 
@@ -40,7 +40,7 @@
 | R-15 | `/{locale}/me/comments` | 登录 | 我的条目评论，可自删 | `app/[locale]/me/comments/page.tsx` | [PRODUCT](../PRODUCT.md) 第 9 节 |
 | R-16 | `/{locale}/me/posts` | 登录 | 我的帖子、帖子旧藏，可自删 | `app/[locale]/me/posts/page.tsx` | [PRODUCT](../PRODUCT.md) 4.5 |
 | R-17 | `/{locale}/me/favorites` | 登录 | 我的旧藏：收藏的条目 | `app/[locale]/me/favorites/page.tsx` | [PRODUCT](../PRODUCT.md) 4.3 |
-| R-18 | `/{locale}/me/inbox` | 登录 | 站内信收件箱、未读数、单条/全部已读 | `app/[locale]/me/inbox/page.tsx` | [PRODUCT](../PRODUCT.md) 第 7 节 |
+| R-18 | `/{locale}/me/inbox` | 登录 | 收件箱：通知与系统消息分栏、未读数、点击通知跳转并标记已读、单条/全部已读 | `app/[locale]/me/inbox/page.tsx` | [PRODUCT](../PRODUCT.md) 第 7 节 |
 | R-19 | `/{locale}/u/[username]` | 公开 | 公开用户主页：头像、简介、年代/等级标签、公开投稿与补充 | `app/[locale]/u/[username]/page.tsx` | [PRODUCT](../PRODUCT.md) 6.3 |
 | R-20 | `/{locale}/terms` | 公开 | 用户协议（三语） | `app/[locale]/terms/page.tsx`、`lib/legal.ts` | `docs/legal/terms-of-service.md` |
 | R-21 | `/{locale}/privacy` | 公开 | 隐私政策（三语） | `app/[locale]/privacy/page.tsx` | `docs/legal/privacy-policy.md` |
@@ -81,7 +81,7 @@
 | F-17 | 注册 / 登录 / 退出 | 纯用户名 + 密码；注册强制勾选协议并确认满 14 周岁；会话 30 天 | `app/[locale]/register/page.tsx`、`app/api/v1/auth/*`、`lib/auth/session.ts` | [法律文本说明](README.md) 第 2 节 |
 | F-18 | 注销账号 | 二次确认；清除简介、头像、生日、邮箱、密码；公开内容保留并显示「已注销用户」；管理员不可注销 | `lib/me-actions.ts`、`components/delete-account-card.tsx` | [PRODUCT](../PRODUCT.md) 第 6 节 |
 | F-19 | 举报 | 登录用户可举报条目、条目评论、补充、帖子、帖子评论、用户；同一对象只能报一次 | `components/report-form.tsx`、`app/api/v1/reports/route.ts`、`lib/reports.ts` | [社区公约](legal/community-guidelines.md) |
-| F-20 | 站内信收件箱 | 管理员单向消息；显示未读数；单条/全部标记已读；无用户间私信 | `app/[locale]/me/inbox/page.tsx`、`lib/messages.ts` | [PRODUCT](../PRODUCT.md) 第 7 节 |
+| F-20 | 收件箱与通知 | 分为「通知」与「系统消息」；通知覆盖评论、补充、点赞、收藏、审核、举报与账号状态；显示未读数；点击通知跳转对应内容并标记已读；支持单条与全部已读；无用户间私信 | `app/[locale]/me/inbox/page.tsx`、`lib/notifications.ts`、`lib/messages.ts` | [PRODUCT](../PRODUCT.md) 7.5 |
 | F-21 | 用户反馈 | 登录或匿名提交；类型、内容、可选联系邮箱；按账号/IP 限频 5 条/小时 | `app/[locale]/feedback/page.tsx`、`app/api/v1/feedback/route.ts`、`lib/feedback.ts` | [PRODUCT](../PRODUCT.md) 第 7 节 |
 | F-22 | 法律页 | 用户协议、隐私政策、社区公约、侵权投诉；三语内容由 `docs/legal/` 读取 | `app/[locale]/terms|privacy|guidelines|takedown/page.tsx`、`lib/legal.ts` | `docs/legal/` |
 | F-23 | 语言切换 | 三语前缀；手动切换写 `xs_locale` Cookie（1 年）；根路径自动判断 | `proxy.ts`、`lib/i18n/`、`components/locale-switcher.tsx` | [i18n](i18n.md) |
@@ -94,7 +94,7 @@
 
 | ID | 功能 | 行为与边界 | 代码位置 | 关联文档 |
 | --- | --- | --- | --- | --- |
-| A-01 | 后台概览 | 条目、评论、帖子、举报、反馈、用户等基础统计 | `app/[locale]/admin/page.tsx` | [PRODUCT](../PRODUCT.md) 第 7 节 |
+| A-01 | 后台概览 | 条目、评论、帖子、举报、反馈、用户等基础统计；展示通知总量、未读、近 7 天数量与最近通知 | `app/[locale]/admin/page.tsx` | [PRODUCT](../PRODUCT.md) 第 7 节 |
 | A-02 | 条目列表 | 按状态、地区、关键词筛选；查看评分与地区 | `app/[locale]/admin/items/page.tsx` | [PRODUCT](../PRODUCT.md) 第 7 节 |
 | A-03 | 条目编辑 | 修改标题、分类、地区、年代、摘要、正文、别名、标签、封面 | `lib/admin-actions.ts` `updateItemAction` | [PRODUCT](../PRODUCT.md) 第 7 节 |
 | A-04 | 条目上架 / 下线 | 仅允许 `published` / `offline`；上线写入 `approved_at` | `lib/admin-actions.ts` `setItemStatusAction` | [PRODUCT](../PRODUCT.md) 第 7 节 |
@@ -204,10 +204,10 @@ published ──合并──▶ merged_into_id 指向目标条目（旧链接 30
 | 管理端动作 | 隐藏内容、删除内容、封禁作者、驳回举报 | `lib/admin-actions.ts` `resolveReportAction` |
 | 封禁效果 | 禁止登录、删除全部会话、公开内容隐藏 | `lib/admin-actions.ts` `banUserAction` |
 | 解封 | 清空 `banned_at` / `banned_reason` | `lib/admin-actions.ts` `banUserAction` |
-| 通知 | 举报处理不发送站内信；举报人无处理结果通知 | 当前限制 |
+| 通知 | 举报处理结果写入举报人通知；补充审核通过/拒绝写入作者通知 | `lib/notifications.ts`、`lib/admin-actions.ts` |
 | 相关文档 | [社区公约](legal/community-guidelines.md)、[用户协议](legal/terms-of-service.md) 6.3 | — |
 
-## 7. 反馈、站内信、收藏与评分、分享卡片
+## 7. 反馈、站内信与通知、收藏与评分、分享卡片
 
 ### 7.1 反馈
 
@@ -221,16 +221,21 @@ published ──合并──▶ merged_into_id 指向目标条目（旧链接 30
 | 通知 | 不发送邮件通知；匿名反馈无法回复 |
 | 代码 | `app/api/v1/feedback/route.ts`、`lib/feedback.ts`、`lib/admin-actions.ts` |
 
-### 7.2 站内信
+### 7.2 站内信与通知
 
 | 项目 | 事实 |
 | --- | --- |
-| 发送方 | 仅管理员 |
-| 收件人 | 单个用户，或全站未注销、未封禁用户 |
+| 收件箱分栏 | 「通知」与「系统消息」两个分栏，各自显示未读数 |
+| 系统消息发送方 | 仅管理员 |
+| 系统消息收件人 | 单个用户，或全站未注销、未封禁用户 |
 | 广播实现 | 每位收件人各写一条 `user_messages` 记录 |
-| 用户端 | 个人中心收件箱；未读数；单条/全部标记已读 |
+| 通知触发 | 帖子评论、条目评论、条目补充、帖子点赞「我也记得」、帖子收藏「收进旧藏」、投稿审核通过/驳回、补充审核通过/驳回、举报处理结果、账号封禁/解封 |
+| 通知存储 | `notifications` 只存类型、触发人、目标类型/ID 与 JSON 参数；读取时按收件人当前语言渲染简中/繁中/英文 |
+| 合并策略 | 同一条帖子的点赞/收藏按收件人 + 类型 + 目标在 60 分钟内合并为一条，按不同触发人计数；同人重复操作不重复累计 |
+| 去重规则 | 自己的行为不通知自己；取消点赞/收藏不产生通知；重复点赞不重复累计人数 |
+| 点击行为 | 打开通知即标记已读并跳转到帖子、条目或对应状态页 |
 | 用户间私信 | 不支持 |
-| 代码 | `lib/messages.ts`、`lib/admin-actions.ts` `sendMessageAction`、`app/[locale]/me/inbox/page.tsx` |
+| 代码 | `lib/notifications.ts`、`lib/messages.ts`、`lib/admin-actions.ts` `sendMessageAction`、`app/[locale]/me/inbox/page.tsx` |
 
 ### 7.3 收藏与评分
 
@@ -270,7 +275,7 @@ published ──合并──▶ merged_into_id 指向目标条目（旧链接 30
 
 ## 9. 数据表与迁移
 
-### 9.1 数据表（21 张）
+### 9.1 数据表（22 张）
 
 | 表 | 用途 | 关键字段/约束 |
 | --- | --- | --- |
@@ -295,6 +300,7 @@ published ──合并──▶ merged_into_id 指向目标条目（旧链接 30
 | `reports` | 举报 | `target_type`、`target_id`、`reason`、`status`、`resolved_at/by`；举报人去重唯一 |
 | `feedback` | 反馈 | `type`、`content`、`contact_email`、`status`、`handled_at/by` |
 | `user_messages` | 站内信 | `sender_id`、`title`、`content`、`is_broadcast`、`read_at` |
+| `notifications` | 站内通知 | `type`、`actor_id`、`target_type`、`target_id`、`params`、`read_at` |
 
 - 完整定义：[db/schema.ts](../db/schema.ts)。
 - 枚举：`item_category`、`item_status`、`item_region`、`content_status`、`report_target_type`、`report_status`、`feedback_type`、`feedback_status`、`user_role`。
@@ -315,6 +321,7 @@ published ──合并──▶ merged_into_id 指向目标条目（旧链接 30
 | `0009_*` | 地区枚举、`items.region`、地区索引 |
 | `0010_*` | 反馈表与枚举、站内信表、举报对象新增 `item` |
 | `0011_*` | 条目三语标题/摘要字段 |
+| `0012_*` | 通知枚举与 `notifications` 表 |
 
 - 迁移目录：[drizzle/](../drizzle/)；命令：`pnpm db:generate`、`pnpm db:migrate`。
 
@@ -359,8 +366,11 @@ published ──合并──▶ merged_into_id 指向目标条目（旧链接 30
 - 图片仅校验 jpg/png/webp 与 5MB；上传时剥离 EXIF（含 GPS），未做图片内容深度校验。
 - 条目物理删除未实现；举报处理中的「删除」实际置为 `offline`。
 - 合并条目不可在界面撤销，不迁移条目图库，仅当目标无封面时继承源封面。
-- 补充审核只有通过/拒绝，不填写理由、不发送站内通知。
-- 举报无站内通知、申诉工单与自动审核；封禁无到期时间。
+- 补充审核只有通过/拒绝，不填写理由；审核结果会写入作者通知。
+- 举报无申诉工单与自动审核；处理结果会写入举报人通知，封禁无到期时间。
+- 评论与帖子评论均为一级评论，不支持楼中楼回复，因此「回复我的评论」通知未接入。
+- 通知的点赞/收藏合并窗口为 60 分钟；窗口内按不同触发人计数，不按事件次数叠加。
+- 通知读取时按当前页面语言渲染；通知本身不存储任一语言的成品文案。
 - 反馈不发送邮件通知；匿名反馈无法回复。
 - 站内信仅管理员单向发送；广播按收件人逐条落库，用户量大时需批次表或队列。
 - 个人中心列表未分页；内容多时会出现长页面。

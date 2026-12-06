@@ -5,6 +5,7 @@ import { fail, ok } from "@/lib/api/response";
 import { isSameOrigin, readPayload } from "@/lib/auth/http";
 import { getSessionUser } from "@/lib/auth/session";
 import { getLocale } from "@/lib/i18n/server";
+import { createNotification } from "@/lib/notifications";
 import { setPostLike } from "@/lib/posts";
 import { postApiMessage } from "@/lib/posts-messages";
 import { rateLimit } from "@/lib/rate-limit";
@@ -54,7 +55,7 @@ export async function POST(
   }
 
   const [post] = await db
-    .select({ id: posts.id })
+    .select({ id: posts.id, authorId: posts.authorId })
     .from(posts)
     .where(and(eq(posts.id, id), eq(posts.status, "visible")))
     .limit(1);
@@ -64,5 +65,21 @@ export async function POST(
   }
 
   const result = await setPostLike(id, user.id, payload.action === "add");
+
+  if (payload.action === "add" && result.changed) {
+    try {
+      await createNotification({
+        userId: post.authorId,
+        type: "post_like",
+        actorId: user.id,
+        targetType: "post",
+        targetId: id,
+        params: { postId: id },
+      });
+    } catch (error) {
+      console.error("[api/post-like] 通知创建失败", error);
+    }
+  }
+
   return ok(result);
 }

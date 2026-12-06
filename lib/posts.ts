@@ -452,6 +452,7 @@ export async function setPostLike(
   liked: boolean,
 ) {
   return db.transaction(async (tx) => {
+    let changed = false;
     if (liked) {
       const [inserted] = await tx
         .insert(postLikes)
@@ -459,6 +460,7 @@ export async function setPostLike(
         .onConflictDoNothing()
         .returning({ id: postLikes.id });
       if (inserted) {
+        changed = true;
         await tx
           .update(posts)
           .set({ likeCount: sql`${posts.likeCount} + 1` })
@@ -470,6 +472,7 @@ export async function setPostLike(
         .where(and(eq(postLikes.postId, postId), eq(postLikes.userId, userId)))
         .returning({ id: postLikes.id });
       if (deleted) {
+        changed = true;
         await tx
           .update(posts)
           .set({ likeCount: sql`greatest(${posts.likeCount} - 1, 0)` })
@@ -482,7 +485,7 @@ export async function setPostLike(
       .from(posts)
       .where(eq(posts.id, postId))
       .limit(1);
-    return { liked, likeCount: row?.likeCount ?? 0 };
+    return { liked, likeCount: row?.likeCount ?? 0, changed };
   });
 }
 
@@ -492,6 +495,7 @@ export async function setPostFavorite(
   favorited: boolean,
 ) {
   return db.transaction(async (tx) => {
+    let changed = false;
     if (favorited) {
       const [inserted] = await tx
         .insert(postFavorites)
@@ -499,6 +503,7 @@ export async function setPostFavorite(
         .onConflictDoNothing()
         .returning({ id: postFavorites.id });
       if (inserted) {
+        changed = true;
         await tx
           .update(posts)
           .set({ favoriteCount: sql`${posts.favoriteCount} + 1` })
@@ -515,6 +520,7 @@ export async function setPostFavorite(
         )
         .returning({ id: postFavorites.id });
       if (deleted) {
+        changed = true;
         await tx
           .update(posts)
           .set({
@@ -532,6 +538,7 @@ export async function setPostFavorite(
     return {
       favorited,
       favoriteCount: row?.favoriteCount ?? 0,
+      changed,
     };
   });
 }

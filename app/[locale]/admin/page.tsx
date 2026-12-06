@@ -1,10 +1,11 @@
-import { and, count, desc, eq, gte, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import { LocaleLink } from "@/components/locale-link";
 import { db } from "@/db";
-import { comments, items, users } from "@/db/schema";
+import { comments, items, notifications, users } from "@/db/schema";
 import { categoryLabel } from "@/lib/categories";
 import type { Locale, LocalizedCopy } from "@/lib/i18n/config";
 import { getLocale } from "@/lib/i18n/server";
+import { NOTIFICATION_COPY } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -21,10 +22,15 @@ const COPY = {
     commentsHint: "隐藏 {hidden} / 删除 {deleted}",
     users: "用户",
     usersHint: "近 7 天新增投稿 {newItems}",
+    notifications: "通知",
+    notificationsHint: "未读 {unread} / 近 7 天 {week}",
     recentItems: "最近条目",
     allItems: "全部条目 →",
     recentComments: "最近评论",
     allComments: "全部评论 →",
+    recentNotifications: "最近通知",
+    noNotifications: "暂无通知。",
+    recipient: "收件人",
     noItems: "暂无条目。",
     noComments: "暂无评论。",
     imageOnly: "（仅图片）",
@@ -43,10 +49,15 @@ const COPY = {
     commentsHint: "隱藏 {hidden} / 刪除 {deleted}",
     users: "使用者",
     usersHint: "近 7 天新增投稿 {newItems}",
+    notifications: "通知",
+    notificationsHint: "未讀 {unread} / 近 7 天 {week}",
     recentItems: "最近條目",
     allItems: "全部條目 →",
     recentComments: "最近評論",
     allComments: "全部評論 →",
+    recentNotifications: "最近通知",
+    noNotifications: "暫無通知。",
+    recipient: "收件人",
     noItems: "暫無條目。",
     noComments: "暫無評論。",
     imageOnly: "（僅圖片）",
@@ -65,10 +76,15 @@ const COPY = {
     commentsHint: "Hidden {hidden} / Deleted {deleted}",
     users: "Users",
     usersHint: "New submissions in 7 days: {newItems}",
+    notifications: "Notifications",
+    notificationsHint: "Unread {unread} / last 7 days {week}",
     recentItems: "Recent entries",
     allItems: "All entries →",
     recentComments: "Recent comments",
     allComments: "All comments →",
+    recentNotifications: "Recent notifications",
+    noNotifications: "No notifications yet.",
+    recipient: "Recipient",
     noItems: "No entries yet.",
     noComments: "No comments yet.",
     imageOnly: "(Image only)",
@@ -127,6 +143,10 @@ export default async function AdminOverviewPage() {
     newComments,
     recentItems,
     recentComments,
+    notificationTotal,
+    notificationUnread,
+    notificationWeek,
+    recentNotifications,
   ] = await Promise.all([
     db.select({ total: count() }).from(items),
     db
@@ -203,6 +223,27 @@ export default async function AdminOverviewPage() {
       .innerJoin(items, eq(comments.itemId, items.id))
       .orderBy(desc(comments.createdAt))
       .limit(6),
+    db.select({ total: count() }).from(notifications),
+    db
+      .select({ total: count() })
+      .from(notifications)
+      .where(isNull(notifications.readAt)),
+    db
+      .select({ total: count() })
+      .from(notifications)
+      .where(gte(notifications.createdAt, sql`now() - interval '7 days'`)),
+    db
+      .select({
+        id: notifications.id,
+        type: notifications.type,
+        createdAt: notifications.createdAt,
+        username: users.username,
+        deletedAt: users.deletedAt,
+      })
+      .from(notifications)
+      .innerJoin(users, eq(notifications.userId, users.id))
+      .orderBy(desc(notifications.createdAt))
+      .limit(8),
   ]);
 
   const localizedRecentItems = recentItems.map(
@@ -263,6 +304,15 @@ export default async function AdminOverviewPage() {
       }),
       tone: "bg-moss text-paper",
     },
+    {
+      label: copy.notifications,
+      value: Number(notificationTotal[0]?.total ?? 0),
+      hint: format(copy.notificationsHint, {
+        unread: Number(notificationUnread[0]?.total ?? 0),
+        week: Number(notificationWeek[0]?.total ?? 0),
+      }),
+      tone: "bg-ink text-paper",
+    },
   ];
 
   return (
@@ -275,7 +325,7 @@ export default async function AdminOverviewPage() {
         <p className="mt-1 text-sm text-ink-muted">{copy.intro}</p>
       </div>
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {cards.map((card) => (
           <div
             key={card.label}
@@ -375,6 +425,39 @@ export default async function AdminOverviewPage() {
             ) : null}
           </ul>
         </div>
+      </section>
+
+      <section className="border-[2.5px] border-ink bg-card shadow-hard-sm">
+        <div className="border-b-2 border-ink bg-paper-deep/50 px-4 py-3">
+          <h2 className="font-serif text-xl font-black text-ink">
+            {copy.recentNotifications}
+          </h2>
+        </div>
+        <ul className="divide-y divide-ink/20">
+          {recentNotifications.map((notification) => (
+            <li
+              key={notification.id}
+              className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="border-2 border-ink bg-mustard px-2 py-0.5 text-[10px] font-bold text-ink">
+                  {NOTIFICATION_COPY[locale].labels[notification.type]}
+                </span>
+                <span className="text-sm text-ink">
+                  {copy.recipient}: {notification.username}
+                </span>
+              </div>
+              <time className="font-mono text-[10px] text-ink-muted">
+                {formatDate(notification.createdAt, locale)}
+              </time>
+            </li>
+          ))}
+          {recentNotifications.length === 0 ? (
+            <li className="px-4 py-6 text-center text-sm text-ink-muted">
+              {copy.noNotifications}
+            </li>
+          ) : null}
+        </ul>
       </section>
 
       <p className="border-2 border-dashed border-ink/40 bg-card/60 p-3 font-mono text-[10px] text-ink-muted">

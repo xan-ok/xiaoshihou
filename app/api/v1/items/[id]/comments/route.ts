@@ -9,6 +9,7 @@ import {
 } from "@/lib/auth/http";
 import { getSessionUser } from "@/lib/auth/session";
 import { adjustCommentCount } from "@/lib/comments";
+import { createNotification } from "@/lib/notifications";
 import {
   hasSensitiveContent,
   SENSITIVE_CONTENT_MESSAGE,
@@ -61,7 +62,11 @@ export async function POST(
   }
 
   const [item] = await db
-    .select({ id: items.id, mergedIntoId: items.mergedIntoId })
+    .select({
+      id: items.id,
+      mergedIntoId: items.mergedIntoId,
+      createdBy: items.createdBy,
+    })
     .from(items)
     .where(eq(items.id, id))
     .limit(1);
@@ -128,6 +133,19 @@ export async function POST(
   }
 
   await adjustCommentCount(id, 1);
+
+  try {
+    await createNotification({
+      userId: item.createdBy,
+      type: "item_comment",
+      actorId: user.id,
+      targetType: "item",
+      targetId: id,
+      params: { itemId: id, commentId: created.id },
+    });
+  } catch (error) {
+    console.error("[api/item-comments] 通知创建失败", error);
+  }
 
   return redirectTo(request, `/item/${id}#comments`);
 }

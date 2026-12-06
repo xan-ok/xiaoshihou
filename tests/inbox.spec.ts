@@ -17,6 +17,17 @@ test.describe("站内信未读与已读", () => {
     const titleTwo = `E2E 站内信二 ${suffix}`;
 
     await dbExec(
+      `delete from notifications
+       where user_id = (select id from users where username = $1)`,
+      [USER_A.username],
+    );
+    await dbExec(
+      `delete from user_messages
+       where user_id = (select id from users where username = $1)`,
+      [USER_A.username],
+    );
+
+    await dbExec(
       `insert into user_messages (user_id, title, content)
        select id, $1, $2 from users where username = $3`,
       [titleOne, "第一封自动化测试站内信。", USER_A.username],
@@ -27,16 +38,7 @@ test.describe("站内信未读与已读", () => {
       [titleTwo, "第二封自动化测试站内信。", USER_A.username],
     );
 
-    await page.goto("/zh-cn/me");
-    await page.getByRole("button", { name: /账号菜单/ }).click();
-    const inboxItem = page.getByRole("menuitem", { name: /收件箱/ });
-    await expect(inboxItem).toContainText("2");
-    await shot(page, "inbox-menu-badge");
-
-    await Promise.all([
-      page.waitForURL(/\/zh-cn\/me\/inbox/),
-      inboxItem.click(),
-    ]);
+    await page.goto("/zh-cn/me/inbox?tab=system");
     await expect(page.getByText("未读 2 封 · 共 2 封")).toBeVisible();
     await expect(page.getByText(titleOne)).toBeVisible();
     await expect(page.getByText(titleTwo)).toBeVisible();

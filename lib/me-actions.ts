@@ -14,6 +14,12 @@ import {
   markAllMessagesRead,
   markMessageRead,
 } from "@/lib/messages";
+import {
+  findNotification,
+  markAllNotificationsRead,
+  markNotificationRead,
+  notificationHref,
+} from "@/lib/notifications";
 import { deleteStoredImage } from "@/lib/storage";
 
 const CONFIRM_PHRASES: Record<Locale, string> = {
@@ -54,7 +60,7 @@ export async function markMessageReadAction(messageId: string) {
   }
 
   revalidatePath(`/${locale}/me/inbox`);
-  redirect(`/${locale}/me/inbox?inbox=read#inbox`);
+  redirect(`/${locale}/me/inbox?tab=system&inbox=read#inbox`);
 }
 
 export async function markAllMessagesReadAction() {
@@ -65,7 +71,53 @@ export async function markAllMessagesReadAction() {
 
   await markAllMessagesRead(user.id);
   revalidatePath(`/${locale}/me/inbox`);
-  redirect(`/${locale}/me/inbox?inbox=allread#inbox`);
+  redirect(`/${locale}/me/inbox?tab=system&inbox=allread#inbox`);
+}
+
+export async function markNotificationReadAction(notificationId: string) {
+  const [user, locale] = await Promise.all([getSessionUser(), getLocale()]);
+  if (!user) {
+    redirect(`/${locale}/login?next=/${locale}/me/inbox`);
+  }
+
+  if (UUID_PATTERN.test(notificationId)) {
+    await markNotificationRead(user.id, notificationId);
+  }
+
+  revalidatePath(`/${locale}/me/inbox`);
+  redirect(`/${locale}/me/inbox?tab=notifications#inbox`);
+}
+
+export async function markAllNotificationsReadAction() {
+  const [user, locale] = await Promise.all([getSessionUser(), getLocale()]);
+  if (!user) {
+    redirect(`/${locale}/login?next=/${locale}/me/inbox`);
+  }
+
+  await markAllNotificationsRead(user.id);
+  revalidatePath(`/${locale}/me/inbox`);
+  redirect(`/${locale}/me/inbox?tab=notifications&inbox=allread#inbox`);
+}
+
+/** 点击通知：先标记已读，再跳到通知对应的内容页。 */
+export async function openNotificationAction(notificationId: string) {
+  const [user, locale] = await Promise.all([getSessionUser(), getLocale()]);
+  if (!user) {
+    redirect(`/${locale}/login?next=/${locale}/me/inbox`);
+  }
+
+  if (!UUID_PATTERN.test(notificationId)) {
+    redirect(`/${locale}/me/inbox`);
+  }
+
+  const notification = await findNotification(user.id, notificationId);
+  if (!notification) {
+    redirect(`/${locale}/me/inbox`);
+  }
+
+  await markNotificationRead(user.id, notificationId);
+  revalidatePath(`/${locale}/me/inbox`);
+  redirect(`/${locale}${notificationHref(notification)}`);
 }
 
 export async function deleteAccountAction(formData: FormData) {

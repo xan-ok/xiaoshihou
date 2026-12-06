@@ -29,8 +29,17 @@ import {
   findMessageRecipient,
   sendMessageToUser,
 } from "@/lib/messages";
+import { createNotification } from "@/lib/notifications";
 import { loadReportTargets, reportTargetKey } from "@/lib/reports";
 import { saveImage } from "@/lib/storage";
+
+async function notify(input: Parameters<typeof createNotification>[0]) {
+  try {
+    await createNotification(input);
+  } catch (error) {
+    console.error("[admin] 通知创建失败", error);
+  }
+}
 
 const COPY = {
   "zh-cn": {
@@ -176,7 +185,7 @@ function parseAliases(value: FormDataEntryValue | null) {
 }
 
 export async function updateItemAction(itemId: string, formData: FormData) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const locale = await getLocale();
   const copy = COPY[locale];
 
@@ -241,6 +250,12 @@ export async function updateItemAction(itemId: string, formData: FormData) {
     }
   }
 
+  const [previous] = await db
+    .select({ status: items.status, createdBy: items.createdBy })
+    .from(items)
+    .where(eq(items.id, itemId))
+    .limit(1);
+
   await db.transaction(async (tx) => {
     await tx
       .update(items)
@@ -269,6 +284,22 @@ export async function updateItemAction(itemId: string, formData: FormData) {
     }
   });
 
+  if (
+    previous &&
+    previous.status === "pending" &&
+    previous.status !== status &&
+    (status === "published" || status === "offline")
+  ) {
+    await notify({
+      userId: previous.createdBy,
+      type: status === "published" ? "item_approved" : "item_rejected",
+      actorId: admin.id,
+      targetType: "item",
+      targetId: itemId,
+      params: { itemId },
+    });
+  }
+
   revalidatePath(`/${locale}`);
   revalidatePath(`/${locale}/item/${itemId}`);
   revalidatePath(`/${locale}/admin/items`);
@@ -277,7 +308,7 @@ export async function updateItemAction(itemId: string, formData: FormData) {
 }
 
 export async function setItemStatusAction(itemId: string, formData: FormData) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const locale = await getLocale();
   const copy = COPY[locale];
 
@@ -285,6 +316,12 @@ export async function setItemStatusAction(itemId: string, formData: FormData) {
   if (status !== "published" && status !== "offline") {
     backWithError(locale, "/admin/items", copy.statusInvalid);
   }
+
+  const [previous] = await db
+    .select({ status: items.status, createdBy: items.createdBy })
+    .from(items)
+    .where(eq(items.id, itemId))
+    .limit(1);
 
   await db
     .update(items)
@@ -295,6 +332,17 @@ export async function setItemStatusAction(itemId: string, formData: FormData) {
         : {}),
     })
     .where(eq(items.id, itemId));
+
+  if (previous && previous.status === "pending") {
+    await notify({
+      userId: previous.createdBy,
+      type: status === "published" ? "item_approved" : "item_rejected",
+      actorId: admin.id,
+      targetType: "item",
+      targetId: itemId,
+      params: { itemId },
+    });
+  }
 
   revalidatePath(`/${locale}`);
   revalidatePath(`/${locale}/item/${itemId}`);
@@ -428,7 +476,7 @@ export async function reviewSupplementAction(
   supplementId: string,
   formData: FormData,
 ) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const locale = await getLocale();
 
   if (!UUID_PATTERN.test(supplementId)) {
@@ -449,11 +497,26 @@ export async function reviewSupplementAction(
     .where(
       and(eq(supplements.id, supplementId), isNull(supplements.reviewedAt)),
     )
-    .returning({ itemId: supplements.itemId });
+    .returning({
+      itemId: supplements.itemId,
+      userId: supplements.userId,
+    });
 
   if (!updated) {
     redirect(`/${locale}/admin/supplements?error=reviewed`);
   }
+
+  await notify({
+    userId: updated.userId,
+    type:
+      decision === "approve"
+        ? "supplement_approved"
+        : "supplement_rejected",
+    actorId: admin.id,
+    targetType: "item",
+    targetId: updated.itemId,
+    params: { itemId: updated.itemId, supplementId },
+  });
 
   revalidatePath(`/${locale}`);
   revalidatePath(`/${locale}/item/${updated.itemId}`);
@@ -639,6 +702,50 @@ async function banUserById(userId: string, reason: string | null) {
   });
 }
 
+async function reportTargetPath(
+  targetType: ReportTargetTypeValue,
+  targetId: string,
+) {
+  if (targetType === "post") return `/plaza/${targetId}`;
+  if (targetType === "item") return `/item/${targetId}`;
+
+  if (targetType === "item_comment") {
+    const [row] = await db
+      .select({ itemId: comments.itemId })
+      .from(comments)
+      .where(eq(comments.id, targetId))
+      .limit(1);
+    return row ? `/item/${row.itemId}#comments` : null;
+  }
+
+  if (targetType === "post_comment") {
+    const [row] = await db
+      .select({ postId: postComments.postId })
+      .from(postComments)
+      .where(eq(postComments.id, targetId))
+      .limit(1);
+    return row ? `/plaza/${row.postId}#comments` : null;
+  }
+
+  if (targetType === "supplement") {
+    const [row] = await db
+      .select({ itemId: supplements.itemId })
+      .from(supplements)
+      .where(eq(supplements.id, targetId))
+      .limit(1);
+    return row ? `/item/${row.itemId}#supplements` : null;
+  }
+
+  const [row] = await db
+    .select({ username: users.username, deletedAt: users.deletedAt })
+    .from(users)
+    .where(eq(users.id, targetId))
+    .limit(1);
+  return row && !row.deletedAt
+    ? `/u/${encodeURIComponent(row.username)}`
+    : null;
+}
+
 export async function resolveReportAction(
   reportId: string,
   formData: FormData,
@@ -687,6 +794,16 @@ export async function resolveReportAction(
       })
       .where(eq(reports.id, reportId));
 
+    const path = await reportTargetPath(report.targetType, report.targetId);
+    await notify({
+      userId: report.reporterId,
+      type: "report_dismissed",
+      actorId: admin.id,
+      targetType: "report",
+      targetId: reportId,
+      params: { action, path: path ?? undefined },
+    });
+
     revalidatePath(`/${locale}/admin/reports`);
     redirect(`/${locale}/admin/reports?updated=dismissed`);
   }
@@ -721,6 +838,14 @@ export async function resolveReportAction(
     }
     if (!target.authorBannedAt) {
       await banUserById(target.authorId, copy.reportBanReason);
+      await notify({
+        userId: target.authorId,
+        type: "account_banned",
+        actorId: admin.id,
+        targetType: "account",
+        targetId: target.authorId,
+        params: {},
+      });
     }
   }
 
@@ -739,6 +864,19 @@ export async function resolveReportAction(
         eq(reports.status, "pending"),
       ),
     );
+
+  const resolvedPath = await reportTargetPath(
+    report.targetType,
+    report.targetId,
+  );
+  await notify({
+    userId: report.reporterId,
+    type: "report_resolved",
+    actorId: admin.id,
+    targetType: "report",
+    targetId: reportId,
+    params: { action, path: resolvedPath ?? undefined },
+  });
 
   revalidatePath(`/${locale}`);
   revalidatePath(`/${locale}/plaza`);
@@ -844,7 +982,7 @@ export async function sendMessageAction(formData: FormData) {
 }
 
 export async function banUserAction(userId: string, formData: FormData) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const locale = await getLocale();
   const copy = COPY[locale];
 
@@ -881,11 +1019,36 @@ export async function banUserAction(userId: string, formData: FormData) {
   if (action === "ban") {
     const reason = String(formData.get("reason") ?? "").trim().slice(0, 200);
     await banUserById(userId, reason || copy.adminBanReason);
+
+    if (!user.bannedAt) {
+      await notify({
+        userId,
+        type: "account_banned",
+        actorId: admin.id,
+        targetType: "account",
+        targetId: userId,
+        params: {},
+      });
+    }
+
+    revalidatePath(`/${locale}`);
+    revalidatePath(`/${locale}/plaza`);
   } else {
     await db
       .update(users)
       .set({ bannedAt: null, bannedReason: null, updatedAt: new Date() })
       .where(eq(users.id, userId));
+
+    if (user.bannedAt) {
+      await notify({
+        userId,
+        type: "account_unbanned",
+        actorId: admin.id,
+        targetType: "account",
+        targetId: userId,
+        params: {},
+      });
+    }
 
     revalidatePath(`/${locale}`);
     revalidatePath(`/${locale}/plaza`);

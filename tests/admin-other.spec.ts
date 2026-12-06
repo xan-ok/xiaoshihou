@@ -136,7 +136,7 @@ test.describe("后台反馈与站内信", () => {
     expect(broadcastRows.count).toBe(activeUsers.count);
 
     const { context, page: inboxPage } = await openAs(browser, USER_A);
-    await inboxPage.goto("/zh-cn/me/inbox");
+    await inboxPage.goto("/zh-cn/me/inbox?tab=system");
     await expect(inboxPage.getByText(singleTitle)).toBeVisible();
     await expect(inboxPage.getByText(broadcastTitle)).toBeVisible();
     await shot(inboxPage, "admin-message-inbox");

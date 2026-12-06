@@ -11,6 +11,7 @@ import {
   wantsJson,
 } from "@/lib/auth/http";
 import { getSessionUser } from "@/lib/auth/session";
+import { createNotification } from "@/lib/notifications";
 import { rateLimit } from "@/lib/rate-limit";
 import {
   hasSensitiveContent,
@@ -73,7 +74,11 @@ export async function POST(
   }
 
   const [item] = await db
-    .select({ id: items.id, mergedIntoId: items.mergedIntoId })
+    .select({
+      id: items.id,
+      mergedIntoId: items.mergedIntoId,
+      createdBy: items.createdBy,
+    })
     .from(items)
     .where(eq(items.id, id))
     .limit(1);
@@ -122,6 +127,20 @@ export async function POST(
           sortOrder: index,
         })),
       );
+    }
+
+    try {
+      await createNotification({
+        userId: item.createdBy,
+        type: "item_supplement",
+        actorId: user.id,
+        targetType: "item",
+        targetId: id,
+        params: { itemId: id, supplementId: created.id },
+      });
+    } catch (error) {
+      // 通知失败不应回滚已提交的补充，也不应清理已上传图片。
+      console.error("[api/supplements] 通知创建失败", error);
     }
 
     if (wantsJson(request)) {

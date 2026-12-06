@@ -12,6 +12,7 @@ import { hasSensitiveContent } from "@/lib/content-filter";
 import { getLocale } from "@/lib/i18n/server";
 import type { Locale } from "@/lib/i18n/config";
 import { addPostComment } from "@/lib/posts";
+import { createNotification } from "@/lib/notifications";
 import { postApiMessage } from "@/lib/posts-messages";
 import { rateLimit } from "@/lib/rate-limit";
 
@@ -75,7 +76,7 @@ export async function POST(
   }
 
   const [post] = await db
-    .select({ id: posts.id })
+    .select({ id: posts.id, authorId: posts.authorId })
     .from(posts)
     .where(and(eq(posts.id, id), eq(posts.status, "visible")))
     .limit(1);
@@ -105,6 +106,20 @@ export async function POST(
     );
   }
 
-  await addPostComment(id, user.id, content);
+  const created = await addPostComment(id, user.id, content);
+
+  try {
+    await createNotification({
+      userId: post.authorId,
+      type: "post_comment",
+      actorId: user.id,
+      targetType: "post",
+      targetId: id,
+      params: { postId: id, commentId: created.id },
+    });
+  } catch (error) {
+    console.error("[api/post-comments] 通知创建失败", error);
+  }
+
   return redirectTo(request, `/${locale}/plaza/${id}#comments`);
 }

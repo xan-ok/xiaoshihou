@@ -5,6 +5,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -78,6 +79,34 @@ export const feedbackStatus = pgEnum("feedback_status", [
   "processing",
   "resolved",
 ]);
+
+export const notificationType = pgEnum("notification_type", [
+  "post_comment",
+  "item_comment",
+  "item_supplement",
+  "post_like",
+  "post_favorite",
+  "item_approved",
+  "item_rejected",
+  "supplement_approved",
+  "supplement_rejected",
+  "report_resolved",
+  "report_dismissed",
+  "account_banned",
+  "account_unbanned",
+]);
+
+/** 通知只存类型、触发人、目标对象与参数；文案在读取时按收件人语言渲染。 */
+export type NotificationParams = {
+  count?: number;
+  actorIds?: string[];
+  action?: string;
+  path?: string;
+  commentId?: string;
+  supplementId?: string;
+  itemId?: string;
+  postId?: string;
+};
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true })
@@ -572,6 +601,43 @@ export const userMessages = pgTable(
   (t) => [
     index("user_messages_user_created_idx").on(t.userId, t.createdAt.desc()),
     index("user_messages_user_unread_idx").on(t.userId, t.readAt),
+  ],
+);
+
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // 收件人
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: notificationType("type").notNull(),
+    // 触发人；系统审核、举报处置与封禁解封为空
+    actorId: uuid("actor_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    // 多态目标，不设外键，由业务层写入
+    targetType: varchar("target_type", { length: 32 }).notNull(),
+    targetId: uuid("target_id"),
+    params: jsonb("params").$type<NotificationParams>().notNull().default({}),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("notifications_user_created_idx").on(
+      t.userId,
+      t.createdAt.desc(),
+    ),
+    index("notifications_user_unread_idx").on(t.userId, t.readAt),
+    index("notifications_dedupe_idx").on(
+      t.userId,
+      t.type,
+      t.targetType,
+      t.targetId,
+    ),
   ],
 );
 

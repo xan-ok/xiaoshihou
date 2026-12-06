@@ -6,6 +6,7 @@ import { ACCOUNT_NAV, formatNav } from "@/lib/account-nav";
 import { getSessionUser } from "@/lib/auth/session";
 import { getLocale } from "@/lib/i18n/server";
 import { countUnreadMessages } from "@/lib/messages";
+import { countUnreadNotifications } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +46,11 @@ export default async function MeLayout({
     );
   }
 
-  const unreadCount = await countUnreadMessages(user.id);
+  const [messageUnread, notificationUnread] = await Promise.all([
+    countUnreadMessages(user.id),
+    countUnreadNotifications(user.id),
+  ]);
+  const unreadCount = messageUnread + notificationUnread;
 
   return (
     <>

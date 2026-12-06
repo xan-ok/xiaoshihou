@@ -78,6 +78,13 @@ export async function cleanupTestData() {
     ];
 
     await sql`
+      delete from notifications
+      where user_id = any(${userIds}::uuid[])
+         or actor_id = any(${userIds}::uuid[])
+         or target_id = any(${targetIds}::uuid[])
+    `;
+
+    await sql`
       delete from reports
       where reporter_id = any(${userIds}::uuid[])
          or target_id = any(${targetIds}::uuid[])

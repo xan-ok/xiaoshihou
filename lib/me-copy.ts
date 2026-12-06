@@ -9,7 +9,7 @@ export const ME_COPY = {
         description:
           "查看你的档案标签、公开主页，并管理账号资料。",
       },
-      inbox: { title: "收件箱 · 小时候", description: "查看管理员发来的站内信。" },
+      inbox: { title: "收件箱 · 小时候", description: "查看通知与管理员发来的站内信。" },
       submissions: {
         title: "我的投稿 · 小时候",
         description: "查看你提交的条目与审核状态。",
@@ -34,15 +34,22 @@ export const ME_COPY = {
         "从上方标签或头像菜单进入收件箱、投稿、帖子、旧藏、补充与评论。",
     },
     inbox: {
+      tabsAria: "收件箱分类",
+      notifications: "通知",
+      system: "系统消息",
+      notificationsUnread: "未读 {unread} 条 · 共 {total} 条",
       inboxUnread: "未读 {unread} 封 · 共 {total} 封",
       markAllRead: "全部标为已读",
       readMarked: "已标记为已读。",
       allReadMarked: "全部站内信已标记为已读。",
+      allNotificationsRead: "全部通知已标记为已读。",
       read: "已读",
       unread: "未读",
       broadcast: "全站广播",
       markRead: "标记已读",
       empty: "收件箱还是空的。管理员发送的站内信会出现在这里。",
+      notificationsEmpty:
+        "还没有通知。有人评论、点赞、收藏或审核你的内容时，会出现在这里。",
     },
     submissions: {
       submittedPending:
@@ -101,7 +108,7 @@ export const ME_COPY = {
         title: "個人中心 · 小時候",
         description: "查看你的檔案標籤、公開主頁，並管理帳號資料。",
       },
-      inbox: { title: "收件匣 · 小時候", description: "查看管理員傳來的站內信。" },
+      inbox: { title: "收件匣 · 小時候", description: "查看通知與管理員傳來的站內信。" },
       submissions: {
         title: "我的投稿 · 小時候",
         description: "查看你提交的條目與審核狀態。",
@@ -126,15 +133,22 @@ export const ME_COPY = {
         "從上方標籤或帳號選單進入收件匣、投稿、貼文、舊藏、補充與留言。",
     },
     inbox: {
+      tabsAria: "收件匣分類",
+      notifications: "通知",
+      system: "系統訊息",
+      notificationsUnread: "未讀 {unread} 條 · 共 {total} 條",
       inboxUnread: "未讀 {unread} 封 · 共 {total} 封",
       markAllRead: "全部標為已讀",
       readMarked: "已標記為已讀。",
       allReadMarked: "全部站內信已標記為已讀。",
+      allNotificationsRead: "全部通知已標記為已讀。",
       read: "已讀",
       unread: "未讀",
       broadcast: "全站廣播",
       markRead: "標記已讀",
       empty: "收件匣還是空的。管理員傳送的站內信會出現在這裡。",
+      notificationsEmpty:
+        "還沒有通知。有人留言、按讚、收藏或審核你的內容時，會出現在這裡。",
     },
     submissions: {
       submittedPending:
@@ -193,7 +207,7 @@ export const ME_COPY = {
         title: "Profile · Childhood",
         description: "See your archive badges, public profile, and account settings.",
       },
-      inbox: { title: "Inbox · Childhood", description: "Messages sent by admins." },
+      inbox: { title: "Inbox · Childhood", description: "Notifications and messages sent by admins." },
       submissions: {
         title: "My submissions · Childhood",
         description: "See the entries you submitted and their review status.",
@@ -227,15 +241,22 @@ export const ME_COPY = {
         "Use the tabs above or the avatar menu to open your inbox, submissions, posts, saved items, supplements, and comments.",
     },
     inbox: {
+      tabsAria: "Inbox categories",
+      notifications: "Notifications",
+      system: "System messages",
+      notificationsUnread: "{unread} unread · {total} total",
       inboxUnread: "{unread} unread · {total} total",
       markAllRead: "Mark all as read",
       readMarked: "Marked as read.",
       allReadMarked: "All messages marked as read.",
+      allNotificationsRead: "All notifications marked as read.",
       read: "Read",
       unread: "Unread",
       broadcast: "Broadcast",
       markRead: "Mark as read",
       empty: "Your inbox is empty. Messages sent by admins will appear here.",
+      notificationsEmpty:
+        "No notifications yet. Comments, likes, saves, and review results will appear here.",
     },
     submissions: {
       submittedPending:
